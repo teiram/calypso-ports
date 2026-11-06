@@ -1,0 +1,6 @@
+CORE_ID=exl100
+PROJECT_NAME=exl100_calypso
+VERSION=1.0
+BITSTREAM_FILE=exl100/calypso/output_files/exl100_calypso.rbf
+EXTRA_BINARIES=readme.md
+BUILDER=./build.sh

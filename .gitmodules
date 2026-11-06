@@ -298,9 +298,6 @@
 [submodule "jr100/JR100_MiSTer"]
 	path = jr100/JR100_MiSTer
 	url = https://github.com/teiram/JR100_MiSTer.git
-[submodule "arcadia2001/Arcadia_MiSTer"]
-	path = arcadia2001/Arcadia_MiSTer
-	url = https://github.com/MiSTer-devel/Arcadia_MiSTer
 [submodule "mac-lc/MacLC_MiSTer"]
 	path = mac-lc/MacLC_MiSTer
 	url = https://github.com/MiSTer-devel/MacLC_MiSTer.git
@@ -322,3 +319,9 @@
 [submodule "arcadia2001/arcadia"]
 	path = arcadia2001/arcadia
 	url = https://github.com/shaeon/arcadia.git
+[submodule "common/t48"]
+	path = common/t48
+	url = https://github.com/freecores/t48.git
+[submodule "exl100/exl100"]
+	path = exl100/exl100
+	url = https://github.com/shaeon/exl100.git
