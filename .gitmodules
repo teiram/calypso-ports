@@ -325,3 +325,6 @@
 [submodule "exl100/exl100"]
 	path = exl100/exl100
 	url = https://github.com/shaeon/exl100.git
+[submodule "zxp3/zxp3.calypso"]
+	path = zxp3/zxp3.calypso
+	url = https://github.com/Kyp069/zxp3.calypso.git
