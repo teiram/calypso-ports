@@ -1,0 +1,6 @@
+CORE_ID=zxp3
+PROJECT_NAME=clp
+VERSION=0.1
+BITSTREAM_FILE=zxp3.calypso/output_files/clp.rbf
+EXTRA_BINARIES=readme.md
+BUILDER=./build.sh
