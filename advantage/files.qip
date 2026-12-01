@@ -1,0 +1,18 @@
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../common/T80/T80.qip
+set_global_assignment -name QIP_FILE common_T48/t48.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/advantage_sys.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/aux_8035.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/kbd_matrix.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/floppy_ctrl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/track_buf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram_adapter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video_gen.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/led_stretch.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE advantage_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE advantage.sdc

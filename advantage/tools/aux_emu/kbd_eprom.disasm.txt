@@ -1,0 +1,1668 @@
+000: C5             SEL RB0
+001: 35             DIS TCNTI
+002: 27             CLR A
+003: B8 3F          MOV R0,#3F
+005: 04 09          JMP 009
+007: 44 31          JMP 231
+009: A0             MOV @R0,A
+00A: E8 09          DJNZ R0,009
+00C: D5             SEL RB1
+00D: B8 30          MOV R0,#30
+00F: BD 0E          MOV R5,#0E
+011: FD             MOV A,R5
+012: 90             MOVX @R0,A
+013: C5             SEL RB0
+014: B8 21          MOV R0,#21
+016: 23 FE          MOV A,#FE
+018: 3A             OUTL P2,A
+019: 23 5E          MOV A,#5E
+01B: 14 E5          CALL 0E5
+01D: 23 F8          MOV A,#F8
+01F: 62             MOV T,A
+020: 64 94          JMP 394
+022: 55             STRT T
+023: C8             DEC R0
+024: F8             MOV A,R0
+025: D3 1F          XRL A,#1F
+027: 96 2B          JNZ 02B
+029: 34 30          CALL 130
+02B: 14 DD          CALL 0DD
+02D: C6 23          JZ 023
+02F: AB             MOV R,A3
+030: 23 0F          MOV A,#0F
+032: 14 E5          CALL 0E5
+034: BA 32          MOV R2,#32
+036: EA 36          DJNZ R2,036
+038: 14 DD          CALL 0DD
+03A: AA             MOV R,A2
+03B: 23 0E          MOV A,#0E
+03D: 14 E5          CALL 0E5
+03F: FA             MOV A,R2
+040: 5B             ANL A,R3
+041: C6 23          JZ 023
+043: AB             MOV R,A3
+044: BA 08          MOV R2,#08
+046: FB             MOV A,R3
+047: 77             RR A
+048: 20             XCH A,@R0
+049: 77             RR A
+04A: 20             XCH A,@R0
+04B: AB             MOV R,A3
+04C: F2 52          JB7 052
+04E: EA 46          DJNZ R2,046
+050: 04 23          JMP 023
+052: F0             MOV A,@R0
+053: F2 C3          JB7 0C3
+055: 14 EF          CALL 0EF
+057: 2F             XCH A,R7
+058: A9             MOV R,A1
+059: 35             DIS TCNTI
+05A: 14 FF          CALL 0FF
+05C: C5             SEL RB0
+05D: 54 E6          CALL 2E6
+05F: FC             MOV A,R4
+060: C6 8A          JZ 08A
+062: F8             MOV A,R0
+063: D3 20          XRL A,#20
+065: C6 8F          JZ 08F
+067: F9             MOV A,R1
+068: AC             MOV R,A4
+069: B9 16          MOV R1,#16
+06B: F1             MOV A,@R1
+06C: 53 F0          ANL A,#F0
+06E: 77             RR A
+06F: 77             RR A
+070: D5             SEL RB1
+071: AB             MOV R,A3
+072: A4 F9          JMP 5F9
+074: C6 86          JZ 086
+076: DF             XRL A,R7
+077: 96 8F          JNZ 08F
+079: 14 D3          CALL 0D3
+07B: 04 8F          JMP 08F
+07D: FF             MOV A,R7
+07E: FF             MOV A,R7
+07F: FF             MOV A,R7
+080: FF             MOV A,R7
+081: FF             MOV A,R7
+082: FF             MOV A,R7
+083: FF             MOV A,R7
+084: FF             MOV A,R7
+085: FF             MOV A,R7
+086: FF             MOV A,R7
+087: BF 80          MOV R7,#80
+089: E3             MOVP3 A,@A
+08A: 4F             ORL A,R7
+08B: 34 5A          CALL 15A
+08D: 54 E6          CALL 2E6
+08F: F0             MOV A,@R0
+090: D3 80          XRL A,#80
+092: A0             MOV @R0,A
+093: 04 4E          JMP 04E
+095: FF             MOV A,R7
+096: FF             MOV A,R7
+097: FF             MOV A,R7
+098: FF             MOV A,R7
+099: FF             MOV A,R7
+09A: FF             MOV A,R7
+09B: FF             MOV A,R7
+09C: FF             MOV A,R7
+09D: FF             MOV A,R7
+09E: FF             MOV A,R7
+09F: FF             MOV A,R7
+0A0: FF             MOV A,R7
+0A1: FF             MOV A,R7
+0A2: FF             MOV A,R7
+0A3: FF             MOV A,R7
+0A4: FF             MOV A,R7
+0A5: FF             MOV A,R7
+0A6: FF             MOV A,R7
+0A7: FF             MOV A,R7
+0A8: FF             MOV A,R7
+0A9: FF             MOV A,R7
+0AA: FF             MOV A,R7
+0AB: FF             MOV A,R7
+0AC: FF             MOV A,R7
+0AD: FF             MOV A,R7
+0AE: FF             MOV A,R7
+0AF: FF             MOV A,R7
+0B0: FF             MOV A,R7
+0B1: FF             MOV A,R7
+0B2: FF             MOV A,R7
+0B3: FF             MOV A,R7
+0B4: FF             MOV A,R7
+0B5: FF             MOV A,R7
+0B6: FF             MOV A,R7
+0B7: FF             MOV A,R7
+0B8: FF             MOV A,R7
+0B9: FF             MOV A,R7
+0BA: FF             MOV A,R7
+0BB: FF             MOV A,R7
+0BC: FF             MOV A,R7
+0BD: FF             MOV A,R7
+0BE: FF             MOV A,R7
+0BF: FF             MOV A,R7
+0C0: FF             MOV A,R7
+0C1: FF             MOV A,R7
+0C2: FF             MOV A,R7
+0C3: 14 EF          CALL 0EF
+0C5: B9 30          MOV R1,#30
+0C7: FF             MOV A,R7
+0C8: D1             XRL A,@R1
+0C9: C6 4E          JZ 04E
+0CB: 19             INC R1
+0CC: F9             MOV A,R1
+0CD: 37             CPL A
+0CE: 72 C7          JB3 0C7
+0D0: FC             MOV A,R4
+0D1: 04 74          JMP 074
+0D3: 27             CLR A
+0D4: D5             SEL RB1
+0D5: AB             MOV R,A3
+0D6: FD             MOV A,R5
+0D7: 53 EF          ANL A,#EF
+0D9: AD             MOV R,A5
+0DA: C5             SEL RB0
+0DB: 83             RET
+0DC: 00             NOP
+0DD: F8             MOV A,R0
+0DE: 53 0F          ANL A,#0F
+0E0: 14 E5          CALL 0E5
+0E2: D0             XRL A,@R0
+0E3: 37             CPL A
+0E4: 83             RET
+0E5: 39             OUTL P1,A
+0E6: 9A 7F          ANL P2,#7F
+0E8: 89 FF          ORL P1,#FF
+0EA: 00             NOP
+0EB: 09             IN A,P1
+0EC: 8A 80          ORL P2,#80
+0EE: 83             RET
+0EF: F8             MOV A,R0
+0F0: 00             NOP
+0F1: 47             SWAP A
+0F2: 77             RR A
+0F3: 53 78          ANL A,#78
+0F5: AF             MOV R,A7
+0F6: FA             MOV A,R2
+0F7: 37             CPL A
+0F8: 17             INC A
+0F9: 53 07          ANL A,#07
+0FB: 4F             ORL A,R7
+0FC: AF             MOV R,A7
+0FD: E3             MOVP3 A,@A
+0FE: 83             RET
+0FF: D5             SEL RB1
+100: A0             MOV @R0,A
+101: 18             INC R0
+102: F8             MOV A,R0
+103: 72 06          JB3 106
+105: 83             RET
+106: B8 30          MOV R0,#30
+108: 83             RET
+109: D5             SEL RB1
+10A: FE             MOV A,R6
+10B: A9             MOV R,A1
+10C: DF             XRL A,R7
+10D: 96 12          JNZ 112
+10F: AF             MOV R,A7
+110: 24 19          JMP 119
+112: FF             MOV A,R7
+113: C6 19          JZ 119
+115: FE             MOV A,R6
+116: 34 7F          CALL 17F
+118: AE             MOV R,A6
+119: F1             MOV A,@R1
+11A: 83             RET
+11B: FF             MOV A,R7
+11C: 96 24          JNZ 124
+11E: 23 38          MOV A,#38
+120: AE             MOV R,A6
+121: A9             MOV R,A1
+122: 24 2B          JMP 12B
+124: 34 7F          CALL 17F
+126: A9             MOV R,A1
+127: DE             XRL A,R6
+128: 96 2B          JNZ 12B
+12A: 83             RET
+12B: FC             MOV A,R4
+12C: A1             MOV @R1,A
+12D: F9             MOV A,R1
+12E: AF             MOV R,A7
+12F: 83             RET
+130: 18             INC R0
+131: FD             MOV A,R5
+132: 53 03          ANL A,#03
+134: 40             ORL A,@R0
+135: D2 48          JB6 148
+137: 53 FD          ANL A,#FD
+139: AD             MOV R,A5
+13A: 92 51          JB4 151
+13C: FE             MOV A,R6
+13D: 53 FD          ANL A,#FD
+13F: AE             MOV R,A6
+140: 35             DIS TCNTI
+141: 34 86          CALL 186
+143: 54 E6          CALL 2E6
+145: B8 2B          MOV R0,#2B
+147: 83             RET
+148: 32 39          JB1 139
+14A: 43 02          ORL A,#02
+14C: 54 14          CALL 214
+14E: FD             MOV A,R5
+14F: 24 3A          JMP 13A
+151: FE             MOV A,R6
+152: 32 40          JB1 140
+154: 43 02          ORL A,#02
+156: 54 23          CALL 223
+158: 24 40          JMP 140
+15A: 35             DIS TCNTI
+15B: D5             SEL RB1
+15C: AC             MOV R,A4
+15D: 34 1B          CALL 11B
+15F: 96 65          JNZ 165
+161: 23 20          MOV A,#20
+163: 24 67          JMP 167
+165: 23 40          MOV A,#40
+167: 4D             ORL A,R5
+168: AD             MOV R,A5
+169: FC             MOV A,R4
+16A: C5             SEL RB0
+16B: D3 7F          XRL A,#7F
+16D: 96 78          JNZ 178
+16F: FD             MOV A,R5
+170: 53 FC          ANL A,#FC
+172: D3 A8          XRL A,#A8
+174: 96 78          JNZ 178
+176: 84 00          JMP 400
+178: FE             MOV A,R6
+179: 37             CPL A
+17A: 52 7E          JB2 17E
+17C: 8A 01          ORL P2,#01
+17E: 83             RET
+17F: 17             INC A
+180: D2 83          JB6 183
+182: 83             RET
+183: 23 38          MOV A,#38
+185: 83             RET
+186: 34 A1          CALL 1A1
+188: B8 2C          MOV R0,#2C
+18A: D0             XRL A,@R0
+18B: C6 99          JZ 199
+18D: 34 A1          CALL 1A1
+18F: D5             SEL RB1
+190: 2D             XCH A,R5
+191: D3 80          XRL A,#80
+193: 84 10          JMP 410
+195: A0             MOV @R0,A
+196: 03 AE          ADD A,#AE
+198: B3             JMPP @A
+199: FE             MOV A,R6
+19A: 72 9F          JB3 19F
+19C: D5             SEL RB1
+19D: FD             MOV A,R5
+19E: 90             MOVX @R0,A
+19F: C5             SEL RB0
+1A0: 83             RET
+1A1: 0A             IN A,P2
+1A2: 47             SWAP A
+1A3: 53 01          ANL A,#01
+1A5: 86 A9          JNI 1A9
+1A7: 43 04          ORL A,#04
+1A9: 46 AD          JNT1 1AD
+1AB: 43 02          ORL A,#02
+1AD: 83             RET
+1AE: BA C3          MOV R2,#C3
+1B0: D5             SEL RB1
+1B1: E6 ED          JNC 1ED
+1B3: F4 B6          CALL 7B6
+1B5: B8 44          MOV R0,#44
+1B7: 05             EN I
+1B8: 44 0D          JMP 20D
+1BA: D5             SEL RB1
+1BB: FD             MOV A,R5
+1BC: 90             MOVX @R0,A
+1BD: C5             SEL RB0
+1BE: FE             MOV A,R6
+1BF: 53 F7          ANL A,#F7
+1C1: AE             MOV R,A6
+1C2: 83             RET
+1C3: D5             SEL RB1
+1C4: FE             MOV A,R6
+1C5: A9             MOV R,A1
+1C6: F1             MOV A,@R1
+1C7: 53 0F          ANL A,#0F
+1C9: AC             MOV R,A4
+1CA: FD             MOV A,R5
+1CB: 53 F0          ANL A,#F0
+1CD: 4C             ORL A,R4
+1CE: 90             MOVX @R0,A
+1CF: C5             SEL RB0
+1D0: FE             MOV A,R6
+1D1: 43 08          ORL A,#08
+1D3: AE             MOV R,A6
+1D4: 83             RET
+1D5: 34 09          CALL 109
+1D7: 53 F0          ANL A,#F0
+1D9: 47             SWAP A
+1DA: AC             MOV R,A4
+1DB: FF             MOV A,R7
+1DC: 96 CA          JNZ 1CA
+1DE: FD             MOV A,R5
+1DF: 53 9F          ANL A,#9F
+1E1: AD             MOV R,A5
+1E2: 9A FE          ANL P2,#FE
+1E4: 24 CA          JMP 1CA
+1E6: FE             MOV A,R6
+1E7: D3 04          XRL A,#04
+1E9: AE             MOV R,A6
+1EA: 84 30          JMP 430
+1EC: 00             NOP
+1ED: 54 27          CALL 227
+1EF: FE             MOV A,R6
+1F0: 53 01          ANL A,#01
+1F2: 64 FC          JMP 3FC
+1F4: 9A FD          ANL P2,#FD
+1F6: B8 2D          MOV R0,#2D
+1F8: B0 B8          MOV @R0,#B8
+1FA: 18             INC R0
+1FB: B0 0B          MOV @R0,#0B
+1FD: FE             MOV A,R6
+1FE: 00             NOP
+1FF: 00             NOP
+200: 43 10          ORL A,#10
+202: AE             MOV R,A6
+203: 24 BA          JMP 1BA
+205: FE             MOV A,R6
+206: 43 80          ORL A,#80
+208: AE             MOV R,A6
+209: 84 2A          JMP 42A
+20B: 00             NOP
+20C: 00             NOP
+20D: 54 18          CALL 218
+20F: FD             MOV A,R5
+210: 53 01          ANL A,#01
+212: 64 FC          JMP 3FC
+214: AD             MOV R,A5
+215: FC             MOV A,R4
+216: C6 1A          JZ 21A
+218: 23 01          MOV A,#01
+21A: DD             XRL A,R5
+21B: AD             MOV R,A5
+21C: 53 01          ANL A,#01
+21E: 17             INC A
+21F: 77             RR A
+220: 77             RR A
+221: 04 E5          JMP 0E5
+223: AE             MOV R,A6
+224: FC             MOV A,R4
+225: C6 29          JZ 229
+227: 23 01          MOV A,#01
+229: DE             XRL A,R6
+22A: AE             MOV R,A6
+22B: 53 01          ANL A,#01
+22D: 17             INC A
+22E: 47             SWAP A
+22F: 04 E5          JMP 0E5
+231: D5             SEL RB1
+232: AA             MOV R,A2
+233: 16 35          JTF 235
+235: 42             MOV A,T
+236: 03 F8          ADD A,#F8
+238: F2 3C          JB7 23C
+23A: 23 FF          MOV A,#FF
+23C: 62             MOV T,A
+23D: F8             MOV A,R0
+23E: AC             MOV R,A4
+23F: C5             SEL RB0
+240: FE             MOV A,R6
+241: D5             SEL RB1
+242: 92 46          JB4 246
+244: 44 BE          JMP 2BE
+246: B8 2D          MOV R0,#2D
+248: F0             MOV A,@R0
+249: 07             DEC A
+24A: A0             MOV @R0,A
+24B: 96 7A          JNZ 27A
+24D: 18             INC R0
+24E: F0             MOV A,@R0
+24F: 07             DEC A
+250: A0             MOV @R0,A
+251: 96 7A          JNZ 27A
+253: FD             MOV A,R5
+254: 53 F0          ANL A,#F0
+256: 43 0E          ORL A,#0E
+258: A8             MOV R,A0
+259: C5             SEL RB0
+25A: 2E             XCH A,R6
+25B: 72 68          JB3 268
+25D: 2E             XCH A,R6
+25E: 90             MOVX @R0,A
+25F: 34 A1          CALL 1A1
+261: 34 A1          CALL 1A1
+263: D3 05          XRL A,#05
+265: C6 72          JZ 272
+267: FE             MOV A,R6
+268: 53 CF          ANL A,#CF
+26A: AE             MOV R,A6
+26B: 8A 02          ORL P2,#02
+26D: D5             SEL RB1
+26E: F8             MOV A,R0
+26F: AD             MOV R,A5
+270: 44 BE          JMP 2BE
+272: D5             SEL RB1
+273: B9 2C          MOV R1,#2C
+275: F1             MOV A,@R1
+276: D3 05          XRL A,#05
+278: C6 67          JZ 267
+27A: B8 2F          MOV R0,#2F
+27C: 44 EE          JMP 2EE
+27E: A0             MOV @R0,A
+27F: C5             SEL RB0
+280: 36 90          JT0 290
+282: FE             MOV A,R6
+283: 53 DF          ANL A,#DF
+285: AE             MOV R,A6
+286: D5             SEL RB1
+287: F0             MOV A,@R0
+288: 96 BE          JNZ 2BE
+28A: 9A F7          ANL P2,#F7
+28C: 8A 08          ORL P2,#08
+28E: 44 BE          JMP 2BE
+290: 9A FB          ANL P2,#FB
+292: 00             NOP
+293: 8A 04          ORL P2,#04
+295: FE             MOV A,R6
+296: B2 BE          JB5 2BE
+298: 43 20          ORL A,#20
+29A: AE             MOV R,A6
+29B: D5             SEL RB1
+29C: F0             MOV A,@R0
+29D: F2 A5          JB7 2A5
+29F: FD             MOV A,R5
+2A0: 43 0F          ORL A,#0F
+2A2: AD             MOV R,A5
+2A3: 44 B7          JMP 2B7
+2A5: FD             MOV A,R5
+2A6: 53 0F          ANL A,#0F
+2A8: D3 0E          XRL A,#0E
+2AA: C6 B5          JZ 2B5
+2AC: 07             DEC A
+2AD: 96 B4          JNZ 2B4
+2AF: FD             MOV A,R5
+2B0: 53 F0          ANL A,#F0
+2B2: AD             MOV R,A5
+2B3: CD             DEC R5
+2B4: 1D             INC R5
+2B5: B0 11          MOV @R0,#11
+2B7: C5             SEL RB0
+2B8: FE             MOV A,R6
+2B9: 72 BE          JB3 2BE
+2BB: D5             SEL RB1
+2BC: FD             MOV A,R5
+2BD: 90             MOVX @R0,A
+2BE: D5             SEL RB1
+2BF: FC             MOV A,R4
+2C0: A8             MOV R,A0
+2C1: B9 17          MOV R1,#17
+2C3: F1             MOV A,@R1
+2C4: 07             DEC A
+2C5: A1             MOV @R1,A
+2C6: 96 E1          JNZ 2E1
+2C8: B1 0A          MOV @R1,#0A
+2CA: 27             CLR A
+2CB: 37             CPL A
+2CC: 14 FF          CALL 0FF
+2CE: FB             MOV A,R3
+2CF: C6 E1          JZ 2E1
+2D1: EB E1          DJNZ R3,2E1
+2D3: 1B             INC R3
+2D4: FF             MOV A,R7
+2D5: 96 E1          JNZ 2E1
+2D7: FD             MOV A,R5
+2D8: 43 10          ORL A,#10
+2DA: AD             MOV R,A5
+2DB: 74 8D          CALL 38D
+2DD: 23 FF          MOV A,#FF
+2DF: 34 5A          CALL 15A
+2E1: D5             SEL RB1
+2E2: FA             MOV A,R2
+2E3: 64 ED          JMP 3ED
+2E5: 93             RETR
+2E6: 64 F4          JMP 3F4
+2E8: 25             EN TCNTI
+2E9: 83             RET
+2EA: 54 31          CALL 231
+2EC: 25             EN TCNTI
+2ED: 83             RET
+2EE: F0             MOV A,@R0
+2EF: F2 F2          JB7 2F2
+2F1: 07             DEC A
+2F2: 44 7E          JMP 27E
+2F4: FF             MOV A,R7
+2F5: FF             MOV A,R7
+2F6: FF             MOV A,R7
+2F7: FF             MOV A,R7
+2F8: FF             MOV A,R7
+2F9: FF             MOV A,R7
+2FA: FF             MOV A,R7
+2FB: FF             MOV A,R7
+2FC: FF             MOV A,R7
+2FD: FF             MOV A,R7
+2FE: FF             MOV A,R7
+2FF: FF             MOV A,R7
+300: 00             NOP
+301: 00             NOP
+302: 53 55          ANL A,#55
+304: 57             DA A
+305: 52 54          JB2 354
+307: 56 00          JT1 300
+309: 34 43          CALL 143
+30B: 50             ANL A,@R0
+30C: 11             INC @R1
+30D: 00             NOP
+30E: 23 00          MOV A,#00
+310: 13 32          ADDC A,#32
+312: 40             ORL A,@R0
+313: 41             ORL A,@R1
+314: 10             INC @R0
+315: 21             XCH A,@R1
+316: 02             OUTL BUS,A
+317: 00             NOP
+318: 22             DB 22
+319: 33             DB 33
+31A: 42             MOV A,T
+31B: 4F             ORL A,R7
+31C: 01             DB 01
+31D: 24 12          JMP 112
+31F: 4E             ORL A,R6
+320: 18             INC R0
+321: 2E             XCH A,R6
+322: 3C             MOVD P4,A
+323: 4A             ORL A,R2
+324: 0C             MOVD A,P4
+325: 1D             INC R5
+326: 08             INS A,BUS
+327: 44 17          JMP 217
+329: 28             XCH A,R0
+32A: 35             DIS TCNTI
+32B: 3D             MOVD P5,A
+32C: 07             DEC A
+32D: 2F             XCH A,R7
+32E: 0D             MOVD A,P5
+32F: 4B             ORL A,R3
+330: 15             DIS I
+331: 26 30          JNT0 330
+333: 00             NOP
+334: 05             EN I
+335: 1F             INC R7
+336: 0F             MOVD A,P7
+337: 00             NOP
+338: 1E             INC R6
+339: 00             NOP
+33A: 27             CLR A
+33B: 3E             MOVD P6,A
+33C: 0E             MOVD A,P6
+33D: 16 06          JTF 306
+33F: 4C             ORL A,R4
+340: 2A             XCH A,R2
+341: 38             DB 38
+342: 39             OUTL P1,A
+343: 46 0A          JNT1 30A
+345: 2B             XCH A,R3
+346: 1A             INC R2
+347: 47             SWAP A
+348: 1C             INC R4
+349: 29             XCH A,R1
+34A: 3B             DB 3B
+34B: 36 09          JT0 309
+34D: 2D             XCH A,R5
+34E: 19             INC R1
+34F: 49             ORL A,R1
+350: 2C             XCH A,R4
+351: 37             CPL A
+352: 48             ORL A,R0
+353: 45             STRT CNT
+354: 0B             DB 0B
+355: 3A             OUTL P2,A
+356: 1B             INC R3
+357: 51             ANL A,@R1
+358: 20             XCH A,@R0
+359: 31             XCHD A,@R1
+35A: 25             EN TCNTI
+35B: 3F             MOVD P7,A
+35C: 03 14          ADD A,#14
+35E: 04 4D          JMP 04D
+360: D3 05          XRL A,#05
+362: 96 6A          JNZ 36A
+364: BC 00          MOV R4,#00
+366: 14 D3          CALL 0D3
+368: 24 BA          JMP 1BA
+36A: D3 01          XRL A,#01
+36C: 96 74          JNZ 374
+36E: FC             MOV A,R4
+36F: 96 72          JNZ 372
+371: CC             DEC R4
+372: 24 BA          JMP 1BA
+374: D5             SEL RB1
+375: B9 16          MOV R1,#16
+377: D3 07          XRL A,#07
+379: 96 82          JNZ 382
+37B: F1             MOV A,@R1
+37C: 03 10          ADD A,#10
+37E: A1             MOV @R1,A
+37F: 47             SWAP A
+380: 24 C7          JMP 1C7
+382: 07             DEC A
+383: 96 72          JNZ 372
+385: F1             MOV A,@R1
+386: 47             SWAP A
+387: 03 10          ADD A,#10
+389: 47             SWAP A
+38A: A1             MOV @R1,A
+38B: 24 C7          JMP 1C7
+38D: B9 16          MOV R1,#16
+38F: F1             MOV A,@R1
+390: 53 0F          ANL A,#0F
+392: AB             MOV R,A3
+393: 83             RET
+394: CC             DEC R4
+395: B9 16          MOV R1,#16
+397: B1 63          MOV @R1,#63
+399: 16 9B          JTF 39B
+39B: 04 22          JMP 022
+39D: FF             MOV A,R7
+39E: FF             MOV A,R7
+39F: FF             MOV A,R7
+3A0: FF             MOV A,R7
+3A1: FF             MOV A,R7
+3A2: FF             MOV A,R7
+3A3: FF             MOV A,R7
+3A4: FF             MOV A,R7
+3A5: FF             MOV A,R7
+3A6: FF             MOV A,R7
+3A7: FF             MOV A,R7
+3A8: FF             MOV A,R7
+3A9: FF             MOV A,R7
+3AA: FF             MOV A,R7
+3AB: FF             MOV A,R7
+3AC: FF             MOV A,R7
+3AD: FF             MOV A,R7
+3AE: FF             MOV A,R7
+3AF: FF             MOV A,R7
+3B0: FF             MOV A,R7
+3B1: FF             MOV A,R7
+3B2: FF             MOV A,R7
+3B3: FF             MOV A,R7
+3B4: FF             MOV A,R7
+3B5: FF             MOV A,R7
+3B6: FF             MOV A,R7
+3B7: FF             MOV A,R7
+3B8: FF             MOV A,R7
+3B9: FF             MOV A,R7
+3BA: FF             MOV A,R7
+3BB: FF             MOV A,R7
+3BC: FF             MOV A,R7
+3BD: FF             MOV A,R7
+3BE: FF             MOV A,R7
+3BF: FF             MOV A,R7
+3C0: FF             MOV A,R7
+3C1: FF             MOV A,R7
+3C2: FF             MOV A,R7
+3C3: FF             MOV A,R7
+3C4: FF             MOV A,R7
+3C5: FF             MOV A,R7
+3C6: FF             MOV A,R7
+3C7: FF             MOV A,R7
+3C8: FF             MOV A,R7
+3C9: FF             MOV A,R7
+3CA: FF             MOV A,R7
+3CB: FF             MOV A,R7
+3CC: FF             MOV A,R7
+3CD: FF             MOV A,R7
+3CE: FF             MOV A,R7
+3CF: FF             MOV A,R7
+3D0: FF             MOV A,R7
+3D1: FF             MOV A,R7
+3D2: FF             MOV A,R7
+3D3: FF             MOV A,R7
+3D4: FF             MOV A,R7
+3D5: FF             MOV A,R7
+3D6: FF             MOV A,R7
+3D7: FF             MOV A,R7
+3D8: FF             MOV A,R7
+3D9: FF             MOV A,R7
+3DA: FF             MOV A,R7
+3DB: FF             MOV A,R7
+3DC: FF             MOV A,R7
+3DD: FF             MOV A,R7
+3DE: FF             MOV A,R7
+3DF: FF             MOV A,R7
+3E0: FF             MOV A,R7
+3E1: FF             MOV A,R7
+3E2: FF             MOV A,R7
+3E3: FF             MOV A,R7
+3E4: FF             MOV A,R7
+3E5: FF             MOV A,R7
+3E6: FF             MOV A,R7
+3E7: FF             MOV A,R7
+3E8: FF             MOV A,R7
+3E9: FF             MOV A,R7
+3EA: FF             MOV A,R7
+3EB: FF             MOV A,R7
+3EC: FF             MOV A,R7
+3ED: 65             STOP TCNT
+3EE: 55             STRT T
+3EF: 16 F2          JTF 3F2
+3F1: 93             RETR
+3F2: 44 31          JMP 231
+3F4: 65             STOP TCNT
+3F5: 55             STRT T
+3F6: 16 FA          JTF 3FA
+3F8: 25             EN TCNTI
+3F9: 83             RET
+3FA: 44 EA          JMP 2EA
+3FC: D5             SEL RB1
+3FD: 24 C9          JMP 1C9
+3FF: FF             MOV A,R7
+400: FE             MOV A,R6
+401: D2 05          JB6 405
+403: 9A BF          ANL P2,#BF
+405: 24 78          JMP 178
+407: FF             MOV A,R7
+408: FF             MOV A,R7
+409: FF             MOV A,R7
+40A: FF             MOV A,R7
+40B: FF             MOV A,R7
+40C: FF             MOV A,R7
+40D: FF             MOV A,R7
+40E: FF             MOV A,R7
+40F: FF             MOV A,R7
+410: 2D             XCH A,R5
+411: C5             SEL RB0
+412: 2E             XCH A,R6
+413: F2 18          JB7 418
+415: 2E             XCH A,R6
+416: 24 95          JMP 195
+418: 53 7F          ANL A,#7F
+41A: 2E             XCH A,R6
+41B: A0             MOV @R0,A
+41C: D3 07          XRL A,#07
+41E: C6 22          JZ 422
+420: 64 60          JMP 360
+422: FE             MOV A,R6
+423: D3 40          XRL A,#40
+425: AE             MOV R,A6
+426: 53 40          ANL A,#40
+428: C6 2C          JZ 42C
+42A: 23 03          MOV A,#03
+42C: 64 FC          JMP 3FC
+42E: FF             MOV A,R7
+42F: FF             MOV A,R7
+430: 53 04          ANL A,#04
+432: 96 2A          JNZ 42A
+434: 9A FE          ANL P2,#FE
+436: 64 FC          JMP 3FC
+438: FF             MOV A,R7
+439: FF             MOV A,R7
+43A: FF             MOV A,R7
+43B: FF             MOV A,R7
+43C: FF             MOV A,R7
+43D: FF             MOV A,R7
+43E: FF             MOV A,R7
+43F: FF             MOV A,R7
+440: FF             MOV A,R7
+441: FF             MOV A,R7
+442: FF             MOV A,R7
+443: FF             MOV A,R7
+444: FF             MOV A,R7
+445: FF             MOV A,R7
+446: FF             MOV A,R7
+447: FF             MOV A,R7
+448: FF             MOV A,R7
+449: FF             MOV A,R7
+44A: FF             MOV A,R7
+44B: FF             MOV A,R7
+44C: FF             MOV A,R7
+44D: FF             MOV A,R7
+44E: FF             MOV A,R7
+44F: FF             MOV A,R7
+450: FF             MOV A,R7
+451: FF             MOV A,R7
+452: FF             MOV A,R7
+453: FF             MOV A,R7
+454: FF             MOV A,R7
+455: FF             MOV A,R7
+456: FF             MOV A,R7
+457: FF             MOV A,R7
+458: FF             MOV A,R7
+459: FF             MOV A,R7
+45A: FF             MOV A,R7
+45B: FF             MOV A,R7
+45C: FF             MOV A,R7
+45D: FF             MOV A,R7
+45E: FF             MOV A,R7
+45F: FF             MOV A,R7
+460: FF             MOV A,R7
+461: FF             MOV A,R7
+462: FF             MOV A,R7
+463: FF             MOV A,R7
+464: FF             MOV A,R7
+465: FF             MOV A,R7
+466: FF             MOV A,R7
+467: FF             MOV A,R7
+468: FF             MOV A,R7
+469: FF             MOV A,R7
+46A: FF             MOV A,R7
+46B: FF             MOV A,R7
+46C: FF             MOV A,R7
+46D: FF             MOV A,R7
+46E: FF             MOV A,R7
+46F: FF             MOV A,R7
+470: FF             MOV A,R7
+471: FF             MOV A,R7
+472: FF             MOV A,R7
+473: FF             MOV A,R7
+474: FF             MOV A,R7
+475: FF             MOV A,R7
+476: FF             MOV A,R7
+477: FF             MOV A,R7
+478: FF             MOV A,R7
+479: FF             MOV A,R7
+47A: FF             MOV A,R7
+47B: FF             MOV A,R7
+47C: FF             MOV A,R7
+47D: FF             MOV A,R7
+47E: FF             MOV A,R7
+47F: FF             MOV A,R7
+480: FF             MOV A,R7
+481: FF             MOV A,R7
+482: FF             MOV A,R7
+483: FF             MOV A,R7
+484: FF             MOV A,R7
+485: FF             MOV A,R7
+486: FF             MOV A,R7
+487: FF             MOV A,R7
+488: FF             MOV A,R7
+489: FF             MOV A,R7
+48A: FF             MOV A,R7
+48B: FF             MOV A,R7
+48C: FF             MOV A,R7
+48D: FF             MOV A,R7
+48E: FF             MOV A,R7
+48F: FF             MOV A,R7
+490: FF             MOV A,R7
+491: FF             MOV A,R7
+492: FF             MOV A,R7
+493: FF             MOV A,R7
+494: FF             MOV A,R7
+495: FF             MOV A,R7
+496: FF             MOV A,R7
+497: FF             MOV A,R7
+498: FF             MOV A,R7
+499: FF             MOV A,R7
+49A: FF             MOV A,R7
+49B: FF             MOV A,R7
+49C: FF             MOV A,R7
+49D: FF             MOV A,R7
+49E: FF             MOV A,R7
+49F: FF             MOV A,R7
+4A0: FF             MOV A,R7
+4A1: FF             MOV A,R7
+4A2: FF             MOV A,R7
+4A3: FF             MOV A,R7
+4A4: FF             MOV A,R7
+4A5: FF             MOV A,R7
+4A6: FF             MOV A,R7
+4A7: FF             MOV A,R7
+4A8: FF             MOV A,R7
+4A9: FF             MOV A,R7
+4AA: FF             MOV A,R7
+4AB: FF             MOV A,R7
+4AC: FF             MOV A,R7
+4AD: FF             MOV A,R7
+4AE: FF             MOV A,R7
+4AF: FF             MOV A,R7
+4B0: FF             MOV A,R7
+4B1: FF             MOV A,R7
+4B2: FF             MOV A,R7
+4B3: FF             MOV A,R7
+4B4: FF             MOV A,R7
+4B5: FF             MOV A,R7
+4B6: FF             MOV A,R7
+4B7: FF             MOV A,R7
+4B8: FF             MOV A,R7
+4B9: FF             MOV A,R7
+4BA: FF             MOV A,R7
+4BB: FF             MOV A,R7
+4BC: FF             MOV A,R7
+4BD: FF             MOV A,R7
+4BE: FF             MOV A,R7
+4BF: FF             MOV A,R7
+4C0: FF             MOV A,R7
+4C1: FF             MOV A,R7
+4C2: FF             MOV A,R7
+4C3: FF             MOV A,R7
+4C4: FF             MOV A,R7
+4C5: FF             MOV A,R7
+4C6: FF             MOV A,R7
+4C7: FF             MOV A,R7
+4C8: FF             MOV A,R7
+4C9: FF             MOV A,R7
+4CA: FF             MOV A,R7
+4CB: FF             MOV A,R7
+4CC: FF             MOV A,R7
+4CD: FF             MOV A,R7
+4CE: FF             MOV A,R7
+4CF: FF             MOV A,R7
+4D0: FF             MOV A,R7
+4D1: FF             MOV A,R7
+4D2: FF             MOV A,R7
+4D3: FF             MOV A,R7
+4D4: FF             MOV A,R7
+4D5: FF             MOV A,R7
+4D6: FF             MOV A,R7
+4D7: FF             MOV A,R7
+4D8: FF             MOV A,R7
+4D9: FF             MOV A,R7
+4DA: FF             MOV A,R7
+4DB: FF             MOV A,R7
+4DC: FF             MOV A,R7
+4DD: FF             MOV A,R7
+4DE: FF             MOV A,R7
+4DF: FF             MOV A,R7
+4E0: FF             MOV A,R7
+4E1: FF             MOV A,R7
+4E2: FF             MOV A,R7
+4E3: FF             MOV A,R7
+4E4: FF             MOV A,R7
+4E5: FF             MOV A,R7
+4E6: FF             MOV A,R7
+4E7: FF             MOV A,R7
+4E8: FF             MOV A,R7
+4E9: FF             MOV A,R7
+4EA: FF             MOV A,R7
+4EB: FF             MOV A,R7
+4EC: FF             MOV A,R7
+4ED: FF             MOV A,R7
+4EE: FF             MOV A,R7
+4EF: FF             MOV A,R7
+4F0: FF             MOV A,R7
+4F1: FF             MOV A,R7
+4F2: FF             MOV A,R7
+4F3: FF             MOV A,R7
+4F4: FF             MOV A,R7
+4F5: FF             MOV A,R7
+4F6: FF             MOV A,R7
+4F7: FF             MOV A,R7
+4F8: FF             MOV A,R7
+4F9: FF             MOV A,R7
+4FA: FF             MOV A,R7
+4FB: FF             MOV A,R7
+4FC: FF             MOV A,R7
+4FD: FF             MOV A,R7
+4FE: FF             MOV A,R7
+4FF: FF             MOV A,R7
+500: FF             MOV A,R7
+501: FF             MOV A,R7
+502: FF             MOV A,R7
+503: FF             MOV A,R7
+504: FF             MOV A,R7
+505: FF             MOV A,R7
+506: FF             MOV A,R7
+507: FF             MOV A,R7
+508: FF             MOV A,R7
+509: FF             MOV A,R7
+50A: FF             MOV A,R7
+50B: FF             MOV A,R7
+50C: FF             MOV A,R7
+50D: FF             MOV A,R7
+50E: FF             MOV A,R7
+50F: FF             MOV A,R7
+510: FF             MOV A,R7
+511: FF             MOV A,R7
+512: FF             MOV A,R7
+513: FF             MOV A,R7
+514: FF             MOV A,R7
+515: FF             MOV A,R7
+516: FF             MOV A,R7
+517: FF             MOV A,R7
+518: FF             MOV A,R7
+519: FF             MOV A,R7
+51A: FF             MOV A,R7
+51B: FF             MOV A,R7
+51C: FF             MOV A,R7
+51D: FF             MOV A,R7
+51E: FF             MOV A,R7
+51F: FF             MOV A,R7
+520: FF             MOV A,R7
+521: FF             MOV A,R7
+522: FF             MOV A,R7
+523: FF             MOV A,R7
+524: FF             MOV A,R7
+525: FF             MOV A,R7
+526: FF             MOV A,R7
+527: FF             MOV A,R7
+528: FF             MOV A,R7
+529: FF             MOV A,R7
+52A: FF             MOV A,R7
+52B: FF             MOV A,R7
+52C: FF             MOV A,R7
+52D: FF             MOV A,R7
+52E: FF             MOV A,R7
+52F: FF             MOV A,R7
+530: FF             MOV A,R7
+531: FF             MOV A,R7
+532: FF             MOV A,R7
+533: FF             MOV A,R7
+534: FF             MOV A,R7
+535: FF             MOV A,R7
+536: FF             MOV A,R7
+537: FF             MOV A,R7
+538: FF             MOV A,R7
+539: FF             MOV A,R7
+53A: FF             MOV A,R7
+53B: FF             MOV A,R7
+53C: FF             MOV A,R7
+53D: FF             MOV A,R7
+53E: FF             MOV A,R7
+53F: FF             MOV A,R7
+540: FF             MOV A,R7
+541: FF             MOV A,R7
+542: FF             MOV A,R7
+543: FF             MOV A,R7
+544: FF             MOV A,R7
+545: FF             MOV A,R7
+546: FF             MOV A,R7
+547: FF             MOV A,R7
+548: FF             MOV A,R7
+549: FF             MOV A,R7
+54A: FF             MOV A,R7
+54B: FF             MOV A,R7
+54C: FF             MOV A,R7
+54D: FF             MOV A,R7
+54E: FF             MOV A,R7
+54F: FF             MOV A,R7
+550: FF             MOV A,R7
+551: FF             MOV A,R7
+552: FF             MOV A,R7
+553: FF             MOV A,R7
+554: FF             MOV A,R7
+555: FF             MOV A,R7
+556: FF             MOV A,R7
+557: FF             MOV A,R7
+558: FF             MOV A,R7
+559: FF             MOV A,R7
+55A: FF             MOV A,R7
+55B: FF             MOV A,R7
+55C: FF             MOV A,R7
+55D: FF             MOV A,R7
+55E: FF             MOV A,R7
+55F: FF             MOV A,R7
+560: FF             MOV A,R7
+561: FF             MOV A,R7
+562: FF             MOV A,R7
+563: FF             MOV A,R7
+564: FF             MOV A,R7
+565: FF             MOV A,R7
+566: FF             MOV A,R7
+567: FF             MOV A,R7
+568: FF             MOV A,R7
+569: FF             MOV A,R7
+56A: FF             MOV A,R7
+56B: FF             MOV A,R7
+56C: FF             MOV A,R7
+56D: FF             MOV A,R7
+56E: FF             MOV A,R7
+56F: FF             MOV A,R7
+570: FF             MOV A,R7
+571: FF             MOV A,R7
+572: FF             MOV A,R7
+573: FF             MOV A,R7
+574: FF             MOV A,R7
+575: FF             MOV A,R7
+576: FF             MOV A,R7
+577: FF             MOV A,R7
+578: FF             MOV A,R7
+579: FF             MOV A,R7
+57A: FF             MOV A,R7
+57B: FF             MOV A,R7
+57C: FF             MOV A,R7
+57D: FF             MOV A,R7
+57E: FF             MOV A,R7
+57F: FF             MOV A,R7
+580: FF             MOV A,R7
+581: FF             MOV A,R7
+582: FF             MOV A,R7
+583: FF             MOV A,R7
+584: FF             MOV A,R7
+585: FF             MOV A,R7
+586: FF             MOV A,R7
+587: FF             MOV A,R7
+588: FF             MOV A,R7
+589: FF             MOV A,R7
+58A: FF             MOV A,R7
+58B: FF             MOV A,R7
+58C: FF             MOV A,R7
+58D: FF             MOV A,R7
+58E: FF             MOV A,R7
+58F: FF             MOV A,R7
+590: FF             MOV A,R7
+591: FF             MOV A,R7
+592: FF             MOV A,R7
+593: FF             MOV A,R7
+594: FF             MOV A,R7
+595: FF             MOV A,R7
+596: FF             MOV A,R7
+597: FF             MOV A,R7
+598: FF             MOV A,R7
+599: FF             MOV A,R7
+59A: FF             MOV A,R7
+59B: FF             MOV A,R7
+59C: FF             MOV A,R7
+59D: FF             MOV A,R7
+59E: FF             MOV A,R7
+59F: FF             MOV A,R7
+5A0: FF             MOV A,R7
+5A1: FF             MOV A,R7
+5A2: FF             MOV A,R7
+5A3: FF             MOV A,R7
+5A4: FF             MOV A,R7
+5A5: FF             MOV A,R7
+5A6: FF             MOV A,R7
+5A7: FF             MOV A,R7
+5A8: FF             MOV A,R7
+5A9: FF             MOV A,R7
+5AA: FF             MOV A,R7
+5AB: FF             MOV A,R7
+5AC: FF             MOV A,R7
+5AD: FF             MOV A,R7
+5AE: FF             MOV A,R7
+5AF: FF             MOV A,R7
+5B0: FF             MOV A,R7
+5B1: FF             MOV A,R7
+5B2: FF             MOV A,R7
+5B3: FF             MOV A,R7
+5B4: FF             MOV A,R7
+5B5: FF             MOV A,R7
+5B6: FF             MOV A,R7
+5B7: FF             MOV A,R7
+5B8: FF             MOV A,R7
+5B9: FF             MOV A,R7
+5BA: FF             MOV A,R7
+5BB: FF             MOV A,R7
+5BC: FF             MOV A,R7
+5BD: FF             MOV A,R7
+5BE: FF             MOV A,R7
+5BF: FF             MOV A,R7
+5C0: FF             MOV A,R7
+5C1: FF             MOV A,R7
+5C2: FF             MOV A,R7
+5C3: FF             MOV A,R7
+5C4: FF             MOV A,R7
+5C5: FF             MOV A,R7
+5C6: FF             MOV A,R7
+5C7: FF             MOV A,R7
+5C8: FF             MOV A,R7
+5C9: FF             MOV A,R7
+5CA: FF             MOV A,R7
+5CB: FF             MOV A,R7
+5CC: FF             MOV A,R7
+5CD: FF             MOV A,R7
+5CE: FF             MOV A,R7
+5CF: FF             MOV A,R7
+5D0: FF             MOV A,R7
+5D1: FF             MOV A,R7
+5D2: FF             MOV A,R7
+5D3: FF             MOV A,R7
+5D4: FF             MOV A,R7
+5D5: FF             MOV A,R7
+5D6: FF             MOV A,R7
+5D7: FF             MOV A,R7
+5D8: FF             MOV A,R7
+5D9: FF             MOV A,R7
+5DA: FF             MOV A,R7
+5DB: FF             MOV A,R7
+5DC: FF             MOV A,R7
+5DD: FF             MOV A,R7
+5DE: FF             MOV A,R7
+5DF: FF             MOV A,R7
+5E0: A9             MOV R,A1
+5E1: FE             MOV A,R6
+5E2: 67             RRC A
+5E3: FD             MOV A,R5
+5E4: F7             RLC A
+5E5: E7             RL A
+5E6: 67             RRC A
+5E7: 59             ANL A,R1
+5E8: B9 05          MOV R1,#05
+5EA: D2 F6          JB6 5F6
+5EC: C9             DEC R1
+5ED: 72 F1          JB3 5F1
+5EF: C9             DEC R1
+5F0: C9             DEC R1
+5F1: 53 93          ANL A,#93
+5F3: 96 F6          JNZ 5F6
+5F5: C9             DEC R1
+5F6: F9             MOV A,R1
+5F7: 6F             ADD A,R7
+5F8: 83             RET
+5F9: C5             SEL RB0
+5FA: FF             MOV A,R7
+5FB: 17             INC A
+5FC: E7             RL A
+5FD: 6F             ADD A,R7
+5FE: F7             RLC A
+5FF: AF             MOV R,A7
+600: E6 04          JNC 604
+602: E4 F6          JMP 7F6
+604: A3             MOVP A,@A
+605: B4 E0          CALL 5E0
+607: A3             MOVP A,@A
+608: 04 8B          JMP 08B
+60A: D8             XRL A,R0
+60B: DB             XRL A,R3
+60C: EA DB          DJNZ R2,6DB
+60E: EA 9B          DJNZ R2,69B
+610: D8             XRL A,R0
+611: DC             XRL A,R4
+612: EB DC          DJNZ R3,6DC
+614: EB 9C          DJNZ R3,69C
+616: D8             XRL A,R0
+617: DD             XRL A,R5
+618: EC DD          DJNZ R4,6DD
+61A: EC 9D          DJNZ R4,69D
+61C: D8             XRL A,R0
+61D: DE             XRL A,R6
+61E: ED DE          DJNZ R5,6DE
+620: ED 9E          DJNZ R5,69E
+622: D8             XRL A,R0
+623: DF             XRL A,R7
+624: EE DF          DJNZ R6,6DF
+626: EE 9F          DJNZ R6,69F
+628: D8             XRL A,R0
+629: E0             DB E0
+62A: EF E0          DJNZ R7,6E0
+62C: EF A0          DJNZ R7,6A0
+62E: D8             XRL A,R0
+62F: E1             DB E1
+630: F0             MOV A,@R0
+631: E1             DB E1
+632: F0             MOV A,@R0
+633: A1             MOV @R1,A
+634: D8             XRL A,R0
+635: E2             DB E2
+636: F1             MOV A,@R1
+637: E2             DB E2
+638: F1             MOV A,@R1
+639: A2             DB A2
+63A: D8             XRL A,R0
+63B: E3             MOVP3 A,@A
+63C: F2 E3          JB7 6E3
+63E: F2 A3          JB7 6A3
+640: D8             XRL A,R0
+641: E4 F3          JMP 7F3
+643: E4 F3          JMP 7F3
+645: A4 D8          JMP 5D8
+647: E5             SEL MB0
+648: F4 E5          CALL 7E5
+64A: F4 A5          CALL 7A5
+64C: D8             XRL A,R0
+64D: E6 F5          JNC 6F5
+64F: E6 F5          JNC 6F5
+651: A6             DB A6
+652: D8             XRL A,R0
+653: E7             RL A
+654: F6 E7          JC 6E7
+656: F6 A7          JC 6A7
+658: D8             XRL A,R0
+659: E8 F7          DJNZ R0,6F7
+65B: E8 F7          DJNZ R0,6F7
+65D: A8             MOV R,A0
+65E: D8             XRL A,R0
+65F: E9 F8          DJNZ R1,6F8
+661: E9 F8          DJNZ R1,6F8
+663: A9             MOV R,A1
+664: D9             XRL A,R1
+665: 2D             XCH A,R5
+666: AD             MOV R,A5
+667: 8F             ORLD P7,A
+668: 8F             ORLD P7,A
+669: 80             MOVX A,@R0
+66A: D9             XRL A,R1
+66B: 2C             XCH A,R4
+66C: AC             MOV R,A4
+66D: 8C             ORLD P4,A
+66E: 8C             ORLD P4,A
+66F: AB             MOV R,A3
+670: 98 7C          ANL BUS,#7C
+672: 60             ADD A,@R0
+673: 7C             ADDC A,R4
+674: 60             ADD A,@R0
+675: 00             NOP
+676: 98 7E          ANL BUS,#7E
+678: 5C             ANL A,R4
+679: 7E             ADDC A,R6
+67A: 1C             INC R4
+67B: 00             NOP
+67C: 98 31          ANL BUS,#31
+67E: 21             XCH A,@R1
+67F: 31             XCHD A,@R1
+680: 21             XCH A,@R1
+681: 00             NOP
+682: 98 32          ANL BUS,#32
+684: 40             ORL A,@R0
+685: 32 00          JB1 600
+687: 00             NOP
+688: 98 33          ANL BUS,#33
+68A: 23 33          MOV A,#33
+68C: 23 00          MOV A,#00
+68E: 98 34          ANL BUS,#34
+690: 24 34          JMP 134
+692: 24 00          JMP 100
+694: 98 35          ANL BUS,#35
+696: 25             EN TCNTI
+697: 35             DIS TCNTI
+698: 25             EN TCNTI
+699: 00             NOP
+69A: 98 36          ANL BUS,#36
+69C: 5E             ANL A,R6
+69D: 36 1E          JT0 61E
+69F: 00             NOP
+6A0: 98 37          ANL BUS,#37
+6A2: 26 37          JNT0 637
+6A4: 26 00          JNT0 600
+6A6: 98 38          ANL BUS,#38
+6A8: 2A             XCH A,R2
+6A9: 38             DB 38
+6AA: 2A             XCH A,R2
+6AB: 00             NOP
+6AC: 98 39          ANL BUS,#39
+6AE: 28             XCH A,R0
+6AF: 39             OUTL P1,A
+6B0: 28             XCH A,R0
+6B1: 00             NOP
+6B2: 98 30          ANL BUS,#30
+6B4: 29             XCH A,R1
+6B5: 30             XCHD A,@R0
+6B6: 29             XCH A,R1
+6B7: 00             NOP
+6B8: 98 2D          ANL BUS,#2D
+6BA: 5F             ANL A,R7
+6BB: 2D             XCH A,R5
+6BC: 1F             INC R7
+6BD: 00             NOP
+6BE: 98 3D          ANL BUS,#3D
+6C0: 2B             XCH A,R3
+6C1: 3D             MOVD P5,A
+6C2: 2B             XCH A,R3
+6C3: 00             NOP
+6C4: 98 7F          ANL BUS,#7F
+6C6: 7F             ADDC A,R7
+6C7: 7F             ADDC A,R7
+6C8: 7F             ADDC A,R7
+6C9: 00             NOP
+6CA: D9             XRL A,R1
+6CB: 37             CPL A
+6CC: 87             DB 87
+6CD: B7             DB B7
+6CE: 97             CLR C
+6CF: BC D9          MOV R4,#D9
+6D1: 38             DB 38
+6D2: 82             DB 82
+6D3: B8 98          MOV R0,#98
+6D5: BD D9          MOV R5,#D9
+6D7: 39             OUTL P1,A
+6D8: 89 B9          ORL P1,#B9
+6DA: 99 BE          ANL P1,#BE
+6DC: 98 1B          ANL BUS,#1B
+6DE: 1B             INC R3
+6DF: 1B             INC R3
+6E0: 1B             INC R3
+6E1: 00             NOP
+6E2: 98 09          ANL BUS,#09
+6E4: 09             IN A,P1
+6E5: 09             IN A,P1
+6E6: 09             IN A,P1
+6E7: 00             NOP
+6E8: DA             XRL A,R2
+6E9: 71             ADDC A,@R1
+6EA: 51             ANL A,@R1
+6EB: 11             INC @R1
+6EC: 11             INC @R1
+6ED: D1             XRL A,@R1
+6EE: DA             XRL A,R2
+6EF: 77             RR A
+6F0: 57             DA A
+6F1: 17             INC A
+6F2: 17             INC A
+6F3: D7             MOV PSW,A
+6F4: DA             XRL A,R2
+6F5: 65             STOP TCNT
+6F6: 45             STRT CNT
+6F7: 05             EN I
+6F8: 05             EN I
+6F9: C5             SEL RB0
+6FA: DA             XRL A,R2
+6FB: 72 52          JB3 652
+6FD: 12 12          JB0 612
+6FF: D2 DA          JB6 6DA
+701: 74 54          CALL 354
+703: 14 14          CALL 014
+705: D4 DA          CALL 6DA
+707: 79             ADDC A,R1
+708: 59             ANL A,R1
+709: 19             INC R1
+70A: 19             INC R1
+70B: D9             XRL A,R1
+70C: DA             XRL A,R2
+70D: 75             ENT0 CLK
+70E: 55             STRT T
+70F: 15             DIS I
+710: 15             DIS I
+711: D5             SEL RB1
+712: DA             XRL A,R2
+713: 69             ADD A,R1
+714: 49             ORL A,R1
+715: 09             IN A,P1
+716: 09             IN A,P1
+717: C9             DEC R1
+718: DA             XRL A,R2
+719: 6F             ADD A,R7
+71A: 4F             ORL A,R7
+71B: 0F             MOVD A,P7
+71C: 0F             MOVD A,P7
+71D: CF             DEC R7
+71E: DA             XRL A,R2
+71F: 70             ADDC A,@R0
+720: 50             ANL A,@R0
+721: 10             INC @R0
+722: 10             INC @R0
+723: D0             XRL A,@R0
+724: 98 5B          ANL BUS,#5B
+726: 7B             ADDC A,R3
+727: 1B             INC R3
+728: 7B             ADDC A,R3
+729: 00             NOP
+72A: 98 5D          ANL BUS,#5D
+72C: 7D             ADDC A,R5
+72D: 1D             INC R5
+72E: 7D             ADDC A,R5
+72F: 00             NOP
+730: D9             XRL A,R1
+731: 34 88          CALL 188
+733: B4 94          CALL 594
+735: FD             MOV A,R5
+736: D9             XRL A,R1
+737: 35             DIS TCNTI
+738: 85             CLR F0
+739: B5             CPL F1
+73A: 95             CPL F0
+73B: BA D9          MOV R2,#D9
+73D: 36 86          JT0 786
+73F: B6 96          JF0 796
+741: BB DA          MOV R3,#DA
+743: 61             ADD A,@R1
+744: 41             ORL A,@R1
+745: 01             DB 01
+746: 01             DB 01
+747: C1             DB C1
+748: DA             XRL A,R2
+749: 73             DB 73
+74A: 53 13          ANL A,#13
+74C: 13 D3          ADDC A,#D3
+74E: DA             XRL A,R2
+74F: 64 44          JMP 344
+751: 04 04          JMP 004
+753: C4 DA          JMP 6DA
+755: 66             DB 66
+756: 46 06          JNT1 706
+758: 06             DB 06
+759: C6 DA          JZ 7DA
+75B: 67             RRC A
+75C: 47             SWAP A
+75D: 07             DEC A
+75E: 07             DEC A
+75F: C7             MOV A,PSW
+760: DA             XRL A,R2
+761: 68             ADD A,R0
+762: 48             ORL A,R0
+763: 08             INS A,BUS
+764: 08             INS A,BUS
+765: C8             DEC R0
+766: DA             XRL A,R2
+767: 6A             ADD A,R2
+768: 4A             ORL A,R2
+769: 0A             IN A,P2
+76A: 0A             IN A,P2
+76B: CA             DEC R2
+76C: DA             XRL A,R2
+76D: 6B             ADD A,R3
+76E: 4B             ORL A,R3
+76F: 0B             DB 0B
+770: 0B             DB 0B
+771: CB             DEC R3
+772: DA             XRL A,R2
+773: 6C             ADD A,R4
+774: 4C             ORL A,R4
+775: 0C             MOVD A,P4
+776: 0C             MOVD A,P4
+777: CC             DEC R4
+778: 98 3B          ANL BUS,#3B
+77A: 3A             OUTL P2,A
+77B: 3B             DB 3B
+77C: 3A             OUTL P2,A
+77D: 00             NOP
+77E: 98 27          ANL BUS,#27
+780: 22             DB 22
+781: 27             CLR A
+782: 22             DB 22
+783: 00             NOP
+784: 98 0D          ANL BUS,#0D
+786: 0D             MOVD A,P5
+787: 0D             MOVD A,P5
+788: 0D             MOVD A,P5
+789: 00             NOP
+78A: D9             XRL A,R1
+78B: 31             XCHD A,@R1
+78C: 84 B1          JMP 4B1
+78E: 91             MOVX @R1,A
+78F: FA             MOV A,R2
+790: D9             XRL A,R1
+791: 32 8A          JB1 78A
+793: B2 92          JB5 792
+795: FB             MOV A,R3
+796: D9             XRL A,R1
+797: 33             DB 33
+798: 83             RET
+799: B3             JMPP @A
+79A: 93             RETR
+79B: FC             MOV A,R4
+79C: DA             XRL A,R2
+79D: 7A             ADDC A,R2
+79E: 5A             ANL A,R2
+79F: 1A             INC R2
+7A0: 1A             INC R2
+7A1: DA             XRL A,R2
+7A2: DA             XRL A,R2
+7A3: 78             ADDC A,R0
+7A4: 58             ANL A,R0
+7A5: 18             INC R0
+7A6: 18             INC R0
+7A7: D8             XRL A,R0
+7A8: DA             XRL A,R2
+7A9: 63             DB 63
+7AA: 43 03          ORL A,#03
+7AC: 03 C3          ADD A,#C3
+7AE: DA             XRL A,R2
+7AF: 76 56          JF1 756
+7B1: 16 16          JTF 716
+7B3: D6             DB D6
+7B4: DA             XRL A,R2
+7B5: 62             MOV T,A
+7B6: 42             MOV A,T
+7B7: 02             OUTL BUS,A
+7B8: 02             OUTL BUS,A
+7B9: C2             DB C2
+7BA: DA             XRL A,R2
+7BB: 6E             ADD A,R6
+7BC: 4E             ORL A,R6
+7BD: 0E             MOVD A,P6
+7BE: 0E             MOVD A,P6
+7BF: CE             DEC R6
+7C0: DA             XRL A,R2
+7C1: 6D             ADD A,R5
+7C2: 4D             ORL A,R5
+7C3: 0D             MOVD A,P5
+7C4: 0D             MOVD A,P5
+7C5: CD             DEC R5
+7C6: 98 2C          ANL BUS,#2C
+7C8: 3C             MOVD P4,A
+7C9: 2C             XCH A,R4
+7CA: 3C             MOVD P4,A
+7CB: 00             NOP
+7CC: 98 2E          ANL BUS,#2E
+7CE: 3E             MOVD P6,A
+7CF: 2E             XCH A,R6
+7D0: 3E             MOVD P6,A
+7D1: 00             NOP
+7D2: 98 2F          ANL BUS,#2F
+7D4: 3F             MOVD P7,A
+7D5: 2F             XCH A,R7
+7D6: 3F             MOVD P7,A
+7D7: 00             NOP
+7D8: D9             XRL A,R1
+7D9: 30             XCHD A,@R0
+7DA: B0 90          MOV @R0,#90
+7DC: 90             MOVX @R0,A
+7DD: C0             DB C0
+7DE: D9             XRL A,R1
+7DF: 2E             XCH A,R6
+7E0: AE             MOV R,A6
+7E1: 8E             ORLD P6,A
+7E2: 8E             ORLD P6,A
+7E3: 81             MOVX A,@R1
+7E4: D8             XRL A,R0
+7E5: 0D             MOVD A,P5
+7E6: 8D             ORLD P5,A
+7E7: 9A 9A          ANL P2,#9A
+7E9: AA             MOV R,A2
+7EA: 98 20          ANL BUS,#20
+7EC: 20             XCH A,@R0
+7ED: 20             XCH A,@R0
+7EE: 20             XCH A,@R0
+7EF: 00             NOP
+7F0: FF             MOV A,R7
+7F1: FF             MOV A,R7
+7F2: FF             MOV A,R7
+7F3: FF             MOV A,R7
+7F4: FF             MOV A,R7
+7F5: FF             MOV A,R7
+7F6: A3             MOVP A,@A
+7F7: B4 E0          CALL 5E0
+7F9: A3             MOVP A,@A
+7FA: 04 8B          JMP 08B
+7FC: FF             MOV A,R7
+7FD: FF             MOV A,R7
+7FE: FF             MOV A,R7
+7FF: FF             MOV A,R7

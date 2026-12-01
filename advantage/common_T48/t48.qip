@@ -1,0 +1,37 @@
+# -----------------------------------------------------------------------------
+# T48 (MCS-48) core - Quartus file list
+#
+# Layout expected: this file lives in   <framework>/common/T48/t48.qip
+# and the freecores/t48 (or devsaurus/t48) repository content sits next to it,
+# i.e.  common/T48/rtl/vhdl/*.vhd   (e.g. a git submodule checked out at common/T48
+# plus this t48.qip copied into its root).
+#
+# Order taken from the repository's COMPILE_LIST. Left out on purpose: the *-c.vhd
+# configurations, bench/, rtl/vhdl/system/ (sample systems, we use t48_core directly)
+# and rtl/vhdl/t8243/ (port expander, not used by the Advantage).
+# -----------------------------------------------------------------------------
+set t48_dir [file join $::quartus(qip_path) .. .. common t48 rtl vhdl]
+
+set_global_assignment -name VHDL_FILE [file join $t48_dir t48_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir psw.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir pmem_ctrl_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir pmem_ctrl.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir p2.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir p1.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir timer.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir dmem_ctrl_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir dmem_ctrl.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir decoder_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir cond_branch_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir alu_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir t48_comp_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir int.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir t48_tb_pack-p.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir decoder.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir db_bus.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir cond_branch.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir clock_ctrl.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir bus_mux.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir alu.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir t48_core.vhd]
+set_global_assignment -name VHDL_FILE [file join $t48_dir t48_core_comp_pack-p.vhd]
