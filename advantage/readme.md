@@ -4,11 +4,12 @@ processor runs the genuine keyboard/disk firmware (T48 core). The floppy control
 serves two drives, each a raw disk image mounted from the OSD, with reads and writes.
 
 # How to run
+Place the files ADVANTAGE.ROM (boot ROM) and ADVANTAGE.R01 (aux ROM) in the SD Card root folder or the core folder. Alternatively you can load them by:
 * `F0` Load Boot ROM: `boot_eprom.bin` (4096 bytes)
 * `F1` Load Aux ROM: `kbd_eprom.bin` (2048 bytes)
 * `S0` Load Disk 1 and `S1` Load Disk 2 (CP/M `A:` and `B:`): raw images of 512-byte
   sectors, 10 sectors per track, 35 cylinders (179200 bytes single sided, 358400 bytes
-  double sided), with the `.IMG` extension. Writes go back to the image files.
+  double sided), with the `.DSK` extension. Writes go back to the image files.
 
 At the `LOAD SYSTEM` prompt press ENTER to boot from the disk.
 

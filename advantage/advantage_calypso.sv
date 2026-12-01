@@ -118,11 +118,11 @@ assign LED[7] = aux_led;
 `include "build_id.v"
 localparam CONF_STR = {
     "ADVANTAGE;;",
-    "F0,BIN,Load Boot ROM;",
-    "F1,BIN,Load Aux ROM;",
+    "S0U,DSK,Load Disk 1;",
+    "S1U,DSK,Load Disk 2;",
     `SEP
-    "S0U,IMG,Load Disk 1;",
-    "S1U,IMG,Load Disk 2;",
+    "F0,ROM,Load Boot ROM;",
+    "F1,ROM,Load 8035 ROM;",
     `SEP
     "O23,Scanlines,Off,25%,50%,75%;",
     `SEP
