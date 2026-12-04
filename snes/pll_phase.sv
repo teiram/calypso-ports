@@ -2,7 +2,8 @@
 //  Run time phase adjustment of two PLL outputs (Cyclone 10 LP / IV)
 //
 //  Moves c0 (SDRAM_CLK) and c4 (PSRAM_CLK) one step at a time (1/8 of the VCO
-//  period, 194.7 ps with the 642 MHz VCO) until they reach the offsets asked
+//  period, 289 ps with the 432 MHz VCO of pll_cal.v). cntsel selects the
+//  physical counter: snes.qsf keeps the PLL counter order, so c4 is C4 until they reach the offsets asked
 //  for, relative to the phase compiled into pll.v. Dynamic phase steps are
 //  glitch free, so it is done while the core runs: the OSD option can be
 //  changed while watching the game.

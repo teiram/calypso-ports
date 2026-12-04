@@ -19,6 +19,8 @@ set_global_assignment -name POWER_PRESET_COOLING_SOLUTION "23 MM HEAT SINK WITH 
 set_global_assignment -name POWER_BOARD_THERMAL_MODEL "NONE (CONSERVATIVE)"
 set_global_assignment -name SMART_RECOMPILE ON
 set_global_assignment -name AUTO_MERGE_PLLS OFF
+# pll_phase.sv steps PLL counters by number: keep clkN on counter CN
+set_instance_assignment -name PRESERVE_PLL_COUNTER_ORDER ON -to "pll_cal:pll|altpll:altpll_component|pll_cal_altpll:auto_generated|pll1"
 set_global_assignment -name GENERATE_RBF_FILE ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
 set_global_assignment -name USE_CONFIGURATION_DEVICE OFF
@@ -121,6 +123,8 @@ set_location_assignment PIN_L2 -to PSRAM_SIO[3]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to PSRAM_CE
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to PSRAM_SIO[*]
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to PSRAM_SIO[*]
+set_instance_assignment -name FAST_INPUT_REGISTER ON -to PSRAM_SIO[*]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_SIO[*]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CE
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CLK
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_SIO[*]
