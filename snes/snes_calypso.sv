@@ -8,8 +8,9 @@
 //    channel 1  bank 2     ARAM, WRAM, BSRAM
 //    channel 2  bank 3     VRAM
 //  ROMs above 4MB: in the PSRAM of the powerpack, when one is detected at
-//  start-up (psram_calib.sv: a write/read test over all PSRAM_CLK phases and
-//  read sampling points). Without it the core works as before (4MB max).
+//  start-up (psram_detect.sv). The PSRAM timing is fixed, as in psram-test,
+//  and checked by the timing analyzer. Without it the core works as before
+//  (4MB max).
 //
 //  Based on the MiST top-level of gyurco/SNES_FPGA and on the Calypso port of
 //  teiram/calypso-ports.
@@ -86,13 +87,13 @@ localparam bit BIG_OSD = 0;
 `define SEP
 `endif
 
-// LEDs are active low
-assign LED[0] = ~ioctl_download & ~bk_ena;
+// LEDs light on 1
+assign LED[0] = ~ioctl_download & ~bk_ena;  // off: download or save RAM mounted
 assign LED[1] = sdram_ready;
-assign LED[2] = ~psram_present;             // lit: PSRAM found (ROM > 4MB possible)
-assign LED[3] = ~dl_overrun;                // lit: ROM download to the PSRAM lost data
-assign LED[4] = ~dl_active;                 // lit: ROM data still going to the PSRAM
-assign LED[7:5] = 3'h7;
+assign LED[2] = ~psram_present;             // off: PSRAM found (ROM > 4MB possible)
+assign LED[3] = ~dl_overrun;                // off: ROM download to the PSRAM lost data
+assign LED[4] = ~dl_active;                 // off: ROM data still going to the PSRAM
+assign LED[7:5] = 3'b000;
 
 `include "build_id.v"
 parameter CONF_STR = {
@@ -125,8 +126,7 @@ wire       BLEND = ~status[16];
 wire       bk_save = status[3];
 wire [1:0] GUN_MODE = status[26:25];
 wire       psram_enable = ~status[27];
-wire signed [6:0] calib_phase;            // PSRAM_CLK phase from the calibration
-wire       calib_ok;                      // calibration done (or PSRAM off)
+wire       det_ok;                        // PSRAM detection done (or PSRAM off)
 wire       psram_present;                 // PSRAM found: ROM above 4MB in it
 wire       dl_active;                     // ROM data still going to the PSRAM
 reg        dl_overrun = 1'b0;             // ROM download to the PSRAM lost data
@@ -135,7 +135,7 @@ wire signed [6:0] sdram_phase = 7'sd0;      // SDRAM_CLK: phase of pll_cal.v (me
 ////////////////////   CLOCKS   ///////////////////
 
 wire locked;
-wire clk_sys, clk_mem, clk_psram;
+wire clk_sys, clk_mem, clk_psram, clk_psram_90;
 wire [2:0] pll_cntsel;
 wire pll_updown, pll_step, pll_done;
 wire pll_settled;
@@ -146,7 +146,7 @@ pll_cal pll(
     .c1(clk_mem),
     .c2(clk_sys),
     .c3(clk_psram),
-    .c4(PSRAM_CLK),
+    .c4(clk_psram_90),
     .locked(locked),
     .scanclk(clk_sys),
     .phasecounterselect(pll_cntsel),
@@ -159,7 +159,7 @@ pll_phase pll_phase (
     .clk(clk_sys),
     .locked(locked),
     .c0_target(sdram_phase),
-    .c4_target(calib_phase),
+    .c4_target(7'sd0),
     .cntsel(pll_cntsel),
     .updown(pll_updown),
     .step(pll_step),
@@ -182,7 +182,7 @@ end
 wire sdram_ready;
 reg reset;
 always @(posedge clk_sys) begin
-    reset <= buttons[1] | status[0] | ioctl_download | ~sdram_ready | ~calib_ok | dl_active;
+    reset <= buttons[1] | status[0] | ioctl_download | ~sdram_ready | ~det_ok | dl_active;
 end
 
 reg RESET_N = 0;
@@ -517,57 +517,66 @@ wire        p_req, p_we, p_ack;
 wire [22:0] p_addr;
 wire  [7:0] p_din, p_dout;
 
-// loader port of the PSRAM bus: ROM download above 4MB, or the calibration
+// PSRAM_CLK: clk_psram -90 degrees, forwarded through the I/O cell like the
+// data (psram-test)
+altddio_out #(
+    .width(1)
+) psram_clk_ddio (
+    .datain_h(1'b1),
+    .datain_l(1'b0),
+    .outclock(clk_psram_90),
+    .dataout(PSRAM_CLK),
+    .aclr(1'b0),
+    .aset(1'b0),
+    .oe(1'b1),
+    .oe_out(),
+    .outclocken(1'b1),
+    .sclr(1'b0),
+    .sset(1'b0)
+);
+
+// loader port of the PSRAM bus: ROM download above 4MB, or the detection
 reg         pl_req = 1'b0, pl_we;
 reg  [22:0] pl_addr;
 reg   [7:0] pl_din;
 wire  [7:0] pl_q;
 wire        pl_done, pl_busy;
 
-// detection and calibration at start-up (and when the OSD option changes)
-wire  [1:0] calib_rd;
-wire        calib_rst_n, calib_done, calib_found;
-wire  [5:0] calib_len;
+// detection at start-up (and when the OSD option changes)
+wire        det_done, det_found;
 wire        c_ld_req, c_ld_we;
 wire [22:0] c_ld_addr;
 wire  [7:0] c_ld_din;
 reg         psram_en_l = 1'b0, psram_restart = 1'b0;
+reg   [1:0] psram_ready_s = 2'b00;
 always @(posedge clk_sys) begin
     psram_en_l    <= psram_enable;
     psram_restart <= psram_en_l != psram_enable;
+    psram_ready_s <= {psram_ready_s[0], psram_ready};
 end
 
-psram_calib psram_calib (
+psram_detect psram_detect (
     .clk(clk_sys),
-    .start(mem_ok & psram_enable),
+    .start(mem_ok & psram_enable & psram_ready_s[1]),
     .restart(psram_restart),
-    .manual(1'b0),
-    .man_rd(2'd2),
-    .man_phase(7'sd0),
-    .ctrl_rst_n(calib_rst_n),
-    .ctrl_ready(psram_ready),
-    .rd_delay(calib_rd),
-    .phase(calib_phase),
-    .phase_settled(pll_settled),
     .ld_req(c_ld_req),
     .ld_we(c_ld_we),
     .ld_addr(c_ld_addr),
     .ld_din(c_ld_din),
     .ld_q(pl_q),
     .ld_done(pl_done),
-    .done(calib_done),
-    .win_len(calib_len),
-    .found(calib_found)
+    .done(det_done),
+    .found(det_found)
 );
 
-// the core waits for the calibration only when the PSRAM is enabled
-assign calib_ok = ~psram_enable | calib_done;
-assign psram_present = psram_enable & calib_done & calib_found;
+// the core waits for the detection only when the PSRAM is enabled
+assign det_ok = ~psram_enable | det_done;
+assign psram_present = psram_enable & det_done & det_found;
 
-psram_ctrl #(.MHZ(108)) psram
+psram_ctrl #(.MHZ(87)) psram
 (
     .clk(clk_psram),
-    .rst_n(mem_ok & psram_enable & calib_rst_n),
+    .rst_n(mem_ok & psram_enable),
 
     .PSRAM_SIO(PSRAM_SIO),
     .PSRAM_CE(PSRAM_CE),
@@ -578,8 +587,7 @@ psram_ctrl #(.MHZ(108)) psram
     .din(p_din),
     .dout(p_dout),
     .ack(p_ack),
-    .ready(psram_ready),
-    .rd_delay(calib_rd)
+    .ready(psram_ready)
 );
 
 // only the ROM uses it: WRAM and BSRAM stay in the SDRAM
@@ -600,11 +608,11 @@ snes_psram_bus #(
     .romh_flush(cart_download),
     .romh_q(romh_q),
 
-    // the calibration owns the loader port until it is done
-    .ld_req(calib_done ? pl_req : c_ld_req),
-    .ld_we(calib_done ? pl_we : c_ld_we),
-    .ld_addr(calib_done ? pl_addr : c_ld_addr),
-    .ld_din(calib_done ? pl_din : c_ld_din),
+    // the detection owns the loader port until it is done
+    .ld_req(det_done ? pl_req : c_ld_req),
+    .ld_we(det_done ? pl_we : c_ld_we),
+    .ld_addr(det_done ? pl_addr : c_ld_addr),
+    .ld_din(det_done ? pl_din : c_ld_din),
     .ld_q(pl_q),
     .ld_done(pl_done),
     .ld_busy(pl_busy),
@@ -620,8 +628,8 @@ snes_psram_bus #(
 
 // ROM download above 4MB: the words go through a FIFO (256 words) and are
 // written as two bytes each. The SPI download cannot be paused, so if the
-// PSRAM were slower on average the FIFO would overflow: LED3 lights then
-// (cleared at the next download), and LED4 shows the FIFO draining.
+// PSRAM were slower on average the FIFO would overflow: LED3 goes off then
+// (cleared at the next download), and LED4 is off while the FIFO drains.
 reg  [37:0] dlf [0:255];            // {addr[21:1], data[15:0]}
 reg   [8:0] dlf_wp = 9'd0, dlf_rp = 9'd0;
 reg  [37:0] dlf_q;
