@@ -1,5 +1,5 @@
 #===============================================================================
-# PSRAM memtest (Calypso CYC1000): based on common/template/machine.sdc
+# PSRAM explorer (Calypso CYC1000): based on common/template/machine.sdc
 #===============================================================================
 
 set sys_pll pll_sys|altpll_component|auto_generated|pll1

@@ -7,7 +7,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/font_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/screen_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/screen.sv
 set_global_assignment -name SEARCH_PATH rtl
-set_global_assignment -name SYSTEMVERILOG_FILE memtest_calypso.sv
+set_global_assignment -name SYSTEMVERILOG_FILE psram_explorer_calypso.sv
 set_global_assignment -name VERILOG_FILE pll_sys.v
 set_global_assignment -name VERILOG_FILE pll_mem.v
-set_global_assignment -name SDC_FILE memtest.sdc
+set_global_assignment -name SDC_FILE psram_explorer.sdc

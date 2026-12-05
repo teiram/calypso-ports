@@ -6,7 +6,7 @@
 //    on their rising edge, ready is high when the controller is idle and
 //    dout holds the last word read.
 //  - Every timing is fixed and works from about 25 to 144 MHz (checked on
-//    the board with psram-memtest from 72 to 144 MHz, and this controller
+//    the board with psram-explorer from 72 to 144 MHz, and this controller
 //    in psram-test at 108 MHz, 40 random-data passes):
 //    - PSRAM_CLK is clk inverted, forwarded by an ALTDDIO_OUT: the chip
 //      samples SIO and CE# half a period after the FPGA changes them.

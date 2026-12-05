@@ -1,4 +1,4 @@
-// Text screen of the memtest: 640x480 at 60 Hz (800 x 525, one pixel per
+// Text screen of the PSRAM explorer: 640x480 at 60 Hz (800 x 525, one pixel per
 // clock at 25.2 MHz), 53 x 30 cells of 12x16 pixels, 5x7 font doubled.
 // Cell contents come from screen_rom (tools/gen_rom.py): literal characters,
 // nibbles from `vals` (blank where `vblk` is set) and dynamic characters.

@@ -1,9 +1,11 @@
-# PSRAM memtest for Calypso
+# PSRAM explorer for Calypso
 
 ## Information
 
-Tests the QSPI PSRAM of the Calypso powerpack (ESP-PSRAM64H / APS6404L, 8 MB)
-at different clocks, in the spirit of PSRAMTest_MiSTer_ch96. Based on
+Explores the timing of the QSPI PSRAM of the Calypso powerpack
+(ESP-PSRAM64H / APS6404L, 8 MB) at different clocks and settings, in the
+spirit of PSRAMTest_MiSTer_ch96. For a plain pass/fail test of the common
+controller (`common/psram`), use `psram-test`. Based on
 `psram-test` (Manuel Teira) and on PSRAMTest_MiSTer_ch96 (Shaeon).
 
 * The PSRAM clock changes at run time: 144, 133.3, 128, 120, 108, 100, 96,
@@ -34,8 +36,8 @@ at different clocks, in the spirit of PSRAMTest_MiSTer_ch96. Based on
   before the data (OSD option). On the powerpack a floating bus there gives
   data dependent read errors from 86 to 117 MHz (the first nibble comes one
   clock early or late), and 1111 makes every read fail: the chip reads SIO
-  in those cycles. psram-test does not see it because its first nibble is
-  always 5.
+  in those cycles. The original psram-test pattern did not show it because
+  its first nibble was always 5.
 
 The eye position in ns is measured from the clock edge that makes PSRAM_CLK
 fall (when the chip starts driving a nibble) to the capture, so it includes
@@ -90,8 +92,6 @@ and font ROMs (`--preview` writes `tools/preview.png`).
 
 ## Changelog
 
-* 0.1: first version.
-* 0.2: SIO driven low in the read wait cycles (fixes 86-117 MHz on the
-  powerpack), PSRAM_CLK from its own PLL output, first error pass,
-  access times, CLK low and bus mode options. Clocks 144-72 MHz from three
-  VCO frequencies (133.3, 128, 120, 100, 96, 80 MHz added; 162 MHz dropped).
+* 0.1: First release: run-time clock 72-144 MHz, read window scan, CE# high,
+  burst, CLK low and read-wait bus options, random-data whole-chip test with
+  first error and access times.

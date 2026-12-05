@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the font and screen ROMs of the Calypso PSRAM memtest (rtl/font_rom.sv,
+"""Generate the font and screen ROMs of the Calypso PSRAM explorer (rtl/font_rom.sv,
 rtl/screen_rom.sv, rtl/screen_map.vh) and a PNG preview (tools/preview.png).
 Based on the generator of PSRAMTest_MiSTer_ch96 (Shaeon).
 
@@ -79,7 +79,7 @@ for k, v in FONT.items():
 # ----------------------------------------------------------------- screen
 # (row, text). Hex fields {name:N}, dynamic char fields [name:N].
 SCREEN = [
- (1,  "  PSRAM MEMTEST  -  CALYPSO POWERPACK"),
+ (1,  "  PSRAM EXPLORER  -  CALYPSO POWERPACK"),
  (2,  "  ------------------------------------------------"),
  (3,  "  CLOCK {rq:3}.{rqd:1} MHZ  MEASURED {mhz:3}.{mhzd:1} MHZ  K={k:2}"),
  (4,  "  CE# HIGH {gap:2} CLK = {gns:3}.{gnsd:1} NS   BURST {bl:2} WORDS"),

@@ -6,7 +6,7 @@ no calibration. It works from about 25 to 144 MHz with the same settings, and
 it holds up under long random-data runs, not only under simple test patterns.
 
 Every timing choice below comes from measurements on the board with
-[psram-memtest](../../psram-memtest), which scans the read window and runs a
+[psram-explorer](../../psram-explorer), which scans the read window and runs a
 whole-chip random-data test at clocks from 72 to 144 MHz.
 
 ## Using it
@@ -119,7 +119,7 @@ controller drives SIO to `0000` during the first 5 and releases the bus one
 cycle before the chip drives the first data nibble. **This is the fix that
 made random-data reads reliable.**
 
-What psram-memtest found on the board:
+What psram-explorer found on the board:
 
 - With SIO left floating in the wait cycles (what most QPI controllers do,
   and what every earlier Calypso controller did), random-data reads failed
@@ -139,7 +139,7 @@ What psram-memtest found on the board:
 So the chip seems to read SIO during the wait cycles, like the mode byte of a
 SPI flash, and a floating bus gives it random values. This also explains why
 earlier simple tests passed. psram-test writes a pattern whose low byte, sent
-first, always has the nibble `5`. With that exact pattern, psram-memtest also
+first, always has the nibble `5`. With that exact pattern, psram-explorer also
 passes at 108 MHz; random data fails in the first pass.
 
 The bus is driven whenever the chip isn't driving it: also while idle, and
@@ -159,7 +159,7 @@ PSRAM_CLK runs all the time. The chip ignores it while CE# is high.
 ### Read capture
 
 The chip launches read nibble *j* after the PSRAM_CLK falling edge of cycle
-14 + *j* (a `clk` rising edge). On the powerpack, psram-memtest measured the
+14 + *j* (a `clk` rising edge). On the powerpack, psram-explorer measured the
 read window at the FPGA from about **5.3 ns to T + 3.4 ns** after that `clk`
 edge: 7.5–7.9 ns wide at 108 MHz.
 
@@ -220,7 +220,7 @@ page and keep CE# low far below its 8 µs limit.
 ## Board issues outside the controller
 
 - **Right after a core is loaded**, the io controller's SPI traffic makes PSRAM
-  reads fail for a while (psram-memtest's first read-window scan came out
+  reads fail for a while (psram-explorer's first read-window scan came out
   wrong at every point, and so did a scan started from the OSD). Waiting
   ~2.7 s fixed it. Keep calibrations and integrity checks away from that time,
   and check results for a core that loads data into the PSRAM while the OSD
@@ -249,7 +249,7 @@ the capture one clock late, fails.
 
 On the board: psram-test uses this controller at 108 MHz with a whole-chip
 random-data test (LED 2 lights on any error); it ran 40 passes clean
-(2026-12-05). psram-memtest tests the same design choices at 72-144 MHz.
+(2026-12-05). psram-explorer tests the same design choices at 72-144 MHz.
 For a port, run one of them for a few passes at the port's clock: it's the
 random-data test that counts.
 

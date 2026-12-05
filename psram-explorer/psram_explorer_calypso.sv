@@ -1,6 +1,6 @@
 //============================================================================
 //
-//  PSRAM memtest for the Calypso powerpack (ESP-PSRAM64H / APS6404L, QPI)
+//  PSRAM explorer for the Calypso powerpack (ESP-PSRAM64H / APS6404L, QPI)
 //
 //  The PSRAM clock is changed at run time (1296 MHz / k, 72 to 162 MHz).
 //  At every clock the read capture point is swept in 96 ps steps and the
@@ -26,7 +26,7 @@
 //============================================================================
 `default_nettype none
 
-module memtest_calypso(
+module psram_explorer_calypso(
     input CLK12M,
 `ifdef USE_CLOCK_50
     input CLOCK_50,
@@ -114,7 +114,7 @@ localparam bit BIG_OSD = 0;
 
 `include "build_id.v"
 parameter CONF_STR = {
-    "PSRAMTEST;;",
+    "PSRAMEXPLORER;;",
     "T3,Clock up;",
     "T4,Clock down;",
     "T5,Clock 108 MHz;",
