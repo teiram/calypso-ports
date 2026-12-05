@@ -1,0 +1,6 @@
+CORE_ID=qbert
+PROJECT_NAME=qbert
+VERSION=0.1
+BITSTREAM_FILE=output_files/qbert.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules

@@ -328,3 +328,6 @@
 [submodule "zxp3/zxp3.calypso"]
 	path = zxp3/zxp3.calypso
 	url = https://github.com/Kyp069/zxp3.calypso.git
+[submodule "qbert/Arcade-QBert_MiSTer"]
+	path = qbert/Arcade-QBert_MiSTer
+	url = https://github.com/teiram/Arcade-QBert_MiSTer.git

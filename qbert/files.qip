@@ -1,0 +1,48 @@
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/8088/eu_rom.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/dpram.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/ram.v
+set_global_assignment -name VERILOG_FILE mylstar_board.v
+set_global_assignment -name VERILOG_FILE biu_min.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/8088/mcl86_eu_core.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/8088/i8088.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/ma216_board.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/riot.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/6502/cpu6502.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/6502/ALU.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74379.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74374.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74367.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74298.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74283.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74245.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74244.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74189.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74166.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74161.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74157.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74139.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x74138.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/7400/x7474.v
+set_global_assignment -name VERILOG_FILE Arcade-QBert_MiSTer/rtl/sc01.v
+
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/sc01a_resamp.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/sc01a_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/sc01a_filter.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/sc01a.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/iir_filter_slow.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/fx_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/fn_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/f4_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/f3_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/f2v_rom.vhd
+set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/f1_rom.vhd
+
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+set_global_assignment -name SYSTEMVERILOG_FILE qbert_calypso.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/psram/psram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE qbert_prgrom.sv
+set_global_assignment -name QIP_FILE pll.qip
+
+
