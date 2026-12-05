@@ -141,6 +141,13 @@ reg  [15:0] pend_din;
 reg   [1:0] pend_wtbt;
 wire        rd_edge = rd_s & ~rd_s2;
 wire        we_edge = we_s & ~we_s2;
+// request served now: the pending one, else a new edge (taken directly)
+wire        q_v    = pend | rd_edge | we_edge;
+wire        q_we   = pend ? pend_we : we_edge;
+wire [22:0] q_addr = pend ? pend_addr : addr_s;
+wire [15:0] q_din  = pend ? pend_din : din_s;
+wire  [1:0] q_wtbt = pend ? pend_wtbt : wtbt_s;
+reg         took_edge;              // the new edge went straight into ST_OP
 
 state_t     state = ST_STARTUP;
 reg  [16:0] wait_cnt = STARTUP_CYCLES;
@@ -172,6 +179,7 @@ always @(posedge clk) begin
     din_s  <= din;
     wtbt_s <= wtbt;
     init_s <= init;
+    took_edge = 1'b0;
 
     if (init_s) begin
         state    <= ST_STARTUP;
@@ -241,17 +249,19 @@ always @(posedge clk) begin
         ST_IDLE: begin
             sio_oe_p <= 4'b1111;
             sio_o_p  <= 4'b0000;
-            if (pend) begin
-                pend     <= 1'b0;
-                we_l     <= pend_we;
-                word     <= pend_wtbt == 2'b11 || (!pend_we && pend_wtbt != 2'b00);
-                addr_sh  <= {1'b0, pend_addr[22:1],
-                             pend_wtbt == 2'b00 ? pend_addr[0] : pend_wtbt == 2'b10};
-                wd       <= pend_wtbt == 2'b11 ? {pend_din[7:0], pend_din[15:8]} :
-                            pend_wtbt == 2'b10 ? {pend_din[15:8], 8'h00} : {pend_din[7:0], 8'h00};
-                cmd      <= pend_we ? CMD_QUAD_WRITE : CMD_FAST_READ_QUAD;
+            if (q_v) begin
+                pend      <= 1'b0;
+                ready     <= 1'b0;
+                took_edge = !pend;
+                we_l     <= q_we;
+                word     <= q_wtbt == 2'b11 || (!q_we && q_wtbt != 2'b00);
+                addr_sh  <= {1'b0, q_addr[22:1],
+                             q_wtbt == 2'b00 ? q_addr[0] : q_wtbt == 2'b10};
+                wd       <= q_wtbt == 2'b11 ? {q_din[7:0], q_din[15:8]} :
+                            q_wtbt == 2'b10 ? {q_din[15:8], 8'h00} : {q_din[7:0], 8'h00};
+                cmd      <= q_we ? CMD_QUAD_WRITE : CMD_FAST_READ_QUAD;
                 ce_p     <= 1'b0;
-                sio_o_p  <= pend_we ? CMD_QUAD_WRITE[7:4] : CMD_FAST_READ_QUAD[7:4];
+                sio_o_p  <= q_we ? CMD_QUAD_WRITE[7:4] : CMD_FAST_READ_QUAD[7:4];
                 cnt      <= 7'd1;
                 state    <= ST_OP;
             end
@@ -282,11 +292,12 @@ always @(posedge clk) begin
                 if (cnt == r_ceh) ce_p <= 1'b1;
                 if (cnt >= CAP[6:0] && cnt <= r_end)
                     rsh <= {rsh[11:0], sio_c};
-                if (cnt == r_end + 7'd1) begin
-                    dout  <= word ? {rsh[7:0], rsh[15:8]} : {rsh[7:0], rsh[7:0]};
+                // last nibble: straight into dout
+                if (cnt == r_end) begin
+                    dout  <= word ? {rsh[3:0], sio_c, rsh[11:4]} : {rsh[3:0], sio_c, rsh[3:0], sio_c};
                     ready <= !pend;
                 end
-                if (cnt == r_done + 7'd1) state <= ST_IDLE;
+                if (cnt == r_done) state <= ST_IDLE;
             end
         end
 
@@ -294,9 +305,9 @@ always @(posedge clk) begin
         endcase
     end
 
-    // after the state machine: a new request wins over a pend or ready
-    // change at the same edge
-    if (rd_edge || we_edge) begin
+    // after the state machine: a new request not taken directly wins over a
+    // pend or ready change at the same edge
+    if ((rd_edge || we_edge) && !took_edge) begin
         pend      <= 1'b1;
         pend_we   <= we_edge;
         pend_addr <= addr_s;

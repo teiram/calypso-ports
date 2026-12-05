@@ -106,9 +106,9 @@ pin straight into the I/O cell register, so placement can't change it.
   example `clk / 4`), it can drive `rd`/`we` directly and read `ready`/`dout`
   on its own edges. Anything else needs a proper synchronizer, with `addr`,
   `din` and `wtbt` held stable until `ready` falls.
-- **Latency** (clocks of `clk`, request edge to `ready` high): about 24 for a
-  word read and 15 for a word write; the CE# high time follows. That's 167 ns
-  for a read at 144 MHz and 222 ns at 108 MHz.
+- **Latency** (clocks of `clk`, request edge to `ready` high): about 21 for a
+  word read and 13 for a word write; the CE# high time follows. That's 146 ns
+  for a read at 144 MHz and 194 ns at 108 MHz.
 
 ## Why it does what it does
 
