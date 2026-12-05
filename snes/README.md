@@ -42,24 +42,14 @@ bank(s):
 
 ## PSRAM (optional, powerpack)
 
-- `psram_ctrl.sv`: QPI controller with the fixed timing of `psram64.sv`
-  (Manuel Teira, calypso-ports psram-test), at **86.4 MHz** (4x clk_sys):
-  state machine on the rising edge of clk_psram, SIO/CE# in the I/O cells,
-  PSRAM_CLK forwarded through an ALTDDIO_OUT from a -90 degree copy of
-  clk_psram (pll c4, -2894 ps), read data captured on the falling edge in the
-  I/O cell (FAST_INPUT_REGISTER) and taken at fixed counts. No run time
-  calibration: `snes.sdc` constrains the pins (chip data after the falling
-  edge of PSRAM_CLK, 2-5.5 ns; setup/hold 2 ns) and the timing analyzer
-  checks reads and writes.
-- At 108 MHz the PSRAM passed short tests but failed long back-to-back runs
-  (2 MB read back twice gave different data) in this core, with run time
-  calibration and with fixed timing alike; at 86.4 MHz it passes. The cause
-  is not proven (the psram-test core passes on the same powerpack even at
-  128 MHz, with spaced accesses).
+- The common controller `common/psram/psram.sv` (see its readme) at
+  **86.4 MHz** (4x clk_sys), byte wide, behind `psram_toggle.sv` (toggle
+  req/ack of `snes_psram_bus.sv`). PSRAM_CLK comes from the controller.
 - Requests/results cross between `snes_psram_bus.sv` (falling edge of
-  clk_sys) and the controller on rising edges of clk_psram, which coincide
-  with the falling edges of clk_sys: one full clk_psram period each way. A
-  read takes ~280 ns from the bus request to the data; the ROM above 4MB is
+  clk_sys) and `psram_toggle.sv` on rising edges of clk_psram, which
+  coincide with the falling edges of clk_sys: one full clk_psram period each
+  way. A read takes 21 clk_psram cycles (243 ns) from the bus request to the
+  ack, 3 cycles before the clk_sys edge that takes it; the ROM above 4MB is
   in banks the SNES always accesses in 8 master clocks (370 ns).
 - At start-up `psram_detect.sv` writes and reads back 16 bytes: if they come
   back right there is a PSRAM and ROM above 4MB (ExHiROM: Tales of
@@ -68,8 +58,8 @@ bank(s):
 - ExHiROM needs "ROM Type" ExHiROM (or a .bin file): on Auto the mapping
   comes from the file extension (.sfc LoROM, .smc HiROM, .bin ExHiROM).
 - Clocks from one PLL (`pll_cal.v`): SDRAM 86.4 MHz, clk_sys 21.6 MHz, PSRAM
-  86.4 MHz. The PLL counter order is preserved (`snes.qsf`) because
-  `pll_phase.sv` selects counters by number.
+  86.4 MHz (c4 is no longer used). The PLL counter order is preserved
+  (`snes.qsf`) because `pll_phase.sv` selects counters by number.
 
 ## LEDs (lit = 1)
 

@@ -27,7 +27,8 @@ set_global_assignment -name VHDL_FILE rtl/65C816/P65C816.vhd
 set_global_assignment -name QIP_FILE SNES_FPGA/rtl/chip/chip.qip
 set_global_assignment -name QIP_FILE SNES_FPGA/rtl/SPC700/SPC700.qip
 set_global_assignment -name SYSTEMVERILOG_FILE sdram_calypso.sv
-set_global_assignment -name SYSTEMVERILOG_FILE psram_ctrl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/psram/psram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE psram_toggle.sv
 set_global_assignment -name SYSTEMVERILOG_FILE psram_detect.sv
 set_global_assignment -name SYSTEMVERILOG_FILE snes_psram_bus.sv
 set_global_assignment -name SYSTEMVERILOG_FILE snes_calypso.sv

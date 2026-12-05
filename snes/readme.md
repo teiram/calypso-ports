@@ -10,3 +10,4 @@ No extra files are needed
 # Changelog
 - 0.1. Initial release
 - 0.2. Fix issue with big ROMS >4MB to work from PSRAM properly
+- 0.3. PSRAM through the common controller (common/psram)

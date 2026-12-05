@@ -124,7 +124,6 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to PSRAM_CE
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to PSRAM_SIO[*]
 set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to PSRAM_SIO[*]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to PSRAM_SIO[*]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_SIO[*]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CE
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CLK
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_SIO[*]

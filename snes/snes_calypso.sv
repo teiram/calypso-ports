@@ -8,9 +8,8 @@
 //    channel 1  bank 2     ARAM, WRAM, BSRAM
 //    channel 2  bank 3     VRAM
 //  ROMs above 4MB: in the PSRAM of the powerpack, when one is detected at
-//  start-up (psram_detect.sv). The PSRAM timing is fixed, as in psram-test,
-//  and checked by the timing analyzer. Without it the core works as before
-//  (4MB max).
+//  start-up (psram_detect.sv), through the common controller
+//  (common/psram/psram.sv). Without it the core works as before (4MB max).
 //
 //  Based on the MiST top-level of gyurco/SNES_FPGA and on the Calypso port of
 //  teiram/calypso-ports.
@@ -135,7 +134,8 @@ wire signed [6:0] sdram_phase = 7'sd0;      // SDRAM_CLK: phase of pll_cal.v (me
 ////////////////////   CLOCKS   ///////////////////
 
 wire locked;
-wire clk_sys, clk_mem, clk_psram, clk_psram_90;
+wire clk_sys, clk_mem, clk_psram;
+wire clk_psram_90;                 // unused: kept so the PLL counters stay in place
 wire [2:0] pll_cntsel;
 wire pll_updown, pll_step, pll_done;
 wire pll_settled;
@@ -511,29 +511,11 @@ end
 
 ////////////////////////////  PSRAM (optional)  ///////////////////////////
 
-// PSRAM controller port
-wire        psram_ready;
+// PSRAM controller port (toggle req/ack, see psram_toggle.sv)
+wire        psram_ready;                  // controller started up
 wire        p_req, p_we, p_ack;
 wire [22:0] p_addr;
 wire  [7:0] p_din, p_dout;
-
-// PSRAM_CLK: clk_psram -90 degrees, forwarded through the I/O cell like the
-// data (psram-test)
-altddio_out #(
-    .width(1)
-) psram_clk_ddio (
-    .datain_h(1'b1),
-    .datain_l(1'b0),
-    .outclock(clk_psram_90),
-    .dataout(PSRAM_CLK),
-    .aclr(1'b0),
-    .aset(1'b0),
-    .oe(1'b1),
-    .oe_out(),
-    .outclocken(1'b1),
-    .sclr(1'b0),
-    .sset(1'b0)
-);
 
 // loader port of the PSRAM bus: ROM download above 4MB, or the detection
 reg         pl_req = 1'b0, pl_we;
@@ -573,13 +555,16 @@ psram_detect psram_detect (
 assign det_ok = ~psram_enable | det_done;
 assign psram_present = psram_enable & det_done & det_found;
 
-psram_ctrl #(.MHZ(87)) psram
-(
-    .clk(clk_psram),
-    .rst_n(mem_ok & psram_enable),
+// common/psram controller; PSRAM_CLK comes from it (clk_psram inverted)
+wire        psram_init = ~(mem_ok & psram_enable);
+wire        pc_rd, pc_we, pc_ready;
+wire [22:0] pc_addr;
+wire  [7:0] pc_din;
+wire [15:0] pc_dout;
 
-    .PSRAM_SIO(PSRAM_SIO),
-    .PSRAM_CE(PSRAM_CE),
+psram_toggle psram_toggle (
+    .clk(clk_psram),
+    .init(psram_init),
 
     .req(p_req),
     .we(p_we),
@@ -587,7 +572,31 @@ psram_ctrl #(.MHZ(87)) psram
     .din(p_din),
     .dout(p_dout),
     .ack(p_ack),
-    .ready(psram_ready)
+    .init_done(psram_ready),
+
+    .p_rd(pc_rd),
+    .p_we(pc_we),
+    .p_addr(pc_addr),
+    .p_din(pc_din),
+    .p_dout(pc_dout[7:0]),
+    .p_ready(pc_ready)
+);
+
+psram #(.MHZ(87)) psram (
+    .clk(clk_psram),
+    .init(psram_init),
+
+    .PSRAM_CLK(PSRAM_CLK),
+    .PSRAM_SIO(PSRAM_SIO),
+    .PSRAM_CE(PSRAM_CE),
+
+    .addr(pc_addr),
+    .din({8'h00, pc_din}),
+    .dout(pc_dout),
+    .wtbt(2'b00),
+    .rd(pc_rd),
+    .we(pc_we),
+    .ready(pc_ready)
 );
 
 // only the ROM uses it: WRAM and BSRAM stay in the SDRAM
