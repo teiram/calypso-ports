@@ -1,0 +1,6 @@
+CORE_ID=memtest
+PROJECT_NAME=memtest
+VERSION=0.1
+BITSTREAM_FILE=output_files/memtest.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
