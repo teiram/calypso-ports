@@ -25,3 +25,4 @@ for a few dozen passes: LED 2 must stay off. OSD: Reset restarts the test.
 # Changelog
 
 - 0.1. Whole-chip random data test with common/psram
+- 0.2. Common controller with two clocks less read latency
