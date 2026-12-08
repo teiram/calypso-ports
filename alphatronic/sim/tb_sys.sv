@@ -1,0 +1,77 @@
+// Whole-system test: alphatronic_sys + video_timing + video_gen with an SDRAM model.
+// Built by sys.sh (Verilator, with the CPU converted to Verilog by GHDL).
+// alphatronic_sys + video_gen with an SDRAM model, driven from sim_main.cpp
+module tb_sys(
+    input clk_sys,
+    input clk_vid,
+    input reset,
+    input rom_wr,
+    input crom_wr,
+    input [12:0] dl_addr,
+    input [7:0] dl_data,
+    output pix,
+    output hblank,
+    output vblank,
+    output ce_out,
+    output beep,
+    output [15:0] pc,
+    output m1,
+    output [4:0] r6
+);
+    assign pc = sys.A;
+    assign m1 = ~sys.m1_n & ~sys.mreq_n & ~sys.rd_n;
+    assign r6 = sys.crt_last_row;
+    wire ram_req_t;
+    reg ram_ack_t = 0;
+    wire ram_we;
+    wire [16:0] ram_addr;
+    wire [7:0] ram_din;
+    reg [7:0] ram_dout;
+    reg [7:0] ram[0:131071];
+    reg [3:0] lat = 0;
+
+    always @(posedge clk_sys) begin
+        if (ram_req_t != ram_ack_t) begin
+            lat <= lat + 1;
+            if (lat == 4'd9) begin
+                if (ram_we) ram[ram_addr] <= ram_din;
+                else ram_dout <= ram[ram_addr];
+                ram_ack_t <= ram_req_t;
+                lat <= 0;
+            end
+        end
+    end
+
+    wire vram_we;
+    wire [11:0] vram_addr;
+    wire [7:0] vram_din;
+    wire [7:0] vram_dout;
+    wire [4:0] crt_last_row;
+    wire [6:0] crt_cur_col;
+    wire [4:0] crt_cur_row;
+    wire hsync;
+    wire vsync;
+
+    alphatronic_sys sys(
+        .clk(clk_sys), .reset(reset),
+        .rom_wr(rom_wr), .rom_addr(dl_addr), .rom_din(dl_data),
+        .ram_req_t(ram_req_t), .ram_ack_t(ram_ack_t), .ram_we(ram_we), .ram_addr(ram_addr), .ram_din(ram_din), .ram_dout(ram_dout),
+        .vram_we(vram_we), .vram_addr(vram_addr), .vram_din(vram_din), .vram_dout(vram_dout),
+        .crt_last_row(crt_last_row), .crt_cur_col(crt_cur_col), .crt_cur_row(crt_cur_row),
+        .hsync(hsync), .vsync(vsync), .beep(beep));
+
+    reg ce_pix = 0;
+    always @(posedge clk_vid) ce_pix <= ~ce_pix;
+    assign ce_out = ce_pix;
+    wire [9:0] hc;
+    wire [8:0] vc;
+
+    video_timing vt(.clk(clk_vid), .ce_pix(ce_pix), .hc(hc), .vc(vc), .hblank(hblank), .vblank(vblank), .hsync(hsync), .vsync(vsync));
+
+    video_gen vg(
+        .clk_sys(clk_sys),
+        .vram_we(vram_we), .vram_addr(vram_addr), .vram_din(vram_din), .vram_dout(vram_dout),
+        .crom_wr(crom_wr), .crom_addr(dl_addr[10:0]), .crom_din(dl_data),
+        .crt_last_row(crt_last_row), .crt_cur_col(crt_cur_col), .crt_cur_row(crt_cur_row),
+        .clk_vid(clk_vid), .ce_pix(ce_pix), .hc(hc), .vc(vc), .pix(pix));
+endmodule
