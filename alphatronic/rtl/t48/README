@@ -1,0 +1,3 @@
+T48 / UPI-41 core by Arnim Laeuger (2022 release, BSD licence, see the file headers),
+copied unchanged from jtframe (hdl/cpu/t48, jtcores commit a0466f268). common/t48 is an
+older T48 without the UPI-41 host interface.

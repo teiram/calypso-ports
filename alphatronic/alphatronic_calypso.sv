@@ -100,6 +100,7 @@ parameter CONF_STR = {
     "ALPHATRON;;",
     "F0,ROMBIN,Load MOS ROM;",
     "F1,ROMBIN,Load Char ROM;",
+    "F2,ROMBIN,Load Keyboard ROM;",
     `SEP
     "S0U,IMG,Load Floppy 1;",
     "S1U,IMG,Load Floppy 2;",
@@ -268,6 +269,15 @@ alphatronic_sys(
     .rom_wr(ioctl_wr && ioctl_index == 8'd0),
     .rom_addr(ioctl_addr[12:0]),
     .rom_din(ioctl_dout),
+
+    .kbd_rom_wr(ioctl_wr && ioctl_index == 8'd2),
+    .kbd_rom_addr(ioctl_addr[9:0]),
+    .kbd_rom_din(ioctl_dout),
+
+    .key_strobe(key_strobe),
+    .key_pressed(key_pressed),
+    .key_extended(key_extended),
+    .key_code(key_code),
 
     .ram_req_t(ram_req_t),
     .ram_ack_t(ram_ack_t),

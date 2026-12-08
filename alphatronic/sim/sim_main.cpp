@@ -1,4 +1,6 @@
-// usage: Vtb_sys mos.bin char.bin seconds out.ppm
+// usage: Vtb_sys mos.bin char.bin kbd.bin seconds out.ppm [keys]
+// keys: PS/2 set 2 make codes in hex separated by spaces, typed from 9 s on (after the MOS RAM
+// test); a code prefixed with + is held (shift) until the next key is released.
 // Prints PC, R6 and a coarse screen (# = lit cell) every 0.5 s; writes the last frame as PPM.
 #include "Vtb_sys.h"
 #include "verilated.h"
@@ -10,10 +12,34 @@
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
     Vtb_sys *t = new Vtb_sys;
-    std::vector<unsigned char> mos(6144), chr(2048);
+    std::vector<unsigned char> mos(6144), chr(2048), kbd(1024);
     FILE *f = fopen(argv[1], "rb"); fread(mos.data(), 1, 6144, f); fclose(f);
     f = fopen(argv[2], "rb"); fread(chr.data(), 1, 2048, f); fclose(f);
-    double secs = atof(argv[3]);
+    f = fopen(argv[3], "rb"); fread(kbd.data(), 1, 1024, f); fclose(f);
+    double secs = atof(argv[4]);
+    // key events: {time in clk_sys cycles, code, pressed}
+    struct ev { long long t; int code; int pressed; };
+    std::vector<ev> evs;
+    if (argc > 6) {
+        long long tt = 9LL * 48000000;
+        const long long hold = 48000000LL * 60 / 1000, gap = 48000000LL * 60 / 1000;
+        char *p = argv[6];
+        int held = -1;
+        while (*p) {
+            while (*p == ' ') p++;
+            if (!*p) break;
+            int mod = (*p == '+');
+            if (mod) p++;
+            int code = strtol(p, &p, 16);
+            if (mod) { evs.push_back({tt, code, 1}); held = code; tt += gap; continue; }
+            evs.push_back({tt, code, 1});
+            tt += hold;
+            evs.push_back({tt, code, 0});
+            if (held >= 0) { evs.push_back({tt + gap / 2, held, 0}); held = -1; }
+            tt += gap;
+        }
+    }
+    size_t evi = 0;
     const long long PS_SYS = 20833, PS_VID = 39683;
     long long t_sys = 0, t_vid = 0, now = 0, end = (long long)(secs * 1e12);
     long long dl = 0, nsys = 0;
@@ -24,16 +50,26 @@ int main(int argc, char **argv) {
         if (t_sys <= t_vid) {
             now = t_sys;
             // drive inputs on the falling half: set before the rising edge
-            if (dl < 6144 + 2048) {
+            if (dl < 6144 + 2048 + 1024) {
                 t->rom_wr = dl < 6144;
-                t->crom_wr = dl >= 6144;
-                t->dl_addr = dl < 6144 ? dl : dl - 6144;
-                t->dl_data = dl < 6144 ? mos[dl] : chr[dl - 6144];
+                t->crom_wr = dl >= 6144 && dl < 8192;
+                t->kbd_rom_wr = dl >= 8192;
+                t->dl_addr = dl < 6144 ? dl : dl < 8192 ? dl - 6144 : dl - 8192;
+                t->dl_data = dl < 6144 ? mos[dl] : dl < 8192 ? chr[dl - 6144] : kbd[dl - 8192];
                 dl++;
             } else {
                 t->rom_wr = 0;
                 t->crom_wr = 0;
-                if (dl++ > 6144 + 2048 + 100) t->reset = 0;
+                t->kbd_rom_wr = 0;
+                if (dl++ > 6144 + 2048 + 1024 + 100) t->reset = 0;
+            }
+            t->key_strobe = 0;
+            if (evi < evs.size() && nsys >= evs[evi].t) {
+                t->key_strobe = 1;
+                t->key_code = evs[evi].code & 0xFF;
+                t->key_extended = (evs[evi].code >> 8) == 0xE0;
+                t->key_pressed = evs[evi].pressed;
+                evi++;
             }
             t->clk_sys = 1; t->eval(); t->clk_sys = 0; t->eval();
             t_sys += PS_SYS;
@@ -69,7 +105,7 @@ int main(int argc, char **argv) {
             t_vid += PS_VID;
         }
     }
-    f = fopen(argv[4], "wb");
+    f = fopen(argv[5], "wb");
     fprintf(f, "P5 640 576 255\n");
     for (int yy = 0; yy < 576; yy++)
         for (int xx = 0; xx < 640; xx++) fputc(img[(yy / 2) * 640 + xx] ? 255 : 0, f);

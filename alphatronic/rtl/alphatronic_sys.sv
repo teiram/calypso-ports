@@ -15,6 +15,17 @@ module alphatronic_sys #(
     input [12:0] rom_addr,
     input [7:0] rom_din,
 
+    // keyboard 8041 ROM download (1 KB)
+    input kbd_rom_wr,
+    input [9:0] kbd_rom_addr,
+    input [7:0] kbd_rom_din,
+
+    // PS/2 keys from user_io
+    input key_strobe,
+    input key_pressed,
+    input key_extended,
+    input [7:0] key_code,
+
     // user RAM, toggle handshake (sdram_adapter)
     output reg ram_req_t,
     input ram_ack_t,
@@ -202,8 +213,36 @@ module alphatronic_sys #(
         end
     end
 
-    // keyboard (10h/11h) and floppy (50h-54h) are not there yet: 00 = no key, controller idle
-    wire [7:0] io_q = 8'h00;
+    ///////////////////   KEYBOARD   ///////////////////
+
+    wire kbd_cs = (io_rd | io_wr) & (A[7:1] == 7'b0001000);
+    wire [7:0] kbd_dout;
+
+    keyboard #(
+        .CLK_HZ(CLK_HZ))
+    keyboard(
+        .clk(clk),
+        .reset(reset),
+
+        .rom_wr(kbd_rom_wr),
+        .rom_addr(kbd_rom_addr),
+        .rom_din(kbd_rom_din),
+
+        .cs(kbd_cs),
+        .a0(A[0]),
+        .rd(io_rd),
+        .wr(io_wr),
+        .din(DO),
+        .dout(kbd_dout),
+
+        .key_strobe(key_strobe),
+        .key_pressed(key_pressed),
+        .key_extended(key_extended),
+        .key_code(key_code)
+    );
+
+    // the floppy (50h-54h) is not there yet: 00 = controller idle
+    wire [7:0] io_q = kbd_cs ? kbd_dout : 8'h00;
 
     always @(*) begin
         if (io_rd)
