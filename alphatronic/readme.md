@@ -13,8 +13,8 @@ from MAME's alphatp2 set:
   the Spanish keyboard sends (an approximation of the original ROM).
 * ALPHATRON.R02: `p2_keyboard_ip8041a_8278.bin` (1024 bytes), the same for every language.
 
-They can also be loaded from the OSD (`F0`, `F1`, `F2`). A 6 KB MOS and a 2 KB character ROM
-still work, as German only.
+They can also be loaded from the OSD with `Load MOS ROM`, `Load Char ROM` and `Load Keyboard ROM`.
+A 6 KB MOS and a 2 KB character ROM still work, as German only.
 
 `Language` in the OSD selects the MOS and character ROM pair and resets the machine. The
 keyboard maps PS/2 keys by position, so a PC keyboard of the same language matches the keycaps:
@@ -27,7 +27,7 @@ the `MOS-3-...` banner, the RAM range `$1976 4010 FFEF` and the `.` prompt. For 
 `CAAP-2500-3000` and `$1976 4010 FFFF`.
 
 ## Floppy disks
-`S0` Load Floppy 1 and `S1` Load Floppy 2 mount raw images: 40 tracks of 16 sectors (1-16) of
+`Load Floppy 1` and `Load Floppy 2` in the OSD mount raw images: 40 tracks of 16 sectors (1-16) of
 256 bytes, 163840 bytes single-sided or 327680 bytes double-sided (sides interleaved per track).
 `tools/disk2img.py` converts IMD, CPCEMU DSK and Extended DSK images:
 
@@ -37,17 +37,22 @@ With the BASIC system disk in drive 1, `B` (Shift+B) at the `.` prompt boots BAS
 three questions with Enter.
 
 # Keyboard
-The original keyboard has a German layout; the PC keys map by position as on a German PC
-keyboard (Z and Y swapped, Ü Ö Ä on `[` `;` `'`, ß on `-`, ´ on `=`, + * on `]`, # ^ on `\`).
+The PC keys map by position. With the German MOS they match a German PC keyboard (Z and Y
+swapped, Ü Ö Ä on `[` `;` `'`, ß on `-`, ´ on `=`, + * on `]`, # ^ on `\`). The Spanish
+keyboard is QWERTY with Ñ right of L, Ç right of Ñ (`´` on a Spanish PC keyboard, whose Ç key
+gives * +) and ª º right of P.
 | PC key | alphatronic key |
 |--------|-----------------|
 | F1-F6 | F1-F6 |
+| F10 | EIN (©), hardware reset while held |
+| Tab | the blank key right of `` ` # `` (Spanish) / `+ *` (German) |
 | Esc | ⧉ (ESC) |
 | Backspace, cursor left | ← |
 | Home | Pos 1 |
 | Right Ctrl | C (Korrektur), position from MAME, unconfirmed |
 | Left Ctrl | ® (Repeat), position from MAME, unconfirmed |
 | Caps Lock | Shift lock |
+| Left / right Shift | Shift |
 | Num Lock | SM (typewriter mode) |
 | Keypad | Keypad |
 

@@ -232,7 +232,14 @@ always @(posedge clk_sys) begin
         lang_rst_cnt <= lang_rst_cnt - 16'd1;
 end
 
-wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready | (lang_rst_cnt != 16'd0);
+// F10 is the EIN key, wired to the CPU reset: the machine stays in reset while it is held
+reg ein = 1'b0;
+
+always @(posedge clk_sys) begin
+    if (key_strobe && !key_extended && key_code == 8'h09) ein <= key_pressed;
+end
+
+wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready | (lang_rst_cnt != 16'd0) | ein;
 
 ///////////////////   CORE   ///////////////////
 
