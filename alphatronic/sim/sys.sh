@@ -1,6 +1,7 @@
 #!/bin/sh
 # Whole-system test under Verilator: ./sys.sh <romdir> [seconds] [keys] [disk1.img] [disk2.img]
-# romdir holds the core's ALPHATRON.ROM / .R01 / .R02 (tools/mkroms.py); LANG_ES=1 runs Spanish.
+# romdir holds the core's ALPHATRON.ROM / .R01 / .R02 (tools/mkroms.py); ROMSET=1 runs the
+# P2 Spanish set, ROMSET=2 the P2U one.
 # keys: PS/2 make codes typed after boot, see sim_main.cpp
 # The MOS banner appears after its RAM test, at about 8 s of machine time (about 3 minutes).
 set -e

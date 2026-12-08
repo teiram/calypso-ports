@@ -1,5 +1,5 @@
-// 24x80 text display: screen RAM (3 KB, CPU port on clk_sys), character ROMs (2 KB per
-// language, loaded on clk_sys) and the dot generator on clk_vid, following video_timing's hc / vc.
+// 24x80 text display: screen RAM (3 KB, CPU port on clk_sys), character ROMs (2 KB per ROM
+// set, loaded on clk_sys) and the dot generator on clk_vid, following video_timing's hc / vc.
 // Cell 8x12, glyph bit 0 = leftmost dot, code bit 7 = inverse, the cursor inverts the cell.
 // Hardware scroll as the CRT 5027: the top row is screen RAM row (R6 + 1) mod 24.
 
@@ -12,9 +12,9 @@ module video_gen (
     output reg [7:0] vram_dout,
 
     input crom_wr,
-    input [11:0] crom_addr,
+    input [12:0] crom_addr,
     input [7:0] crom_din,
-    input lang,
+    input [1:0] rom_set,
 
     input [4:0] crt_last_row,
     input [6:0] crt_cur_col,
@@ -42,7 +42,7 @@ module video_gen (
         vid_code <= vram[vid_addr];
     end
 
-    reg [7:0] crom[0:4095];
+    reg [7:0] crom[0:6143];
     reg [10:0] glyph_addr;
     reg [7:0] glyph_q;
 
@@ -50,12 +50,14 @@ module video_gen (
         if (crom_wr) crom[crom_addr] <= crom_din;
     end
 
-    // quasi-static: the language only changes while the machine is in reset
-    reg [1:0] lang_s;
+    // quasi-static: the ROM set only changes while the machine is in reset
+    reg [1:0] rom_set_s1;
+    reg [1:0] rom_set_s;
 
     always @(posedge clk_vid) begin
-        lang_s <= {lang_s[0], lang};
-        glyph_q <= crom[{lang_s[1], glyph_addr}];
+        rom_set_s1 <= rom_set;
+        rom_set_s <= rom_set_s1;
+        glyph_q <= crom[{rom_set_s, glyph_addr}];
     end
 
     ///////////////////   CRT REGISTERS   ///////////////////

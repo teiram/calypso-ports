@@ -1,22 +1,26 @@
 # Information
-Triumph-Adler alphatronic P1/P2/P2U port (8085A, MOS monitor, 24x80 text, two
-5.25" floppy drives). Work in progress: the core is being written from scratch.
+Triumph-Adler alphatronic P2/P2U port (8085A, MOS monitor, 24x80 text, two 5.25" floppy
+drives, 64 KB with the P2U paging).
 
 # How to run
 Place ALPHATRON.ROM (MOS), ALPHATRON.R01 (character ROM) and ALPHATRON.R02 (keyboard 8041
 ROM) in the SD card root folder or the core folder. `tools/mkroms.py alphatp2.zip` builds them
 from MAME's alphatp2 set:
-* ALPHATRON.ROM: the three CPU board EPROMs of each language, 6144 bytes each: German
-  (`caap_06_00_17` + `caap_05_01_12` + `caap_04_01_03`), then Spanish (`caap_p2_es_1` to `_3`).
-* ALPHATRON.R01: the character ROM of each language, 2048 bytes each. The Spanish one has not
-  been dumped: its slot is the German `cajp_01_01_28` with Ñ ñ Ç ç ª º ~ drawn in on the codes
-  the Spanish keyboard sends (an approximation of the original ROM).
-* ALPHATRON.R02: `p2_keyboard_ip8041a_8278.bin` (1024 bytes), the same for every language.
+* ALPHATRON.ROM: the three CPU board EPROMs of each ROM set, 6144 bytes each: P2 German
+  (`caap_06_00_17` + `caap_05_01_12` + `caap_04_01_03`), P2 Spanish (`caap_p2_es_1` to `_3`),
+  P2U German (`mos3-p2_sks_1` + `caap_05_02_12` + `caap_04_01_03`).
+* ALPHATRON.R01: the character ROM of each ROM set, 2048 bytes each. The German
+  `cajp_01_01_28` for P2 German and P2U. The Spanish one has not been dumped: its slot is the
+  German one with Ñ ñ Ç ç ª º ~ drawn in on the codes the Spanish keyboard sends (an
+  approximation of the original ROM).
+* ALPHATRON.R02: `p2_keyboard_ip8041a_8278.bin` (1024 bytes), the same for every ROM set.
 
 They can also be loaded from the OSD with `Load MOS ROM`, `Load Char ROM` and `Load Keyboard ROM`.
-A 6 KB MOS and a 2 KB character ROM still work, as German only.
+A 6 KB MOS and a 2 KB character ROM still work, as P2 German only.
 
-`Language` in the OSD selects the MOS and character ROM pair and resets the machine. The
+`ROM set` in the OSD selects the MOS and character ROM pair and resets the machine. The P2U
+MOS is the German P2 one with a few changes; the 64 KB paging and the double-sided drives are
+there with any ROM set, and the 64K CP/M disks use them. The
 keyboard maps PS/2 keys by position, so a PC keyboard of the same language matches the keycaps:
 the Spanish MOS is QWERTY, and the key right of L (Ñ on a Spanish PC keyboard) gives code 5Bh,
 7Bh with Shift. In the Spanish MOS, Shift gives lower case.
@@ -65,6 +69,6 @@ gives * +) and ª º right of P.
 | 3 | drive 2 motor |
 
 # Changelog
-- 0.0. 8085 CPU (T80 with the 8085 extensions), MOS ROM, RAM, 24x80 display, beeper,
+- 0.1. 8085 CPU (T80 with the 8085 extensions), MOS ROM, RAM, 24x80 display, beeper,
   keyboard (the 8041 firmware on the T48 UPI-41 core), floppy controller (FD1791 on SD
-  images, two drives), German and Spanish ROM sets.
+  images, two drives), P2 German, P2 Spanish and P2U ROM sets.

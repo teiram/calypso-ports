@@ -105,7 +105,7 @@ parameter CONF_STR = {
     "S0U,IMG,Load Floppy 1;",
     "S1U,IMG,Load Floppy 2;",
     `SEP
-    "O4,Language,German,Spanish;",
+    "O45,ROM set,P2 German,P2 Spanish,P2U German;",
     "O23,Scanlines,Off,25%,50%,75%;",
     "-;",
     "T0,Reset;",
@@ -219,17 +219,18 @@ end
 /////////////////  RESET  /////////////////////////
 
 wire sdram_ready;
-// the language (MOS and character ROM pair) is taken in reset; changing it resets the machine
-reg lang = 1'b0;
-reg [15:0] lang_rst_cnt = 16'd0;
+// the ROM set (MOS and character ROM pair) is taken in reset; changing it resets the machine
+wire [1:0] rom_set_osd = (status[5:4] == 2'd3) ? 2'd0 : status[5:4];
+reg [1:0] rom_set = 2'd0;
+reg [15:0] rom_set_rst_cnt = 16'd0;
 
 always @(posedge clk_sys) begin
-    if (status[4] != lang) begin
-        lang <= status[4];
-        lang_rst_cnt <= 16'hFFFF;
+    if (rom_set_osd != rom_set) begin
+        rom_set <= rom_set_osd;
+        rom_set_rst_cnt <= 16'hFFFF;
     end
-    else if (lang_rst_cnt != 16'd0)
-        lang_rst_cnt <= lang_rst_cnt - 16'd1;
+    else if (rom_set_rst_cnt != 16'd0)
+        rom_set_rst_cnt <= rom_set_rst_cnt - 16'd1;
 end
 
 // F10 is the EIN key, wired to the CPU reset: the machine stays in reset while it is held
@@ -239,7 +240,7 @@ always @(posedge clk_sys) begin
     if (key_strobe && !key_extended && key_code == 8'h09) ein <= key_pressed;
 end
 
-wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready | (lang_rst_cnt != 16'd0) | ein;
+wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready | (rom_set_rst_cnt != 16'd0) | ein;
 
 ///////////////////   CORE   ///////////////////
 
@@ -295,9 +296,9 @@ alphatronic_sys(
     .reset(reset),
 
     .rom_wr(ioctl_wr && ioctl_index == 8'd0),
-    .rom_addr(ioctl_addr[13:0]),
+    .rom_addr(ioctl_addr[14:0]),
     .rom_din(ioctl_dout),
-    .lang(lang),
+    .rom_set(rom_set),
 
     .kbd_rom_wr(ioctl_wr && ioctl_index == 8'd2),
     .kbd_rom_addr(ioctl_addr[9:0]),
@@ -376,8 +377,8 @@ video_gen video_gen(
     .vram_dout(vram_dout),
 
     .crom_wr(ioctl_wr && ioctl_index == 8'd1),
-    .crom_addr(ioctl_addr[11:0]),
-    .lang(lang),
+    .crom_addr(ioctl_addr[12:0]),
+    .rom_set(rom_set),
     .crom_din(ioctl_dout),
 
     .crt_last_row(crt_last_row),

@@ -1,5 +1,5 @@
 // usage: Vtb_sys mos.bin char.bin kbd.bin seconds out.ppm [keys] [disk1.img] [disk2.img]
-// mos.bin and char.bin are the core's bundles (ALPHATRON.ROM / .R01); LANG=1 selects Spanish.
+// mos.bin and char.bin are the core's bundles (ALPHATRON.ROM / .R01); ROMSET=n selects the set.
 // keys: PS/2 set 2 make codes in hex separated by spaces, typed from 9 s on (after the MOS RAM
 // test); a code prefixed with + is held (shift) until the next key is released; wN waits N/10 s.
 // Prints PC, R6 and a coarse screen (# = lit cell) every 0.5 s; writes the last frame as PPM.
@@ -13,7 +13,7 @@
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
     Vtb_sys *t = new Vtb_sys;
-    const int NMOS = 12288, NCHR = 4096, NKBD = 1024;
+    const int NMOS = 18432, NCHR = 6144, NKBD = 1024;
     std::vector<unsigned char> mos(NMOS), chr(NCHR), kbd(NKBD);
     FILE *f = fopen(argv[1], "rb"); fread(mos.data(), 1, NMOS, f); fclose(f);
     f = fopen(argv[2], "rb"); fread(chr.data(), 1, NCHR, f); fclose(f);
@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     std::vector<unsigned char> img(640 * 288);
     int x = 0, y = 0, capturing = 0, frames = 0, oldvb = 0, oldbeep = 0;
     t->reset = 1;
-    t->lang = getenv("LANG_ES") ? 1 : 0;   // Spanish
+    t->rom_set = getenv("ROMSET") ? atoi(getenv("ROMSET")) : 0;   // 0 P2 German, 1 P2 Spanish, 2 P2U
     while (now < end) {
         if (t_sys <= t_vid) {
             now = t_sys;

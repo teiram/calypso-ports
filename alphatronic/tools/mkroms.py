@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # Builds the ROM files the core loads from MAME's alphatp2.zip (CRCs checked):
-#   ALPHATRON.ROM  MOS, 6 KB per language: German (caap04-06), Spanish (p2_es)
-#   ALPHATRON.R01  character ROM, 2 KB per language. No Spanish character ROM has been
+#   ALPHATRON.ROM  MOS, 6 KB per ROM set: P2 German (caap04-06), P2 Spanish (p2_es),
+#                  P2U German (mos3-p2_sks)
+#   ALPHATRON.R01  character ROM, 2 KB per ROM set. No Spanish character ROM has been
 #                  dumped: the Spanish slot is the German one with the Spanish letters of the
-#                  keyboard drawn in (an approximation, not the original ROM)
+#                  keyboard drawn in (an approximation, not the original ROM). The P2U uses the
+#                  German one, as MAME
 #   ALPHATRON.R02  8041 keyboard controller (1 KB)
 # usage: mkroms.py alphatp2.zip [output folder]
 import os
@@ -14,6 +16,7 @@ import zlib
 MOS = [
     [('caap_06_00_17.bin', 0xcb137796), ('caap_05_01_12.bin', 0x98c5ec7a), ('caap_04_01_03.bin', 0xf304c3aa)],
     [('caap_p2_es_1.bin', 0x91b58eb3), ('caap_p2_es_2.bin', 0xf4dfac82), ('caap_p2_es_3.bin', 0x6f6918ba)],
+    [('alphatp2u/mos3-p2_sks_1', 0xc98d2982), ('caap_05_02_12.bin', 0x14f19693), ('caap_04_01_03.bin', 0xf304c3aa)],
 ]
 CHAR = [('cajp_01_01_28.bin', 0xd6248209)]
 
@@ -58,7 +61,7 @@ def spanish(chargen):
 german = get(*CHAR[0])
 files = (
     ('ALPHATRON.ROM', b''.join(get(*p) for s in MOS for p in s)),
-    ('ALPHATRON.R01', german + spanish(german)),
+    ('ALPHATRON.R01', german + spanish(german) + german),
     ('ALPHATRON.R02', get(*KBD)),
 )
 for fname, data in files:
