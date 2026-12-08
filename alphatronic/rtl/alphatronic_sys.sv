@@ -10,10 +10,11 @@ module alphatronic_sys #(
     input clk,
     input reset,
 
-    // MOS ROM download (6 KB)
+    // MOS ROM download: 6 KB per language, German then Spanish
     input rom_wr,
-    input [12:0] rom_addr,
+    input [13:0] rom_addr,
     input [7:0] rom_din,
+    input lang,
 
     // keyboard 8041 ROM download (1 KB)
     input kbd_rom_wr,
@@ -138,12 +139,14 @@ module alphatronic_sys #(
 
     ///////////////////   ROM / WORK RAM   ///////////////////
 
-    reg [7:0] rom[0:6143];
+    reg [7:0] rom[0:12287];
     reg [7:0] rom_q;
 
+    wire [13:0] rom_rd_addr = lang ? {1'b0, A[12:0]} + 14'd6144 : {1'b0, A[12:0]};
+
     always @(posedge clk) begin
-        if (rom_wr && rom_addr < 13'd6144) rom[rom_addr] <= rom_din;
-        rom_q <= rom[A[12:0]];
+        if (rom_wr && rom_addr < 14'd12288) rom[rom_addr] <= rom_din;
+        rom_q <= rom[rom_rd_addr];
     end
 
     reg [7:0] wram[0:1023];

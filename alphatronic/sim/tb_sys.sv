@@ -5,6 +5,7 @@ module tb_sys(
     input clk_sys,
     input clk_vid,
     input reset,
+    input lang,
     input rom_wr,
     input crom_wr,
     input kbd_rom_wr,
@@ -22,7 +23,7 @@ module tb_sys(
     input [7:0] sd_buff_dout,
     output [7:0] sd_buff_din,
     input sd_buff_wr,
-    input [12:0] dl_addr,
+    input [13:0] dl_addr,
     input [7:0] dl_data,
     output pix,
     output hblank,
@@ -69,7 +70,7 @@ module tb_sys(
 
     alphatronic_sys sys(
         .clk(clk_sys), .reset(reset),
-        .rom_wr(rom_wr), .rom_addr(dl_addr), .rom_din(dl_data),
+        .rom_wr(rom_wr), .rom_addr(dl_addr), .rom_din(dl_data), .lang(lang),
         .kbd_rom_wr(kbd_rom_wr), .kbd_rom_addr(dl_addr[9:0]), .kbd_rom_din(dl_data),
         .key_strobe(key_strobe), .key_pressed(key_pressed), .key_extended(key_extended), .key_code(key_code),
         .img_mounted(img_mounted), .img_size({32'd0, img_size}),
@@ -91,7 +92,7 @@ module tb_sys(
     video_gen vg(
         .clk_sys(clk_sys),
         .vram_we(vram_we), .vram_addr(vram_addr), .vram_din(vram_din), .vram_dout(vram_dout),
-        .crom_wr(crom_wr), .crom_addr(dl_addr[10:0]), .crom_din(dl_data),
+        .crom_wr(crom_wr), .crom_addr(dl_addr[11:0]), .crom_din(dl_data), .lang(lang),
         .crt_last_row(crt_last_row), .crt_cur_col(crt_cur_col), .crt_cur_row(crt_cur_row),
         .clk_vid(clk_vid), .ce_pix(ce_pix), .hc(hc), .vc(vc), .pix(pix));
 `ifdef FDCTRACE

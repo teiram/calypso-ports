@@ -105,6 +105,7 @@ parameter CONF_STR = {
     "S0U,IMG,Load Floppy 1;",
     "S1U,IMG,Load Floppy 2;",
     `SEP
+    "O4,Language,German,Spanish;",
     "O23,Scanlines,Off,25%,50%,75%;",
     "-;",
     "T0,Reset;",
@@ -218,7 +219,20 @@ end
 /////////////////  RESET  /////////////////////////
 
 wire sdram_ready;
-wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready;
+// the language (MOS and character ROM pair) is taken in reset; changing it resets the machine
+reg lang = 1'b0;
+reg [15:0] lang_rst_cnt = 16'd0;
+
+always @(posedge clk_sys) begin
+    if (status[4] != lang) begin
+        lang <= status[4];
+        lang_rst_cnt <= 16'hFFFF;
+    end
+    else if (lang_rst_cnt != 16'd0)
+        lang_rst_cnt <= lang_rst_cnt - 16'd1;
+end
+
+wire reset = status[0] | buttons[1] | ioctl_download | ~pll_locked | ~sdram_ready | (lang_rst_cnt != 16'd0);
 
 ///////////////////   CORE   ///////////////////
 
@@ -274,8 +288,9 @@ alphatronic_sys(
     .reset(reset),
 
     .rom_wr(ioctl_wr && ioctl_index == 8'd0),
-    .rom_addr(ioctl_addr[12:0]),
+    .rom_addr(ioctl_addr[13:0]),
     .rom_din(ioctl_dout),
+    .lang(lang),
 
     .kbd_rom_wr(ioctl_wr && ioctl_index == 8'd2),
     .kbd_rom_addr(ioctl_addr[9:0]),
@@ -354,7 +369,8 @@ video_gen video_gen(
     .vram_dout(vram_dout),
 
     .crom_wr(ioctl_wr && ioctl_index == 8'd1),
-    .crom_addr(ioctl_addr[10:0]),
+    .crom_addr(ioctl_addr[11:0]),
+    .lang(lang),
     .crom_din(ioctl_dout),
 
     .crt_last_row(crt_last_row),

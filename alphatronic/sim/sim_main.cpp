@@ -1,4 +1,5 @@
 // usage: Vtb_sys mos.bin char.bin kbd.bin seconds out.ppm [keys] [disk1.img] [disk2.img]
+// mos.bin and char.bin are the core's bundles (ALPHATRON.ROM / .R01); LANG=1 selects Spanish.
 // keys: PS/2 set 2 make codes in hex separated by spaces, typed from 9 s on (after the MOS RAM
 // test); a code prefixed with + is held (shift) until the next key is released; wN waits N/10 s.
 // Prints PC, R6 and a coarse screen (# = lit cell) every 0.5 s; writes the last frame as PPM.
@@ -12,10 +13,11 @@
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
     Vtb_sys *t = new Vtb_sys;
-    std::vector<unsigned char> mos(6144), chr(2048), kbd(1024);
-    FILE *f = fopen(argv[1], "rb"); fread(mos.data(), 1, 6144, f); fclose(f);
-    f = fopen(argv[2], "rb"); fread(chr.data(), 1, 2048, f); fclose(f);
-    f = fopen(argv[3], "rb"); fread(kbd.data(), 1, 1024, f); fclose(f);
+    const int NMOS = 12288, NCHR = 4096, NKBD = 1024;
+    std::vector<unsigned char> mos(NMOS), chr(NCHR), kbd(NKBD);
+    FILE *f = fopen(argv[1], "rb"); fread(mos.data(), 1, NMOS, f); fclose(f);
+    f = fopen(argv[2], "rb"); fread(chr.data(), 1, NCHR, f); fclose(f);
+    f = fopen(argv[3], "rb"); fread(kbd.data(), 1, NKBD, f); fclose(f);
     double secs = atof(argv[4]);
     // key events: {time in clk_sys cycles, code, pressed}
     struct ev { long long t; int code; int pressed; };
@@ -56,22 +58,23 @@ int main(int argc, char **argv) {
     std::vector<unsigned char> img(640 * 288);
     int x = 0, y = 0, capturing = 0, frames = 0, oldvb = 0, oldbeep = 0;
     t->reset = 1;
+    t->lang = getenv("LANG_ES") ? 1 : 0;   // Spanish
     while (now < end) {
         if (t_sys <= t_vid) {
             now = t_sys;
             // drive inputs on the falling half: set before the rising edge
-            if (dl < 6144 + 2048 + 1024) {
-                t->rom_wr = dl < 6144;
-                t->crom_wr = dl >= 6144 && dl < 8192;
-                t->kbd_rom_wr = dl >= 8192;
-                t->dl_addr = dl < 6144 ? dl : dl < 8192 ? dl - 6144 : dl - 8192;
-                t->dl_data = dl < 6144 ? mos[dl] : dl < 8192 ? chr[dl - 6144] : kbd[dl - 8192];
+            if (dl < NMOS + NCHR + NKBD) {
+                t->rom_wr = dl < NMOS;
+                t->crom_wr = dl >= NMOS && dl < NMOS + NCHR;
+                t->kbd_rom_wr = dl >= NMOS + NCHR;
+                t->dl_addr = dl < NMOS ? dl : dl < NMOS + NCHR ? dl - NMOS : dl - NMOS - NCHR;
+                t->dl_data = dl < NMOS ? mos[dl] : dl < NMOS + NCHR ? chr[dl - NMOS] : kbd[dl - NMOS - NCHR];
                 dl++;
             } else {
                 t->rom_wr = 0;
                 t->crom_wr = 0;
                 t->kbd_rom_wr = 0;
-                if (dl++ > 6144 + 2048 + 1024 + 100) t->reset = 0;
+                if (dl++ > NMOS + NCHR + NKBD + 100) t->reset = 0;
             }
             // mount the image shortly after reset
             // mount the images shortly after reset, one at a time (img_size is shared)

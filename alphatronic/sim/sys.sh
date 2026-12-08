@@ -1,5 +1,6 @@
 #!/bin/sh
 # Whole-system test under Verilator: ./sys.sh <romdir> [seconds] [keys] [disk1.img] [disk2.img]
+# romdir holds the core's ALPHATRON.ROM / .R01 / .R02 (tools/mkroms.py); LANG_ES=1 runs Spanish.
 # keys: PS/2 make codes typed after boot, see sim_main.cpp
 # The MOS banner appears after its RAM test, at about 8 s of machine time (about 3 minutes).
 set -e
@@ -42,6 +43,5 @@ PY
 verilator --cc --exe --build -O2 -j 8 -Wno-fatal -Wno-lint -Wno-style $VFLAGS --top-module tb_sys \
     $here/tb_sys.sv t8085.v upi41.v $rtl/kbd_matrix.sv $rtl/keyboard.sv $rtl/wd1793.sv $rtl/sd_mux.sv $rtl/floppy.sv $rtl/alphatronic_sys.sv $rtl/video_timing.sv $rtl/video_gen.sv \
     $here/sim_main.cpp -o Vtb_sys > verilator.log
-cat "$rom/caap_06_00_17.bin" "$rom/caap_05_01_12.bin" "$rom/caap_04_01_03.bin" > mos.bin
-./obj_dir/Vtb_sys mos.bin "$rom/cajp_01_01_28.bin" "$rom/p2_keyboard_ip8041a_8278.bin" "$secs" screen.ppm "$keys" "$disk" "$disk2"
+./obj_dir/Vtb_sys "$rom/ALPHATRON.ROM" "$rom/ALPHATRON.R01" "$rom/ALPHATRON.R02" "$secs" screen.ppm "$keys" "$disk" "$disk2"
 echo "last frame: $work/screen.ppm"
