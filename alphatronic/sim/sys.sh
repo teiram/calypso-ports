@@ -1,5 +1,5 @@
 #!/bin/sh
-# Whole-system test under Verilator: ./sys.sh <romdir> [seconds] [keys]
+# Whole-system test under Verilator: ./sys.sh <romdir> [seconds] [keys] [disk1.img] [disk2.img]
 # keys: PS/2 make codes typed after boot, see sim_main.cpp
 # The MOS banner appears after its RAM test, at about 8 s of machine time (about 3 minutes).
 set -e
@@ -8,6 +8,8 @@ work=${WORK:-${TMPDIR:-/tmp}/alphatronic-sys}
 rom=$1
 secs=${2:-10}
 keys=$3
+disk=$4
+disk2=$5
 mkdir -p "$work"
 cd "$work"
 opts="--std=08 -fsynopsys -frelaxed"
@@ -37,9 +39,9 @@ open('t8085.v', 'w').write('`begin_keywords "1364-2005"\n' + s + '`end_keywords\
 s = fix(open('upi41_raw.v').read())
 open('upi41.v', 'w').write('`begin_keywords "1364-2005"\n' + s + '`end_keywords\n')
 PY
-verilator --cc --exe --build -O2 -j 8 -Wno-fatal -Wno-lint -Wno-style --top-module tb_sys \
-    $here/tb_sys.sv t8085.v upi41.v $rtl/kbd_matrix.sv $rtl/keyboard.sv $rtl/alphatronic_sys.sv $rtl/video_timing.sv $rtl/video_gen.sv \
+verilator --cc --exe --build -O2 -j 8 -Wno-fatal -Wno-lint -Wno-style $VFLAGS --top-module tb_sys \
+    $here/tb_sys.sv t8085.v upi41.v $rtl/kbd_matrix.sv $rtl/keyboard.sv $rtl/wd1793.sv $rtl/sd_mux.sv $rtl/floppy.sv $rtl/alphatronic_sys.sv $rtl/video_timing.sv $rtl/video_gen.sv \
     $here/sim_main.cpp -o Vtb_sys > verilator.log
 cat "$rom/caap_06_00_17.bin" "$rom/caap_05_01_12.bin" "$rom/caap_04_01_03.bin" > mos.bin
-./obj_dir/Vtb_sys mos.bin "$rom/cajp_01_01_28.bin" "$rom/p2_keyboard_ip8041a_8278.bin" "$secs" screen.ppm "$keys"
+./obj_dir/Vtb_sys mos.bin "$rom/cajp_01_01_28.bin" "$rom/p2_keyboard_ip8041a_8278.bin" "$secs" screen.ppm "$keys" "$disk" "$disk2"
 echo "last frame: $work/screen.ppm"

@@ -26,6 +26,19 @@ module alphatronic_sys #(
     input key_extended,
     input [7:0] key_code,
 
+    // floppy images (user_io SD slots 0 / 1)
+    input [1:0] img_mounted,
+    input [63:0] img_size,
+    output [31:0] sd_lba,
+    output [1:0] sd_rd,
+    output [1:0] sd_wr,
+    input sd_ack,
+    input [8:0] sd_buff_addr,
+    input [7:0] sd_buff_dout,
+    output [7:0] sd_buff_din,
+    input sd_buff_wr,
+    output [1:0] motor,
+
     // user RAM, toggle handshake (sdram_adapter)
     output reg ram_req_t,
     input ram_ack_t,
@@ -194,7 +207,9 @@ module alphatronic_sys #(
         end
     end
 
-    assign ready = ~(ram_cyc & ~ram_done);
+    wire fdc_wait_n;
+
+    assign ready = ~(ram_cyc & ~ram_done) & fdc_wait_n;
 
     ///////////////////   I/O   ///////////////////
 
@@ -241,8 +256,43 @@ module alphatronic_sys #(
         .key_code(key_code)
     );
 
-    // the floppy (50h-54h) is not there yet: 00 = controller idle
-    wire [7:0] io_q = kbd_cs ? kbd_dout : 8'h00;
+    ///////////////////   FLOPPY   ///////////////////
+
+    wire fdc_cs = (io_rd | io_wr) & (A[7:3] == 5'b01010);
+    wire [7:0] fdc_dout;
+
+    floppy #(
+        .CLK_HZ(CLK_HZ))
+    floppy(
+        .clk(clk),
+        .reset(reset),
+        .ce(cen),
+
+        .sel(fdc_cs),
+        .addr(A[2:0]),
+        .rd(io_rd),
+        .wr(io_wr),
+        .din(DO),
+        .dout(fdc_dout),
+        .wait_n(fdc_wait_n),
+
+        .img_mounted(img_mounted),
+        .img_size(img_size),
+        .wp(1'b0),
+
+        .sd_lba(sd_lba),
+        .sd_rd(sd_rd),
+        .sd_wr(sd_wr),
+        .sd_ack(sd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr),
+
+        .motor(motor)
+    );
+
+    wire [7:0] io_q = kbd_cs ? kbd_dout : fdc_cs ? fdc_dout : 8'h00;
 
     always @(*) begin
         if (io_rd)

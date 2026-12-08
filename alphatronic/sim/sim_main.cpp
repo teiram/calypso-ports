@@ -1,6 +1,6 @@
-// usage: Vtb_sys mos.bin char.bin kbd.bin seconds out.ppm [keys]
+// usage: Vtb_sys mos.bin char.bin kbd.bin seconds out.ppm [keys] [disk1.img] [disk2.img]
 // keys: PS/2 set 2 make codes in hex separated by spaces, typed from 9 s on (after the MOS RAM
-// test); a code prefixed with + is held (shift) until the next key is released.
+// test); a code prefixed with + is held (shift) until the next key is released; wN waits N/10 s.
 // Prints PC, R6 and a coarse screen (# = lit cell) every 0.5 s; writes the last frame as PPM.
 #include "Vtb_sys.h"
 #include "verilated.h"
@@ -28,6 +28,7 @@ int main(int argc, char **argv) {
         while (*p) {
             while (*p == ' ') p++;
             if (!*p) break;
+            if (*p == 'w') { tt += (long long)(strtod(p + 1, &p) * 4800000); continue; }
             int mod = (*p == '+');
             if (mod) p++;
             int code = strtol(p, &p, 16);
@@ -40,6 +41,15 @@ int main(int argc, char **argv) {
         }
     }
     size_t evi = 0;
+    // floppy image in slot 0, served like user_io: latency, sd_ack, 512 strobed bytes
+    std::vector<unsigned char> disks[2];
+    for (int k = 0; k < 2; k++) {
+        FILE *df = argc > 7 + k && argv[7 + k][0] ? fopen(argv[7 + k], "rb") : NULL;
+        if (df) { fseek(df, 0, SEEK_END); disks[k].resize(ftell(df)); fseek(df, 0, SEEK_SET); fread(disks[k].data(), 1, disks[k].size(), df); fclose(df); }
+    }
+    int sd_state = 0, sd_k = 0, sd_drive = 0;
+    long long sd_t = 0;
+    unsigned sd_lba_l = 0;
     const long long PS_SYS = 20833, PS_VID = 39683;
     long long t_sys = 0, t_vid = 0, now = 0, end = (long long)(secs * 1e12);
     long long dl = 0, nsys = 0;
@@ -62,6 +72,48 @@ int main(int argc, char **argv) {
                 t->crom_wr = 0;
                 t->kbd_rom_wr = 0;
                 if (dl++ > 6144 + 2048 + 1024 + 100) t->reset = 0;
+            }
+            // mount the image shortly after reset
+            // mount the images shortly after reset, one at a time (img_size is shared)
+            int mk = (nsys >= 20000 && nsys < 20010) ? 0 : (nsys >= 30000 && nsys < 30010) ? 1 : -1;
+            t->img_mounted = (mk >= 0 && !disks[mk].empty()) ? 1 << mk : 0;
+            if (mk >= 0) t->img_size = disks[mk].size();   // user_io holds it after the mount
+            t->sd_buff_wr = 0;
+            switch (sd_state) {
+            case 0:
+                if (t->sd_rd | t->sd_wr) {
+                    sd_drive = (t->sd_rd | t->sd_wr) & 2 ? 1 : 0;
+                    sd_lba_l = t->sd_lba;
+                    sd_state = (t->sd_rd ? 1 : 3);
+                    sd_t = nsys + 4800;   // 100 us
+                }
+                break;
+            case 1:   // read: ack, then one byte every 8 clocks
+                if (nsys >= sd_t) { t->sd_ack = 1; sd_k = 0; sd_state = 2; sd_t = nsys + 8; }
+                break;
+            case 2:
+                if (nsys >= sd_t) {
+                    if (sd_k < 512) {
+                        size_t o = (size_t)sd_lba_l * 512 + sd_k;
+                        t->sd_buff_addr = sd_k;
+                        t->sd_buff_dout = (o < disks[sd_drive].size()) ? disks[sd_drive][o] : 0xE5;
+                        t->sd_buff_wr = 1;
+                        sd_k++;
+                        sd_t = nsys + 8;
+                    } else { t->sd_ack = 0; sd_state = 0; }
+                }
+                break;
+            case 3:   // write: ack, read sd_buff_din one clock after each address
+                if (nsys >= sd_t) { t->sd_ack = 1; sd_k = 0; t->sd_buff_addr = 0; sd_state = 4; sd_t = nsys + 4; }
+                break;
+            case 4:
+                if (nsys >= sd_t) {
+                    size_t o = (size_t)sd_lba_l * 512 + sd_k;
+                    if (o < disks[sd_drive].size()) disks[sd_drive][o] = t->sd_buff_din;
+                    if (++sd_k < 512) { t->sd_buff_addr = sd_k; sd_t = nsys + 4; }
+                    else { t->sd_ack = 0; sd_state = 0; printf("sd write drive %d lba %u\n", sd_drive + 1, sd_lba_l); }
+                }
+                break;
             }
             t->key_strobe = 0;
             if (evi < evs.size() && nsys >= evs[evi].t) {

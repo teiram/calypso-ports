@@ -12,7 +12,17 @@ ROM) in the SD card root folder or the core folder. Alternatively load them from
 
 After reset the screen shows `RESET`, then, once the memory test is done (about 8 seconds),
 the `MOS-3-...` banner, the RAM range `$1976 4010 FFEF` and the `.` prompt. For example
-`D4010,401F` (with Shift for the letters) dumps memory. The floppy drives are not there yet.
+`D4010,401F` (with Shift for the letters) dumps memory.
+
+## Floppy disks
+`S0` Load Floppy 1 and `S1` Load Floppy 2 mount raw images: 40 tracks of 16 sectors (1-16) of
+256 bytes, 163840 bytes single-sided or 327680 bytes double-sided (sides interleaved per track).
+`tools/disk2img.py` converts IMD, CPCEMU DSK and Extended DSK images:
+
+    tools/disk2img.py P2BASFOK.IMD BASIC.IMG
+
+With the BASIC system disk in drive 1, `B` (Shift+B) at the `.` prompt boots BASIC; answer the
+three questions with Enter.
 
 # Keyboard
 The original keyboard has a German layout; the PC keys map by position as on a German PC
@@ -33,7 +43,11 @@ keyboard (Z and Y swapped, Ü Ö Ä on `[` `;` `'`, ß on `-`, ´ on `=`, + * on
 | LED | |
 |-----|-|
 | 0 | off while a ROM is downloading |
+| 1 | a floppy image is mounted |
+| 2 | drive 1 motor |
+| 3 | drive 2 motor |
 
 # Changelog
 - 0.0. 8085 CPU (T80 with the 8085 extensions), MOS ROM, RAM, 24x80 display, beeper,
-  keyboard (the 8041 firmware on the T48 UPI-41 core).
+  keyboard (the 8041 firmware on the T48 UPI-41 core), floppy controller (FD1791 on SD
+  images, two drives).

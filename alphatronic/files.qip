@@ -35,6 +35,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram_adapter.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/kbd_matrix.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/wd1793.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/floppy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/alphatronic_sys.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video_timing.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video_gen.sv

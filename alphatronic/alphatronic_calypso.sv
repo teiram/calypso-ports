@@ -209,6 +209,12 @@ data_io data_io(
     .ioctl_dout(ioctl_dout)
 );
 
+reg img_mounted_any;
+
+always @(posedge clk_sys) begin
+    if (img_mounted[0] || img_mounted[1]) img_mounted_any <= |img_size;
+end
+
 /////////////////  RESET  /////////////////////////
 
 wire sdram_ready;
@@ -259,6 +265,7 @@ wire [4:0] crt_cur_row;
 wire hsync;
 wire vsync;
 wire beep;
+wire [1:0] motor;
 
 alphatronic_sys #(
     .CLK_HZ(48_000_000))
@@ -278,6 +285,18 @@ alphatronic_sys(
     .key_pressed(key_pressed),
     .key_extended(key_extended),
     .key_code(key_code),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_buff_wr(sd_buff_wr),
+    .motor(motor),
 
     .ram_req_t(ram_req_t),
     .ram_ack_t(ram_ack_t),
@@ -301,11 +320,6 @@ alphatronic_sys(
     .beep(beep)
 );
 
-// No floppy controller yet
-assign sd_lba = 32'd0;
-assign sd_rd = {TOT_DISKS{1'b0}};
-assign sd_wr = {TOT_DISKS{1'b0}};
-assign sd_buff_din = 8'd0;
 
 /////////////////  VIDEO  /////////////////////////
 
@@ -415,6 +429,8 @@ i2s i2s(
 /////////////////  LEDS  //////////////////////////
 
 assign LED[0] = ~ioctl_download;
-assign LED[7:1] = 7'd0;
+assign LED[1] = img_mounted_any;
+assign LED[3:2] = motor;
+assign LED[7:4] = 4'd0;
 
 endmodule
