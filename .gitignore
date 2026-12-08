@@ -1,5 +1,7 @@
 output_files/
 AGENTS.md
+.claude/
+.opencode/
 *.bak
 *.qws
 *.rbf
