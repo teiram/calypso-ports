@@ -331,3 +331,6 @@
 [submodule "qbert/Arcade-QBert_MiSTer"]
 	path = qbert/Arcade-QBert_MiSTer
 	url = https://github.com/teiram/Arcade-QBert_MiSTer.git
+[submodule "game-and-watch/GnW_MiSTer"]
+	path = game-and-watch/GnW_MiSTer
+	url = https://github.com/teiram/GnW_MiSTer
