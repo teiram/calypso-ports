@@ -1,0 +1,7 @@
+CORE_ID=NeoGeo
+PROJECT_NAME=NeoGeo_CD_Calypso
+VERSION=0.1
+BITSTREAM_FILE=NeoGeo_FPGA/calypso/output_files/NeoGeo_CD_Calypso.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=
+BUILDER=./build.sh
