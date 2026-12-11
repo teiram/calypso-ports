@@ -21,5 +21,9 @@ Controls (joystick buttons in this order, or the keyboard):
 
 Which of them a game uses is stored in its file.
 
+With a USB RTC adapter on the Calypso, the game clock is set to the current time when the
+game first shows it after loading or a reset (press `Time`).
+
 # Changelog
 * 0.1: first version.
+* 0.2: clock from the RTC; timer at the 32768 Hz of the original, so the clock keeps time.

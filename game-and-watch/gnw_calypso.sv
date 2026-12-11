@@ -154,6 +154,8 @@ wire scandoubler_disable;
 wire no_csync;
 wire ypbpr;
 
+wire [63:0] rtc;
+
 wire key_pressed;
 wire [7:0] key_code;
 wire key_strobe;
@@ -183,7 +185,9 @@ user_io(
     .key_extended(key_extended),
 
     .joystick_0(joy0),
-    .joystick_1(joy1)
+    .joystick_1(joy1),
+
+    .rtc(rtc)
 );
 
 data_io data_io(
@@ -314,6 +318,32 @@ end
 
 wire [3:0] K = {keys[jc2[3:0]], keys[jc2[7:4]], keys[jc1[3:0]], keys[jc1[7:4]]};
 
+// Game clock from the io controller's RTC (BCD sec, min, hour, ..., 0x40 in the top byte
+// when there is one): set after each reset, when the game first stops between two ticks.
+// The RTC bytes arrive one at a time, so a copy is taken once they stay the same.
+reg [63:0] rtc_last;
+reg [9:0] rtc_quiet;
+reg [23:0] rtc_hms;
+reg rtc_ok = 1'b0;
+reg clock_pending = 1'b0;
+wire clock_done;
+always @(posedge clk_sys) begin
+    rtc_last <= rtc;
+    if (rtc != rtc_last)
+        rtc_quiet <= 10'd0;
+    else if (rtc_quiet != 10'h3ff)
+        rtc_quiet <= rtc_quiet + 10'd1;
+    else begin
+        rtc_hms <= rtc[23:0];
+        rtc_ok <= rtc[63:56] == 8'h40;
+    end
+
+    if (reset)
+        clock_pending <= 1'b1;
+    else if (clock_done)
+        clock_pending <= 1'b0;
+end
+
 wire [1:0] melody;
 wire [15:0] seg_a;
 wire [15:0] seg_b;
@@ -330,12 +360,11 @@ mcu(
     .rom_init_addr(rom_addr),
     .rom_init_data(rom_data),
 
-    .hms_in(24'd0),
-    .hms_out(),
-    .hms_rdy(),
-    .hms_loc(7'd0),
-    .write_time(1'b0),
-    .read_time(1'b0),
+    // the game files give 0x0E as the clock location, but every game uses $14
+    .hms_in(rtc_hms),
+    .hms_loc(7'h14),
+    .write_time(clock_pending & rtc_ok & ~reset),
+    .hms_rdy(clock_done),
 
     .K(K),
     .Beta(1'b1),

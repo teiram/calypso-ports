@@ -10,11 +10,9 @@ module SM510(
   input [11:0] rom_init_addr,
 
   input [23:0] hms_in, // HHMMSS in 24h BCD format
-  output reg [23:0] hms_out,
-  output reg hms_rdy,
   input [6:0] hms_loc, // clock storage location
-  input write_time,
-  input read_time,
+  input write_time,    // writes hms_in there at the next halt
+  output reg hms_rdy,  // done (one clock)
 
   input [3:0] K, // key input ports
 
@@ -32,8 +30,6 @@ module SM510(
 );
 
 parameter MAIN_CLK = 50000000;
-parameter CLK_DIV1 = MAIN_CLK/18312;// 16384; // timer
-parameter CLK_DIV2 = MAIN_CLK/32768; // CPU
 parameter CLK_DIV3 = MAIN_CLK/8192; // sound
 parameter CLK_DIV4 = MAIN_CLK/8192; // segments
 
@@ -45,7 +41,6 @@ reg [3:0] A, Y, L;
 reg [2:0] Bm;
 reg [3:0] Bl;
 reg [7:0] W;
-reg [23:0] clk_cnt1, clk_cnt2;
 reg [23:0] clk_cnt3, clk_cnt4;
 reg [7:0] rom[4095:0];
 reg [3:0] ram[127:0];
@@ -71,33 +66,25 @@ reg halt;
 reg buzzer;
 
 wire f1 = div[14];
-wire f4 = div[10];
+wire f4 = div[11];
 
 wire [11:0] PC = { Pu, Pm, Pl };
 assign S = W;
 
-reg clk_16k;
 reg clk_32k;
 reg clk_4k;
 reg clk_64;
 
+// 32768 Hz on average, as the crystal: the divider, and the CPU at two clocks per instruction
+reg [31:0] osc_acc = 32'd0;
 always @(posedge clk) begin
-  clk_cnt1 <= clk_cnt1 + 24'd1;
-  clk_16k <= 1'b0;
-  if (clk_cnt1 == CLK_DIV1) begin
-    clk_16k <= 1'b1;
-    clk_cnt1 <= 0;
-  end
-end
-
-
-always @(posedge clk) begin
-  clk_cnt2 <= clk_cnt2 + 24'd1;
   clk_32k <= 1'b0;
-  if (clk_cnt2 == CLK_DIV2) begin
+  if (osc_acc >= MAIN_CLK - 32768) begin
+    osc_acc <= osc_acc + 32'd32768 - MAIN_CLK;
     clk_32k <= 1'b1;
-    clk_cnt2 <= 0;
   end
+  else
+    osc_acc <= osc_acc + 32'd32768;
 end
 
 always @(posedge clk) begin
@@ -131,34 +118,32 @@ parameter
 always @(posedge clk)
   if (rom_init) rom[rom_init_addr] <= rom_init_data;
 
-// Gamma
+// Gamma: set when the divider overflows, once a second
 always @(posedge clk) begin
-  if (clk_16k) begin
-    if (div == 15'h3fff) Gamma <= 1'b1;
+  if (clk_32k) begin
+    if (div == 15'h7fff) Gamma <= 1'b1;
   end
   if (rst|tis_read) Gamma <= 1'b0;
 end
 
 // div
 always @(posedge clk) begin
-  if (clk_16k) begin
+  if (clk_32k) begin
     div <= div + 15'd1;
   end
   if (clk_32k && state == FT1) begin
     if (op == 8'b0110_0101) // idiv
       div <= 15'd0;
-    else if (op == 8'b0101_1101) // cend
-      div <= 15'd0;
   end
   if (rst) div <= 15'd0;
 end
 
-// halt
+// halt: woken by the 1 s signal or a key
 always @(posedge clk) begin
   if (clk_32k) begin
     if (op == 8'b0101_1101 && state == FT1) // CEND
       halt <= 1'b1;
-    else if (f1 || K)
+    else if (Gamma || K)
       halt <= 1'b0;
   end
 end
@@ -211,12 +196,21 @@ always @(posedge clk)
   rom_tm <= rom[12'(op[5:0])];
 
 
+// clock in RAM as the games keep it: hours 1-12 with the PM flag on top, minutes, seconds,
+// one BCD digit per nibble
+wire [4:0] hms_h = hms_in[23:20] * 5'd10 + hms_in[19:16];
+wire [4:0] hms_h12 = hms_h == 5'd0 ? 5'd12 : hms_h > 5'd12 ? hms_h - 5'd12 : hms_h;
+wire [3:0] hms_nib[0:5];
+assign hms_nib[0] = {hms_h >= 5'd12, 2'b00, hms_h12 >= 5'd10};
+assign hms_nib[1] = hms_h12 >= 5'd10 ? 4'(hms_h12 - 5'd10) : hms_h12[3:0];
+assign hms_nib[2] = hms_in[15:12];
+assign hms_nib[3] = hms_in[11:8];
+assign hms_nib[4] = hms_in[7:4];
+assign hms_nib[5] = hms_in[3:0];
+
 // ram
 reg old_rst;
-reg set_time, rd_time;
-reg time_action;
-reg [23:0] oldhms;
-reg [2:0] hms_addr;
+reg [2:0] hms_addr = 3'd0;
 reg [6:0] ram_reset_addr;
 always @(posedge clk) begin
 
@@ -231,50 +225,6 @@ always @(posedge clk) begin
     ram_reset_addr <= ram_reset_addr + 7'd1;
   end
 
-  /*
-
-  RTC
-
-  if (write_time & ~set_time) begin
-    set_time <= 1'b1;
-    hms_addr <= 3'd0;
-    hms_rdy <= 1'b0;
-    $display("writing time");
-  end
-
-  if (read_time & ~rd_time) begin
-    rd_time <= 1'b1;
-    hms_addr <= 3'd0;
-    hms_rdy <= 1'b0;
-    $display("reading time");
-  end
-
-  if (set_time) begin
-    case (time_action)
-      1'b0: begin // do HL MH ML SH SL
-        ram[hms_loc+hms_addr] <= hms_in[{3'd4-hms_addr, 2'd0 }+:4];
-        hms_addr <= hms_addr + 3'd1;
-        time_action <= hms_addr == 3'd4 ? 1'b1 : 1'b0;
-      end
-      1'b1: begin // HH and AM/PM
-        ram[hms_loc] <= { hms_in[23:16] > 12 ? 1'b1 : 1'b0, hms_in[22:20] };
-        set_time <= 1'b0;
-        time_action <= 1'b0;
-        hms_rdy <= 1'b1;
-      end
-    endcase
-  end
-
-  else if (rd_time) begin
-    hms_out[{3'd5-hms_addr, 2'd0}+:4] <= ram[hms_loc+hms_addr];
-    hms_addr <= hms_addr + 3'd1;
-    if (hms_addr == 3'd5) begin
-      rd_time <= 1'b0;
-      hms_rdy <= 1'b1;
-    end
-  end
-
-  */
 
   if (clk_32k) begin
     if (state == FT2)
@@ -284,6 +234,16 @@ always @(posedge clk) begin
         8'b0001_11??: ram[ram_addr] <= A;
       endcase
   end
+  // the clock, while the CPU is halted between two of its ticks: after the CPU's writes
+  hms_rdy <= 1'b0;
+  if (write_time && halt && !hms_rdy) begin
+    ram[hms_loc + 7'(hms_addr)] <= hms_nib[hms_addr];
+    hms_addr <= hms_addr == 3'd5 ? 3'd0 : hms_addr + 3'd1;
+    hms_rdy <= hms_addr == 3'd5;
+  end
+  else
+    hms_addr <= 3'd0;
+
   ram_dout <= ram[ram_addr];
 end
 
