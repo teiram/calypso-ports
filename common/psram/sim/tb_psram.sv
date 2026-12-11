@@ -8,6 +8,7 @@
 //       psram_model.v altddio_out.v ../psram.sv && vvp -n tb
 module tb_psram;
 parameter real MHZ_R = 108.0;
+parameter integer BURST = 1;                  // > 1: some reads are bursts of up to BURST words
 parameter integer MHZ = 108, CAPTURE = 0, N = 4000, SLOW = 0;
 parameter real TOUT = 1200.0, TIN = 600.0, TACLK = 3500.0, TKOH = 1600.0;
 real T = 1.0e6 / MHZ_R;
@@ -44,12 +45,27 @@ end
 reg init = 1, rd = 0, we = 0;
 reg [22:0] addr; reg [15:0] din; reg [1:0] wtbt;
 wire [15:0] dout; wire ready;
-psram #(.MHZ(MHZ), .CAPTURE(CAPTURE)) dut(.clk(clk), .init(init), .PSRAM_CLK(pclk_f), .PSRAM_SIO(sio_f),
+reg [5:0] rlen = 1;
+wire dvalid;
+psram #(.MHZ(MHZ), .CAPTURE(CAPTURE), .MAX_BURST(BURST)) dut(.rlen(rlen), .dvalid(dvalid), .clk(clk), .init(init), .PSRAM_CLK(pclk_f), .PSRAM_SIO(sio_f),
     .PSRAM_CE(ce_f), .addr(addr), .din(din), .dout(dout), .wtbt(wtbt), .rd(rd), .we(we), .ready(ready));
 
 localparam AW = 12;                       // bytes of the test area
 reg [7:0] shadow [0:(1 << AW) - 1];
 reg [(1 << AW) - 1:0] known = 0;
+// burst reads: every dvalid word against the shadow memory
+integer bursts = 0, bw = 0, blen;
+reg [AW-1:0] ba;
+reg chk_b = 0;
+always @(posedge clk) if (dvalid && chk_b) begin
+    if ((known[{ba[AW-1:1], 1'b0}] && dout[7:0] !== shadow[{ba[AW-1:1], 1'b0}]) ||
+        (known[{ba[AW-1:1], 1'b1}] && dout[15:8] !== shadow[{ba[AW-1:1], 1'b1}])) begin
+        errs = errs + 1;
+        if (errs < 6) $display("%t burst read %h word %0d: got %h", $realtime, ba, bw, dout);
+    end
+    ba = ba + 2;
+    bw = bw + 1;
+end
 integer i, errs = 0, rds = 0, wrs = 0, k, chk;
 reg [15:0] exp, mask;
 reg [AW-1:0] a;
@@ -84,6 +100,20 @@ initial begin
             else if (wtbt == 2'b10) begin shadow[{a[AW-1:1], 1'b1}] = din[15:8]; known[{a[AW-1:1], 1'b1}] = 1; end
             else begin shadow[a] = din[7:0]; known[a] = 1; end
             wrs = wrs + 1;
+        end else if (BURST > 1 && k < 6) begin            // burst inside a 1 KB page
+            blen = 1 + $urandom % BURST;
+            a[0] = 0;
+            if (a[9:1] + blen > 512) a[9:1] = 512 - blen;
+            ba = a;
+            bw = 0;
+            @(negedge clk) chk_b = 1;     // past the dvalid of the read before
+            rlen <= blen;
+            op(0, a, 2'b11, 16'hxxxx);
+            wait (ready); @(posedge clk); @(posedge clk);
+            chk_b = 0;
+            rlen <= 1;
+            if (bw != blen) begin errs = errs + 1; $display("%t burst of %0d gave %0d words", $realtime, blen, bw); end
+            bursts = bursts + 1;
         end else begin                                    // read word / byte
             wtbt = $urandom % 4 == 0 ? 2'b00 : 2'b11;
             op(0, a, wtbt, 16'hxxxx);
@@ -105,11 +135,12 @@ initial begin
         if (!SLOW || i % 2) begin wait (ready); @(posedge clk); end
     end
     wait (ready); repeat (40) @(posedge clk);
+    if (BURST > 1) $display("bursts %0d", bursts);
     $display("ops %0d (wr %0d rd %0d) errors %0d chip violations %0d contention %0d predrive %0d",
         N, wrs, rds, errs, chip.errs, contention, predrive_err);
     $display("read: request to ready %0.1f clocks", tr_sum / rds / T + 2.0);
     $display("%s", errs == 0 && chip.errs == 0 && contention == 0 && predrive_err == 0 ? "PASS" : "FAIL");
     $finish;
 end
-initial begin #2000000000; $display("timeout state=%0d", dut.state); $finish; end
+initial begin repeat (10) #2000000000; $display("timeout state=%0d", dut.state); $finish; end
 endmodule

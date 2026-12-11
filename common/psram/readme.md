@@ -74,6 +74,20 @@ pin straight into the I/O cell register, so placement can't change it.
 | `MHZ`     | 108     | Frequency of `clk`, for the 150 µs start-up wait and the CE# high time. Round up. |
 | `CE_HIGH` | 0       | CE# high clocks between operations. 0: from `MHZ`, 18 ns and never less than 3. |
 | `CAPTURE` | 0       | Read capture: 0 one period after the launching edge (right for this board), 1 one and a half periods (for a slower board or experiments). |
+| `MAX_BURST` | 1     | Longest read in words. 1: single words, `rlen` ignored. Up to 32: burst reads (see below). |
+
+### VGA pins
+
+Reads (not writes) can fail when many VGA pins switch at once close to the moment the data is
+sampled, as in a dithered grey picture. psram-test shows it with `VGA pins: Toggling`, also
+with 4 mA on the VGA pins.
+
+When the PSRAM feeds the picture, take both clocks from the same PLL, with `clk` an exact
+multiple of the pixel clock, register the VGA pins in the I/O cells on the pixel clock, and
+choose the phase of the pixel clock. With any other ratio the switching sweeps over the
+sampling point. In mac-lc (100.8 and 25.2 MHz) a pixel clock 5.0 to 7.4 ns late is clean,
+with errors at 3.7 and 8.7 ns, so it uses 6.2 ns. Check the range on the board in other
+ports: it depends on the clock and on the output delays.
 
 ### Interface
 
@@ -101,6 +115,15 @@ pin straight into the I/O cell register, so placement can't change it.
   | `10`   | `din[15:8]` to the odd byte | word |
   | `00`   | `din[7:0]` to byte `addr` (8-bit ports) | byte `addr` on both `dout[7:0]` and `dout[15:8]` |
 
+- **Burst reads** (`MAX_BURST` > 1). A read with `wtbt` `11` returns `rlen`
+  words (1 to `MAX_BURST`) from `addr` on. `dvalid` is high for one clock with
+  each word on `dout`, one every 4 clocks, and `ready` rises with the last one.
+  Keep `rlen` stable like `addr`. The burst must not cross a 1 KB page of the
+  chip (`addr[9:0]`): split it there. Reads of less than a word need
+  `wtbt = 2'b00`. A 32 word burst takes about 145 clocks, against 21 per word
+  one by one, and holds CE# low for 1.3 µs at 108 MHz (the chip allows 8 µs).
+  Writes are always single. With `MAX_BURST = 1` the logic is the same as
+  without the option, and `rlen` and `dvalid` can stay unconnected.
 - **Clock domains.** Everything is sampled on `clk`. If the port runs from a
   slower clock of the same PLL whose edges line up with `clk` edges (for
   example `clk / 4`), it can drive `rd`/`we` directly and read `ready`/`dout`
@@ -214,8 +237,9 @@ After 150 µs (the chip's power-up time), the controller sends:
 3. Enter Quad Mode (`35h`).
 
 After that every operation is a QPI quad write (`38h`) or a quad read (`EBh`,
-6 wait cycles) of one word or one byte. They never cross the chip's 1 KB
-page and keep CE# low far below its 8 µs limit.
+6 wait cycles) of one word, one byte or a burst read. They never cross the
+chip's 1 KB page (bursts: the caller's job) and keep CE# low far below its 8 µs
+limit.
 
 ## Board issues outside the controller
 
@@ -242,16 +266,17 @@ default to the measured read window.
         tb_psram.sv psram_model.v altddio_out.v ../psram.sv && vvp -n tb
 
 Parameters: `MHZ` and `MHZ_R` (the clock), `N` (operations), `SLOW=1`
-(requests made while busy), `CAPTURE`, and the delays `TOUT`, `TIN`, `TACLK`
+(requests made while busy), `BURST=32` (some reads are bursts of random length), `CAPTURE`, and the delays `TOUT`, `TIN`, `TACLK`
 and `TKOH`. It passes from 25 to 144 MHz, in fast and slow delay corners, and
 with datasheet delays at 72 MHz. A copy without the wait-cycle drive, or with
 the capture one clock late, fails.
 
 On the board: psram-test uses this controller at 108 MHz with a whole-chip
-random-data test (LED 2 lights on any error); it ran 40 passes clean
+random-data test (LEDs 2 to 4 light on errors); it ran 40 passes clean
 (2026-12-05). psram-explorer tests the same design choices at 72-144 MHz.
 For a port, run one of them for a few passes at the port's clock: it's the
-random-data test that counts.
+random-data test that counts. psram-test 0.3 also
+checks bursts of up to 32 words.
 
 ## Moving a port from psram64
 

@@ -22,6 +22,9 @@
 //    drives the first nibble: the chip reads SIO there, and a floating bus
 //    gives data dependent read errors (powerpack, 86-117 MHz); 1111 makes
 //    every read fail.
+//  - MAX_BURST > 1 adds burst reads: rlen words from addr with CE# low all the
+//    time, one dvalid pulse per word. The burst must stay inside a 1 KB page
+//    of the chip. With MAX_BURST = 1 (default) rlen is ignored.
 //  - CE# stays high at least CE_HIGH clocks (tCPH = 18 ns, 3 clocks at
 //    least: 1 clock fails after some passes at 108 MHz).
 //  - Start-up: 150 us wait, QPI-format reset (a previous core may have left
@@ -36,8 +39,9 @@
 module psram #(
     parameter MHZ = 108,                    // clk frequency: start-up wait, CE_HIGH
     parameter CE_HIGH = 0,                  // CE# high clocks; 0: from MHZ (>= 3)
-    parameter CAPTURE = 0                   // read capture: 0 one period after the
+    parameter CAPTURE = 0,                  // read capture: 0 one period after the
                                             // launching edge, 1 one and a half
+    parameter MAX_BURST = 1                 // words per read: 1, or up to 32 with rlen
 )(
     input             clk,
     input             init,                 // reset while high, then start-up
@@ -53,7 +57,10 @@ module psram #(
                                             // 00 byte at addr on din/dout[7:0]
     input             rd,                   // rising edge: read
     input             we,                   // rising edge: write
-    output reg        ready = 1'b0          // idle; dout valid after a read
+    output reg        ready = 1'b0,         // idle; dout valid after a read
+
+    input       [5:0] rlen,                 // words to read, wtbt 11 (MAX_BURST > 1 only)
+    output reg        dvalid = 1'b0         // dout has a new word (one clock)
 );
 
 localparam [16:0] STARTUP_CYCLES = MHZ * 150 + 1;      // 150 us
@@ -134,8 +141,10 @@ reg         we_s2 = 1'b0;
 reg  [22:0] addr_s;
 reg  [15:0] din_s;
 reg   [1:0] wtbt_s;
+reg   [5:0] rlen_s;
 reg         pend = 1'b0;
 reg         pend_we;
+reg   [5:0] pend_rlen;
 reg  [22:0] pend_addr;
 reg  [15:0] pend_din;
 reg   [1:0] pend_wtbt;
@@ -147,28 +156,43 @@ wire        q_we   = pend ? pend_we : we_edge;
 wire [22:0] q_addr = pend ? pend_addr : addr_s;
 wire [15:0] q_din  = pend ? pend_din : din_s;
 wire  [1:0] q_wtbt = pend ? pend_wtbt : wtbt_s;
+wire  [5:0] q_rlen = pend ? pend_rlen : rlen_s;
 reg         took_edge;              // the new edge went straight into ST_OP
 
 state_t     state = ST_STARTUP;
 reg  [16:0] wait_cnt = STARTUP_CYCLES;
-reg   [6:0] cnt;
+localparam integer CW = MAX_BURST > 1 ? 8 : 7;
+reg  [CW-1:0] cnt;
 reg   [7:0] cmd;
 reg  [23:0] addr_sh;
 reg  [15:0] wd;
 reg  [15:0] rsh;
 reg         we_l;
 reg         word;                   // 4 nibbles (word), else 2 (byte)
+reg   [7:0] burst_n;                // nibbles of a burst read
+reg   [1:0] nib;                    // nibble of the word being read
 reg         init_s = 1'b1;
 
 // cycle cnt of an operation goes out on SIO/CE# at clk edge cnt (the edge
 // after the one where cnt holds that value): 0,1 command, 2..7 address,
 // write data 8.., or read wait 8..13 and read data 14..
-wire  [6:0] n_data = word ? 7'd4 : 7'd2;
-wire  [6:0] w_ceh = 7'd8 + n_data;                      // write: CE# high
-wire  [6:0] r_ceh = 7'd14 + n_data;                     // read: CE# high
-wire  [6:0] r_end = CAP[6:0] + n_data - 7'd1;           // read: last nibble taken
-wire  [6:0] w_done = w_ceh + CEH[6:0] - 7'd1;           // back to ST_IDLE
-wire  [6:0] r_done = r_ceh + CEH[6:0] - 7'd1 > r_end ? r_ceh + CEH[6:0] - 7'd1 : r_end;
+wire [CW-1:0] n_word = word ? 4 : 2;
+wire [CW-1:0] n_data = MAX_BURST > 1 && !we_l ? burst_n[CW-1:0] : n_word;
+wire [CW-1:0] w_ceh = 8 + n_word;                       // write: CE# high
+wire [CW-1:0] r_ceh_c = 14 + n_data;                    // read: CE# high
+wire [CW-1:0] r_end_c = CAP + n_data - 1;               // read: last nibble taken
+wire [CW-1:0] w_done = w_ceh + CEH - 1;                 // back to ST_IDLE
+wire [CW-1:0] r_done_c = r_ceh_c + CEH - 1 > r_end_c ? r_ceh_c + CEH - 1 : r_end_c;
+// with bursts the sums are wider: registered (used from cnt 14 on)
+reg  [CW-1:0] r_ceh_q, r_end_q, r_done_q;
+always @(posedge clk) begin
+    r_ceh_q  <= r_ceh_c;
+    r_end_q  <= r_end_c;
+    r_done_q <= r_done_c;
+end
+wire [CW-1:0] r_ceh = MAX_BURST > 1 ? r_ceh_q : r_ceh_c;
+wire [CW-1:0] r_end = MAX_BURST > 1 ? r_end_q : r_end_c;
+wire [CW-1:0] r_done = MAX_BURST > 1 ? r_done_q : r_done_c;
 
 always @(posedge clk) begin
     rd_s   <= rd;
@@ -178,6 +202,8 @@ always @(posedge clk) begin
     addr_s <= addr;
     din_s  <= din;
     wtbt_s <= wtbt;
+    rlen_s <= rlen;
+    dvalid <= 1'b0;
     init_s <= init;
     took_edge = 1'b0;
 
@@ -255,6 +281,8 @@ always @(posedge clk) begin
                 took_edge = !pend;
                 we_l     <= q_we;
                 word     <= q_wtbt == 2'b11 || (!q_we && q_wtbt != 2'b00);
+                burst_n  <= q_wtbt == 2'b00 ? 8'd2 : {q_rlen, 2'b00};
+                nib      <= 2'd0;
                 addr_sh  <= {1'b0, q_addr[22:1],
                              q_wtbt == 2'b00 ? q_addr[0] : q_wtbt == 2'b10};
                 wd       <= q_wtbt == 2'b11 ? {q_din[7:0], q_din[15:8]} :
@@ -290,11 +318,19 @@ always @(posedge clk) begin
                 else
                     sio_oe_p <= 4'b0000;
                 if (cnt == r_ceh) ce_p <= 1'b1;
-                if (cnt >= CAP[6:0] && cnt <= r_end)
+                if (cnt >= CAP && cnt <= r_end) begin
                     rsh <= {rsh[11:0], sio_c};
+                    nib <= nib + 1'd1;
+                    // a word of the burst before the last one
+                    if (MAX_BURST > 1 && nib == 2'd3) begin
+                        dout   <= {rsh[3:0], sio_c, rsh[11:4]};
+                        dvalid <= 1'b1;
+                    end
+                end
                 // last nibble: straight into dout
                 if (cnt == r_end) begin
                     dout  <= word ? {rsh[3:0], sio_c, rsh[11:4]} : {rsh[3:0], sio_c, rsh[3:0], sio_c};
+                    dvalid <= 1'b1;
                     ready <= !pend;
                 end
                 if (cnt == r_done) state <= ST_IDLE;
@@ -313,6 +349,7 @@ always @(posedge clk) begin
         pend_addr <= addr_s;
         pend_din  <= din_s;
         pend_wtbt <= wtbt_s;
+        pend_rlen <= rlen_s;
         ready     <= 1'b0;
     end
 end
