@@ -1,0 +1,6 @@
+CORE_ID=maclc
+PROJECT_NAME=maclc
+VERSION=0.1
+BITSTREAM_FILE=output_files/maclc.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules

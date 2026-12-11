@@ -1,0 +1,37 @@
+# Information
+Macintosh LC port of [MacLC_MiSTer](https://github.com/MiSTer-devel/MacLC_MiSTer) by Dani Sarfati.
+
+68020 at 16 MHz, 2 MB of RAM, 640x480 video with up to 256 colours, sound and one SCSI hard disk.
+
+It needs the powerpack with PSRAM, which holds the video memory.
+
+Differences with the MiSTer core:
+- 2 MB of RAM only.
+- No floppy drives, no serial ports and no CD-ROM.
+- One hard disk.
+- 640x480 monitor only.
+
+# How to run
+The 512 KB Macintosh LC ROM (checksum `350EACF0`) must be provided as `MACLC.ROM` in the SD card root
+folder. It can also be loaded with `Load ROM` in the OSD.
+
+The hard disk is a raw SCSI disk image (`.HDA`, `.IMG`, `.VHD`) with a system that supports the LC, like
+System 6.0.8 or 7.0.1. `MACLC.VHD` in the root folder is mounted automatically, or use `Mount SCSI Disk`.
+
+The settings that the Mac keeps in its battery backed memory (PRAM) are saved if an image is mounted with
+`Mount PRAM`: any file of 512 bytes or more, with the `.NVR` extension. They are written every 30 seconds
+when they have changed, and on a reset. To have both mounted automatically, name the files `MACLC.HD0` (disk)
+and `MACLC.HD1` (PRAM), and don't use `MACLC.VHD`.
+
+Shut down from the `Special` menu before loading another core.
+
+OSD entries:
+- Interrupt (MacsBug): the programmer's switch of the Mac.
+- Clear PRAM and Reset: back to the default settings.
+
+# LEDs
+- LED0: ROM download in progress
+- LED1: Hard disk or PRAM access
+
+# Changelog
+- 0.1. Initial release
