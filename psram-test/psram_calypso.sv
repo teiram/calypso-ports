@@ -113,6 +113,11 @@ wire TAPE_SOUND=1'b1;
 `include "build_id.v" 
 localparam CONF_STR = {
     "PSRAM;;",
+    "O1,SDRAM pins,Quiet,Toggling;",
+    "O67,VGA pins,Quiet,Toggling,In writes,In reads;",
+    "O9A,VGA switch at,Rise,Fall,Rise 2 steps,Fall 2 steps;",
+    "O8,LEDs 2-5,Phases,Data lines;",
+    "O23,Data,Random,F0F0,FF00;",
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
@@ -205,6 +210,7 @@ data_io data_io(
 wire reset =  status[0] | buttons[1] | ~pll_locked;
 
 wire hblank, vblank;
+wire [9:0] row;
 wire hsync, vsync;
 
 vga vga(
@@ -212,19 +218,71 @@ vga vga(
     .reset(reset),
     
     .col(),
-    .row(),
+    .row(row),
     .hsync(hsync),
     .vsync(vsync),
     .hblank(hblank),
     .vblank(vblank)
 );
 
-// whole-chip random data test with the common/psram controller: a pass
-// writes every word, then reads every word back; the data comes from an LFSR
-// seeded per pass. The first pass starts ~2.5 s after reset (the io
-// controller's SPI traffic right after loading the core disturbs the PSRAM).
-// LED[0] progress, LED[1] reading, LED[2] errors seen, LED[7:3] passes
-psram #(.MHZ(108)) psram(
+// LED[0] progress, LED[1] reading, errors: LED[2] single reads, LED[3] bursts,
+// LED[4] mixed reads and writes, LED[7:5] passes. Or LED[5:2] the data lines that failed
+wire in_fill;
+wire in_reads;
+wire [3:0] bad_lines;
+wire [2:0] phase_err;
+wire [2:0] passes;
+wire [21:0] psram_addr;
+wire [15:0] psram_din;
+wire [15:0] psram_dout;
+wire [1:0] psram_wtbt;
+wire [5:0] psram_rlen;
+wire psram_rd;
+wire psram_we;
+wire psram_ready;
+wire psram_dvalid;
+
+// a new pattern restarts the test
+reg [1:0] pattern_s = 2'b00;
+reg [1:0] pattern = 2'b00;
+reg test_reset = 1'b1;
+always @(posedge clk_mem) begin
+    pattern_s <= status[3:2];
+    pattern <= pattern_s;
+    test_reset <= reset | (pattern != pattern_s);
+end
+
+psram_check psram_check(
+    .clk(clk_mem),
+    .reset(test_reset),
+    .pattern(pattern),
+
+    .addr(psram_addr),
+    .din(psram_din),
+    .wtbt(psram_wtbt),
+    .rlen(psram_rlen),
+    .rd(psram_rd),
+    .we(psram_we),
+    .dout(psram_dout),
+    .dvalid(psram_dvalid),
+    .ready(psram_ready),
+
+    .reading(LED[1]),
+    .in_fill(in_fill),
+    .in_reads(in_reads),
+    .bad_lines(bad_lines),
+    .progress(LED[0]),
+    .passes(passes),
+    .single_err(phase_err[0]),
+    .burst_err(phase_err[1]),
+    .mixed_err(phase_err[2])
+);
+assign LED[7:2] = status[8] ? {passes[1:0], bad_lines} : {passes, phase_err};
+
+psram #(
+    .MHZ(108),
+    .MAX_BURST(32))
+psram(
     .clk(clk_mem),
     .init(reset),
 
@@ -235,112 +293,101 @@ psram #(.MHZ(108)) psram(
     .addr({psram_addr, 1'b0}),
     .din(psram_din),
     .dout(psram_dout),
-    .wtbt(2'b11),
+    .wtbt(psram_wtbt),
     .rd(psram_rd),
     .we(psram_we),
-    .ready(psram_ready)
+    .ready(psram_ready),
+    .rlen(psram_rlen),
+    .dvalid(psram_dvalid)
 );
 
-reg [21:0] psram_addr;
-reg [15:0] psram_din;
-wire [15:0] psram_dout;
-reg psram_rd = 1'b0;
-reg psram_we = 1'b0;
-wire psram_ready;
-
-typedef enum bit [2:0] {
-    STATE_RESET,
-    STATE_WRITE,
-    STATE_WAIT_W,
-    STATE_READ,
-    STATE_WAIT_R,
-    STATE_CHECK
-} state_t;
-
-state_t state = STATE_RESET;
-reg [28:0] start_cnt = 'd0;
-reg [31:0] lfsr;
-reg [31:0] seed = 32'h1;
-reg [15:0] passes = 'd0;
-reg [15:0] error_count = 'd0;
-reg [21:0] last_fail_addr;
-reg [15:0] last_fail_expected;
-reg [15:0] last_fail_actual;
-reg have_err = 1'b0;
-wire [15:0] pattern = lfsr[31:16] ^ lfsr[15:0];
-wire [31:0] lfsr_next = {lfsr[30:0], lfsr[31] ^ lfsr[21] ^ lfsr[1] ^ lfsr[0]};
-
-assign LED = {passes[4:0], have_err, state == STATE_READ || state == STATE_WAIT_R || state == STATE_CHECK, psram_addr[21]};
-
+// SDRAM pins: random data at 54 MHz with the chip deselected, as noise
+reg [1:0] noise_en = 2'b00;
+reg noise_ce = 1'b0;
+reg [31:0] noise = 32'h1;
 always @(posedge clk_mem) begin
-    psram_we <= 1'b0;
-    psram_rd <= 1'b0;
-    if (reset) begin
-        start_cnt   <= 'd0;
-        state       <= STATE_RESET;
-        seed        <= 32'h1;
-        passes      <= 'd0;
-        error_count <= 'd0;
-        have_err    <= 1'b0;
-    end else case (state)
-        STATE_RESET: begin
-            if (!start_cnt[28]) start_cnt <= start_cnt + 1'd1;
-            else if (psram_ready) begin
-                psram_addr <= 'd0;
-                lfsr       <= seed;
-                state      <= STATE_WRITE;
-            end
-        end
-        STATE_WRITE: begin
-            if (psram_ready) begin
-                psram_din <= pattern;
-                psram_we  <= 1'b1;
-                state     <= STATE_WAIT_W;
-            end
-        end
-        STATE_WAIT_W: begin
-            if (!psram_ready && !psram_we) begin
-                lfsr <= lfsr_next;
-                psram_addr <= psram_addr + 1'd1;
-                if (&psram_addr) begin
-                    lfsr  <= seed;
-                    state <= STATE_READ;
-                end else
-                    state <= STATE_WRITE;
-            end
-        end
-        STATE_READ: begin
-            if (psram_ready) begin
-                psram_rd <= 1'b1;
-                state    <= STATE_WAIT_R;
-            end
-        end
-        STATE_WAIT_R: begin
-            if (!psram_ready && !psram_rd) state <= STATE_CHECK;
-        end
-        STATE_CHECK: begin
-            if (psram_ready) begin
-                if (psram_dout != pattern) begin
-                    if (~&error_count) error_count <= error_count + 1'd1;
-                    have_err           <= 1'b1;
-                    last_fail_addr     <= psram_addr;
-                    last_fail_expected <= pattern;
-                    last_fail_actual   <= psram_dout;
-                end
-                lfsr       <= lfsr_next;
-                psram_addr <= psram_addr + 1'd1;
-                if (&psram_addr) begin
-                    passes <= passes + 1'd1;
-                    seed   <= lfsr_next;
-                    lfsr   <= lfsr_next;
-                    state  <= STATE_WRITE;
-                end else
-                    state <= STATE_READ;
-            end
-        end
-        default: state <= STATE_RESET;
-    endcase
+    noise_en <= {noise_en[0], status[1]};
+    noise_ce <= ~noise_ce;
+    if (noise_ce & noise_en[1])
+        noise <= {noise[28:0], noise[31:29] ^ noise[21:19] ^ noise[3:1] ^ noise[2:0]};
 end
+assign SDRAM_DQ = noise[15:0];
+assign SDRAM_A = noise[28:16];
+assign SDRAM_CLK = noise_ce & noise_en[1];
+assign SDRAM_CKE = 1'b1;
+assign SDRAM_nCS = 1'b1;
+assign SDRAM_nRAS = 1'b1;
+assign SDRAM_nCAS = 1'b1;
+assign SDRAM_nWE = 1'b1;
+assign SDRAM_DQML = 1'b1;
+assign SDRAM_DQMH = 1'b1;
+assign SDRAM_BA = 2'b00;
+
+// VGA colour pins: all of them switch every pixel (18 MHz), as the dithered grey of a
+// desktop, above and below the OSD
+reg vga_t = 1'b0;
+reg [3*VGA_BITS-1:0] vga_noise;
+wire [3*VGA_BITS-1:0] vga_rgb;
+reg [1:0] in_fill_s;
+reg [1:0] in_reads_s;
+always @(posedge clk_sys) begin
+    in_fill_s <= {in_fill_s[0], in_fill};
+    in_reads_s <= {in_reads_s[0], in_reads};
+end
+wire vga_en = status[7:6] == 2'd1 || (status[7:6] == 2'd2 && in_fill_s[1]) || (status[7:6] == 2'd3 && in_reads_s[1]);
+wire vga_toggle = vga_en & ~hblank & ~vblank & (row < 10'd150 || row > 10'd450);
+reg vga_sel = 1'b0;
+always @(posedge clk_sys) begin
+    vga_t <= ~vga_t;
+    vga_sel <= vga_toggle;
+    vga_noise <= {(3*VGA_BITS){vga_t}};
+end
+
+// The colour pins switch from the I/O cells on a chosen edge of the PSRAM clock, all at once
+// or half of them one clock later. The PSRAM is sampled on the rising edge.
+reg vga_tog = 1'b0;
+reg [3*VGA_BITS-1:0] vga_out;
+always @(posedge clk_sys) begin
+    vga_tog <= ~vga_tog;
+    vga_out <= vga_sel ? vga_noise : vga_rgb;
+end
+
+reg [1:0] vga_tog_s;
+reg [1:0] edge_s;
+reg [1:0] edge_sel;
+reg [3*VGA_BITS-1:0] vga_m;
+reg [3*VGA_BITS-1:0] vga_m1;
+localparam [3*VGA_BITS-1:0] LATE = {(3*VGA_BITS/2){2'b10}};
+wire [3*VGA_BITS-1:0] vga_new = edge_sel[1] ? (vga_m1 & LATE) | (vga_m & ~LATE) : vga_m;
+reg [3*VGA_BITS-1:0] vga_h;
+reg [3*VGA_BITS-1:0] vga_l;
+always @(posedge clk_mem) begin
+    edge_s <= status[10:9];
+    edge_sel <= edge_s;
+    // vga_out changed two clocks before
+    vga_tog_s <= {vga_tog_s[0], vga_tog};
+    if (vga_tog_s[0] != vga_tog_s[1])
+        vga_m <= vga_out;
+    vga_m1 <= vga_m;
+    vga_l <= vga_new;
+    vga_h <= edge_sel[0] ? vga_l : vga_new;
+end
+
+altddio_out #(
+    .width(3*VGA_BITS))
+vga_ddio(
+    .datain_h(vga_h),
+    .datain_l(vga_l),
+    .outclock(clk_mem),
+    .dataout({VGA_R, VGA_G, VGA_B}),
+    .aclr(1'b0),
+    .aset(1'b0),
+    .oe(1'b1),
+    .oe_out(),
+    .outclocken(1'b1),
+    .sclr(1'b0),
+    .sset(1'b0)
+);
 
 mist_video #(
     .COLOR_DEPTH(8),
@@ -361,9 +408,9 @@ mist_video(
     .VBlank(vblank),
     .HSync(hsync),
     .VSync(vsync),
-    .VGA_R(VGA_R),
-    .VGA_G(VGA_G),
-    .VGA_B(VGA_B),
+    .VGA_R(vga_rgb[3*VGA_BITS-1:2*VGA_BITS]),
+    .VGA_G(vga_rgb[2*VGA_BITS-1:VGA_BITS]),
+    .VGA_B(vga_rgb[VGA_BITS-1:0]),
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
     .ce_divider(3'd7),

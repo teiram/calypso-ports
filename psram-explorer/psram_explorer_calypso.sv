@@ -123,6 +123,7 @@ parameter CONF_STR = {
     "ODE,Burst,1 word,4 words,16 words;",
     "OGI,CLK low,50%,-0.8 ns,-1.5 ns,+0.8 ns,+1.5 ns;",
     "OLM,Bus in read wait,Drive 0,Float,Drive 1;",
+    "ON,VGA pins,Quiet,Toggling;",
     `SEP
     "T6,Capture later;",
     "T7,Capture earlier;",
@@ -693,6 +694,23 @@ screen screen(
     .b(b)
 );
 
+// VGA colour pins as noise for the PSRAM: all of them switch every pixel, as the dithered
+// grey of a desktop. Always during the eye scan, and one frame of two in the test, so the
+// screen and the OSD can still be read
+wire [VGA_BITS*3-1:0] vga_rgb;
+reg noise_frame = 1'b0;
+reg noise_vb = 1'b0;
+reg noise_on = 1'b0;
+reg noise_t = 1'b0;
+always @(posedge clk_sys) begin
+    noise_vb <= vblank;
+    if (vblank & ~noise_vb)
+        noise_frame <= ~noise_frame;
+    noise_t <= ~noise_t;
+    noise_on <= status[23] & ~hblank & ~vblank & (noise_frame | d_cal_st == 3'd1);
+end
+assign {VGA_R, VGA_G, VGA_B} = noise_on ? {(VGA_BITS*3){noise_t}} : vga_rgb;
+
 mist_video #(
     .COLOR_DEPTH(8),
     .SD_HCNT_WIDTH(11),
@@ -712,9 +730,9 @@ mist_video(
     .VBlank(vblank),
     .HSync(hs),
     .VSync(vs),
-    .VGA_R(VGA_R),
-    .VGA_G(VGA_G),
-    .VGA_B(VGA_B),
+    .VGA_R(vga_rgb[VGA_BITS*3-1:VGA_BITS*2]),
+    .VGA_G(vga_rgb[VGA_BITS*2-1:VGA_BITS]),
+    .VGA_B(vga_rgb[VGA_BITS-1:0]),
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
     .ce_divider(3'd0),

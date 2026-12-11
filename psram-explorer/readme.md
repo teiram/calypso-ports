@@ -65,6 +65,9 @@ OSD:
 * CLK low: PSRAM_CLK low time from 50%, in VCO periods (0.77-0.87 ns;
   the chip asks for 45-55%; for experiments).
 * Bus in read wait: drive 0 (default), float or drive 1.
+* VGA pins: `Toggling` switches all the colour pins on every pixel, which disturbs the
+  PSRAM like the dithered grey of a desktop does. It is on during the eye scan, and on
+  alternate frames during the test (the screen flickers). Recalibrate after a change.
 * Capture later / earlier / at eye middle.
 * Recalibrate (scan the eye again), Restart test.
 
@@ -95,3 +98,4 @@ and font ROMs (`--preview` writes `tools/preview.png`).
 * 0.1: First release: run-time clock 72-144 MHz, read window scan, CE# high,
   burst, CLK low and read-wait bus options, random-data whole-chip test with
   first error and access times.
+* 0.2: VGA pin noise option.

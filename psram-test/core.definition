@@ -1,6 +1,6 @@
 CORE_ID=psram-test
 PROJECT_NAME=psram
-VERSION=0.2
+VERSION=0.3
 BITSTREAM_FILE=output_files/psram.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../common/mist-modules

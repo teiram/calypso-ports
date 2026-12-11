@@ -250,20 +250,20 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_G[0]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_VS
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_HS
 
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_R[3]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_R[2]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_R[1]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_R[0]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_R[3]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_R[2]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_R[1]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_R[0]
 
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_G[3]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_G[2]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_G[1]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_G[0]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_G[3]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_G[2]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_G[1]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_G[0]
 
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[3]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[2]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[1]
-set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[0]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_B[3]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_B[2]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_B[1]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to VGA_B[0]
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 
 set_global_assignment -name TOP_LEVEL_ENTITY psram_calypso
