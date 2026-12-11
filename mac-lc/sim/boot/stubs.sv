@@ -70,6 +70,8 @@ module user_io #(parameter STRLEN = 0, SD_IMAGES = 2, FEATURES = 0)(input clk_sy
   output [8:0] mouse_x, mouse_y, output [7:0] mouse_flags, output mouse_strobe, input sd_sdhc, input [31:0] sd_lba, input [1:0] sd_rd, sd_wr,
   output reg [1:0] sd_ack_x, output reg [8:0] sd_buff_addr, output reg [7:0] sd_dout, output reg sd_dout_strobe, input [7:0] sd_din,
   output reg [1:0] img_mounted, output reg [63:0] img_size);
+integer mem = 0, mem2 = 0, rst = 0;
+initial begin r = $value$plusargs("mem=%d", mem); r = $value$plusargs("rst=%d", rst); r = $value$plusargs("mem2=%d", mem2); end
 assign buttons = 0; assign key_strobe = 0; assign mouse_strobe = 0;
 integer f[2], r, n = 0, st = 0, slot, lba, reads = 0, writes = 0, rel = 0; reg [7:0] buf_[0:511]; reg wrt; reg [63:0] size[2];
 initial begin
@@ -84,7 +86,9 @@ always @(posedge clk_sys) begin
   if (rel < 6100000) rel = rel + 1;
   if (rel == 6000000) begin img_size <= size[0]; if (size[0] != 0) img_mounted[0] <= 1; end
   if (rel == 6000100) begin img_size <= size[1]; if (size[1] != 0) img_mounted[1] <= 1; end
-  if (rel == 6001000) status <= 0;
+  if (rel == 6001000) status <= mem << 11;
+  if (rst != 0 && $root.tb.ms == rst) begin status <= (mem2 << 11) | 1; end
+  if (rst != 0 && $root.tb.ms == rst + 1) status <= mem2 << 11;
   if (rel > 6001000 && $root.tb.nmi) status[5] <= 1;
   n = n + 1;
   case (st)
@@ -179,12 +183,17 @@ always @(posedge clk_sys) begin
     gotv <= 0; isw <= 0;
   end
 end
+// low memory globals: at the bottom of the SIMM, or of the board without one
+function [31:0] lowlong(input [21:0] a);
+  reg [21:0] w; begin w = (dut.ram_cfg[7:6] != 0 ? 22'h100000 : 22'h0) + a[21:1]; lowlong = {dut.sdram.mem[w], dut.sdram.mem[w + 1]}; end
+endfunction
 integer pushes = 0, holds = 0, late = 0, maxlvl = 0; reg [31:0] last = 0;
 always @(posedge clk_sys) begin
   if (dut.vram_wr) pushes = pushes + 1;
   if (dut.vram_hold) holds = holds + 1;
   if (dut.vram_psram.level > maxlvl) maxlvl = dut.vram_psram.level;
-  if (ms >= last + 250) begin last <= ms; $display("[%0d ms] pc %h reset %b mode %0d vram writes %0d hold %0d fifo max %0d late %0d vw %0d lost %0d wrong %0d", ms, dut.cpuAddr, dut._cpuReset, dut.video_config[2:0], pushes, holds, maxlvl, late, vw, lost, wrong); end
+  if (ms >= last + 250) begin last <= ms; $display("[%0d ms] pc %h reset %b mode %0d vram writes %0d hold %0d fifo max %0d late %0d vw %0d lost %0d wrong %0d", ms, dut.cpuAddr, dut._cpuReset, dut.video_config[2:0], pushes, holds, maxlvl, late, vw, lost, wrong);
+  $display("    ram config %h (rom wrote %h) MemTop %h BufPtr %h", dut.ram_cfg, dut.v8_ram_config, lowlong('h108), lowlong('h10c)); end
 end
 always @(posedge clk_psram) if (dut.vram_psram.line_pend && dut.vram_psram.state == 0 && dut.vram_psram.left != 0) late = late + 1;
 endmodule

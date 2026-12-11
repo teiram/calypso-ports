@@ -8,7 +8,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/adb.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/adb_device.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/via6522.sv
 set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/addrDecoder.v
-set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/addrController_top.v
+set_global_assignment -name VERILOG_FILE addrController_top.v
 set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/ariel_ramdac.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/pseudovia.sv
 set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/asc.sv

@@ -1,12 +1,12 @@
 # Information
 Macintosh LC port of [MacLC_MiSTer](https://github.com/MiSTer-devel/MacLC_MiSTer) by Dani Sarfati.
 
-68020 at 16 MHz, 2 MB of RAM, 640x480 video with up to 256 colours, sound and one SCSI hard disk.
+68020 at 16 MHz, 2, 4 or 6 MB of RAM, 640x480 video with up to 256 colours, sound and one SCSI hard disk.
 
 It needs the powerpack with PSRAM, which holds the video memory.
 
 Differences with the MiSTer core:
-- 2 MB of RAM only.
+- 6 MB of RAM at most.
 - No floppy drives, no serial ports and no CD-ROM.
 - One hard disk.
 - 640x480 monitor only.
@@ -26,6 +26,7 @@ and `MACLC.HD1` (PRAM), and don't use `MACLC.VHD`.
 Shut down from the `Special` menu before loading another core.
 
 OSD entries:
+- Memory: 2 MB (default), 4 MB or 6 MB of RAM. It changes with the next reset.
 - Interrupt (MacsBug): the programmer's switch of the Mac.
 - Clear PRAM and Reset: back to the default settings.
 

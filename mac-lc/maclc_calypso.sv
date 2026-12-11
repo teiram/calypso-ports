@@ -122,6 +122,8 @@ parameter CONF_STR = {
     "S0U,HDAIMGVHD,Mount SCSI Disk;",
     "S1U,NVR,Mount PRAM;",
     `SEP
+    "OBC,Memory,2 MB,4 MB,6 MB;",
+    `SEP
     "T5,Interrupt (MacsBug);",
     "T6,Clear PRAM and Reset;",
     "T0,Reset;",
@@ -321,8 +323,18 @@ end
 
 ///////////////////   CORE   ///////////////////
 
-// V8 RAM configuration: 2 MB on the board, no SIMMs
-localparam [7:0] RAM_CONFIG = 8'h24;
+// V8 RAM configuration: 2 MB on the board, and no SIMMs, 2 MB or 4 MB. It changes only
+// in reset.
+reg [7:0] ram_cfg = 8'h24;
+always @(posedge clk_sys) begin
+    if (!n_reset) begin
+        case (status[12:11])
+            2'd1:    ram_cfg <= 8'h64;
+            2'd2:    ram_cfg <= 8'ha4;
+            default: ram_cfg <= 8'h24;
+        endcase
+    end
+end
 // monitor sense: 640x480 VGA
 localparam [3:0] MONITOR_ID = 4'h6;
 
@@ -519,7 +531,7 @@ addrController_top addrController(
     .cpuFC(cpuFC),
 
     .ram_config(v8_ram_config),
-    .ram_config_phys(RAM_CONFIG),
+    .ram_config_phys(ram_cfg),
     .ram_configured(v8_ram_configured),
 
     .memoryAddr(memoryAddr),
@@ -583,7 +595,7 @@ pseudovia pseudovia(
     .scsi_drq(1'b0),
     .irq_out(pvia_irq),
 
-    .ram_config(RAM_CONFIG),
+    .ram_config(ram_cfg),
     .monitor_id(MONITOR_ID),
     .video_config(video_config),
     .ram_config_out(v8_ram_config),
@@ -800,17 +812,14 @@ always @(posedge clk_sys) begin
 end
 
 wire rom_slot = rom_download && dioBusControl;
-wire [22:0] sdram_addr = rom_slot ? {5'b10100, rom_addr} : memoryAddr;
+wire [22:0] sdram_addr = rom_slot ? {5'b01100, rom_addr} : memoryAddr;
 wire [15:0] sdram_din = rom_slot ? rom_data : memoryDataOut;
 wire [1:0] sdram_ds = rom_slot ? 2'b11 : {~_memoryUDS, ~_memoryLDS};
 wire sdram_we = rom_slot ? rom_we : ~_ramWE;
 wire sdram_oe = ~rom_slot & (~_ramOE | ~_romOE);
 wire [15:0] sdram_dout;
 
-// The ROM hangs in its warm start: make the branch at $4655E that picks the cold
-// one unconditional (BNE.W -> BRA.W)
-assign memoryDataIn = (!_romOE && memoryAddr == 23'h52322f && sdram_dout == 16'h6600) ?
-                      16'h6000 : sdram_dout;
+assign memoryDataIn = sdram_dout;
 
 // new initialisation (it keeps the contents) on a user reset
 reg [3:0] sdram_init_cnt = 4'd0;
