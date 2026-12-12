@@ -286,9 +286,6 @@
 [submodule "imsai8080/rtl/votrax/votrax-sc01a-vhdl"]
 	path = imsai8080/rtl/votrax/votrax-sc01a-vhdl
 	url = https://github.com/teiram/votrax-sc01a-vhdl/
-[submodule "lisa/LisaFPGA"]
-	path = lisa/LisaFPGA
-	url = https://github.com/alanswx/LisaFPGA
 [submodule "mb6885/BasicMasterJr_MiSTer"]
 	path = mb6885/BasicMasterJr_MiSTer
 	url = https://github.com/teiram/BasicMasterJr_MiSTer.git
@@ -337,3 +334,6 @@
 [submodule "apple2gs/Apple-IIgs_MiSTer"]
 	path = apple2gs/Apple-IIgs_MiSTer
 	url = https://github.com/MiSTer-devel/Apple-IIgs_MiSTer.git
+[submodule "lisa/Apple-Lisa_MiSTer"]
+	path = lisa/Apple-Lisa_MiSTer
+	url = https://github.com/MiSTer-devel/Apple-Lisa_MiSTer

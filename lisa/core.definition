@@ -1,0 +1,6 @@
+CORE_ID=lisa
+PROJECT_NAME=lisa
+VERSION=0.1
+BITSTREAM_FILE=output_files/lisa.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
