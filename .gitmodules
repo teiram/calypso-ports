@@ -334,3 +334,6 @@
 [submodule "game-and-watch/GnW_MiSTer"]
 	path = game-and-watch/GnW_MiSTer
 	url = https://github.com/teiram/GnW_MiSTer
+[submodule "apple2gs/Apple-IIgs_MiSTer"]
+	path = apple2gs/Apple-IIgs_MiSTer
+	url = https://github.com/MiSTer-devel/Apple-IIgs_MiSTer.git

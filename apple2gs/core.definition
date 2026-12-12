@@ -1,0 +1,6 @@
+CORE_ID=apple2gs
+PROJECT_NAME=apple2gs
+VERSION=0.1
+BITSTREAM_FILE=output_files/apple2gs.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
