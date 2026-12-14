@@ -1,11 +1,12 @@
 #!/bin/bash
 # Boots the real ROM on maclc_calypso.sv with Verilator. The PLLs, memories, user_io,
 # data_io, i2s and mist_video are models (stubs.sv). Writes a frame per second as .ppm.
-#   run.sh <work folder> <milliseconds of machine time> [+mem=n] [+rst=ms +mem2=n]
+#   run.sh <work folder> <milliseconds of machine time> [+mem=n] [+rst=ms +mem2=n] [+flop=ms]
 #   (about 75 s per second)
-# mem: value of the Memory option (0 to 2); rst: reset at that time, with mem2.
-# The work folder needs boot0.rom, and optionally disk.img and pram.img, which are
-# written to: use copies.
+# mem: value of the Memory option (0 to 2); rst: reset at that time, with mem2;
+# flop: mount floppy.img at that time instead of at the start.
+# The work folder needs boot0.rom, and optionally disk.img, pram.img and floppy.img,
+# which are written to: use copies.
 set -e
 P=$(cd "$(dirname "$0")/../.." && pwd)
 U=$P/MacLC_MiSTer/rtl
@@ -26,5 +27,5 @@ verilator --cc --exe --build -j 0 -O3 --x-assign fast --x-initial fast --noasser
     $U/egret/{m68hc05_alu.sv,m68hc05_core.sv} \
     $U/dataController_top.sv $U/{swim,floppy,floppy_track_encoder,mfm_track_encoder,scc}.v $U/uart/{rxuart,txuart}.v \
     $P/addrController_top.v $P/{ncr5380,egret_wrapper,maclc_v8_video,maclc_calypso}.sv \
-    $P/rtl/{vram_psram,pram_save}.sv "$P/sim/boot/stubs.sv" "$P/sim/boot/main.cpp" > build.log 2>&1
+    $P/rtl/{vram_psram,pram_save,floppy_sd}.sv "$P/sim/boot/stubs.sv" "$P/sim/boot/main.cpp" > build.log 2>&1
 ./obj_dir/Vtb "${@:2}"

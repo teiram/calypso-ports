@@ -67,17 +67,17 @@ endmodule
 // block device with the sequencing of user_io.v: slot ack first, then 512 bytes
 module user_io #(parameter STRLEN = 0, SD_IMAGES = 2, FEATURES = 0)(input clk_sys, clk_sd, SPI_SS_IO, SPI_CLK, SPI_MOSI, output SPI_MISO,
   input [STRLEN*8-1:0] conf_str, output reg [31:0] status, output [1:0] buttons, output key_strobe, output [7:0] key_code, output key_pressed, key_extended,
-  output [8:0] mouse_x, mouse_y, output [7:0] mouse_flags, output mouse_strobe, input sd_sdhc, input [31:0] sd_lba, input [1:0] sd_rd, sd_wr,
-  output reg [1:0] sd_ack_x, output reg [8:0] sd_buff_addr, output reg [7:0] sd_dout, output reg sd_dout_strobe, input [7:0] sd_din,
-  output reg [1:0] img_mounted, output reg [63:0] img_size);
-integer mem = 0, mem2 = 0, rst = 0;
-initial begin r = $value$plusargs("mem=%d", mem); r = $value$plusargs("rst=%d", rst); r = $value$plusargs("mem2=%d", mem2); end
+  output [8:0] mouse_x, mouse_y, output [7:0] mouse_flags, output mouse_strobe, input sd_sdhc, input [31:0] sd_lba, input [SD_IMAGES-1:0] sd_rd, sd_wr,
+  output reg [SD_IMAGES-1:0] sd_ack_x, output reg [8:0] sd_buff_addr, output reg [7:0] sd_dout, output reg sd_dout_strobe, input [7:0] sd_din,
+  output reg [SD_IMAGES-1:0] img_mounted, output reg [63:0] img_size);
+integer mem = 0, mem2 = 0, rst = 0, flop = 0, fdone = 0;
+initial begin r = $value$plusargs("mem=%d", mem); r = $value$plusargs("rst=%d", rst); r = $value$plusargs("mem2=%d", mem2); r = $value$plusargs("flop=%d", flop); end
 assign buttons = 0; assign key_strobe = 0; assign mouse_strobe = 0;
-integer f[2], r, n = 0, st = 0, slot, lba, reads = 0, writes = 0, rel = 0; reg [7:0] buf_[0:511]; reg wrt; reg [63:0] size[2];
+integer f[3], r, n = 0, st = 0, slot, lba, reads = 0, writes = 0, rel = 0; reg [7:0] buf_[0:511]; reg wrt; reg [63:0] size[3];
 initial begin
   status = 1; sd_ack_x = 0; sd_buff_addr = 0; sd_dout_strobe = 0; img_mounted = 0;
-  f[0] = $fopen("disk.img", "r+b"); f[1] = $fopen("pram.img", "r+b");
-  for (r = 0; r < 2; r = r + 1) if (f[r] != 0) begin n = $fseek(f[r], 0, 2); size[r] = $ftell(f[r]); end else size[r] = 0;
+  f[0] = $fopen("disk.img", "r+b"); f[1] = $fopen("pram.img", "r+b"); f[2] = $fopen("floppy.img", "r+b");
+  for (r = 0; r < 3; r = r + 1) if (f[r] != 0) begin n = $fseek(f[r], 0, 2); size[r] = $ftell(f[r]); end else size[r] = 0;
   n = 0;
 end
 always @(posedge clk_sys) begin
@@ -86,6 +86,7 @@ always @(posedge clk_sys) begin
   if (rel < 6100000) rel = rel + 1;
   if (rel == 6000000) begin img_size <= size[0]; if (size[0] != 0) img_mounted[0] <= 1; end
   if (rel == 6000100) begin img_size <= size[1]; if (size[1] != 0) img_mounted[1] <= 1; end
+  if ((flop == 0 ? rel == 6000200 : $root.tb.ms == flop) && size[2] != 0 && !fdone) begin img_size <= size[2]; img_mounted[2] <= 1; fdone = 1; $display("[%0d ms] floppy mounted", $root.tb.ms); end
   if (rel == 6001000) status <= mem << 11;
   if (rst != 0 && $root.tb.ms == rst) begin status <= (mem2 << 11) | 1; end
   if (rst != 0 && $root.tb.ms == rst + 1) status <= mem2 << 11;
@@ -93,10 +94,10 @@ always @(posedge clk_sys) begin
   n = n + 1;
   case (st)
   0: if (n > 3000 && (|sd_rd || |sd_wr)) begin
-      slot = (sd_rd[1] | sd_wr[1]) ? 1 : 0; lba = sd_lba; wrt = sd_wr[slot]; st = 1; n = 0;
+      for (slot = SD_IMAGES - 1; slot > 0 && !(sd_rd[slot] | sd_wr[slot]); slot = slot - 1); lba = sd_lba; wrt = sd_wr[slot]; st = 1; n = 0;
       r = $fseek(f[slot], lba * 512, 0);
       if (!wrt) begin r = $fread(buf_, f[slot]); reads = reads + 1; end else writes = writes + 1;
-      if (reads + writes < 12 || (reads + writes) % 100 == 0 || slot == 1) $display("[%0d ms] sd slot %0d %s lba %0d (rd %0d wr %0d)", $root.tb.ms, slot, wrt ? "write" : "read", lba, reads, writes);
+      if (reads + writes < 12 || (reads + writes) % 100 == 0 || slot == 1 || (slot >= 2 && reads % 10 == 0)) $display("[%0d ms] sd slot %0d %s lba %0d (rd %0d wr %0d)", $root.tb.ms, slot, wrt ? "write" : "read", lba, reads, writes);
     end
   1: begin
       if (n == 1) sd_ack_x[slot] <= 1;
@@ -194,6 +195,23 @@ always @(posedge clk_sys) begin
   if (dut.vram_psram.level > maxlvl) maxlvl = dut.vram_psram.level;
   if (ms >= last + 250) begin last <= ms; $display("[%0d ms] pc %h reset %b mode %0d vram writes %0d hold %0d fifo max %0d late %0d vw %0d lost %0d wrong %0d", ms, dut.cpuAddr, dut._cpuReset, dut.video_config[2:0], pushes, holds, maxlvl, late, vw, lost, wrong);
   $display("    ram config %h (rom wrote %h) MemTop %h BufPtr %h", dut.ram_cfg, dut.v8_ram_config, lowlong('h108), lowlong('h10c)); end
+end
+// floppy: SWIM accesses, acked fetches, head of the internal drive, its sense lines
+`define FI dut.dataController.sw.floppyInt
+integer swim_acc = 0, facks = 0; reg sel_d = 0; reg [6:0] ftrk = 0; reg fside = 0, fmot = 0, fins = 0, fcst = 1, fsw = 0;
+always @(posedge clk_sys) begin
+  sel_d <= dut.selectIWM & ~dut._cpuAS;
+  if (dut.selectIWM && !dut._cpuAS && !sel_d) swim_acc = swim_acc + 1;
+  if (dut.dskReadAckInt && dut.clk8_en_p) facks = facks + 1;
+  if (`FI.driveTrack != ftrk || `FI.driveSide != fside || `FI.motor != fmot) begin
+    ftrk <= `FI.driveTrack; fside <= `FI.driveSide; fmot <= `FI.motor;
+    $display("[%0d ms] floppy track %0d side %0d motor %0d", ms, `FI.driveTrack, `FI.driveSide, `FI.motor);
+  end
+  if (dut.disk_insert != fins || `FI.driveRegs[1] != fcst || `FI.disk_switched != fsw) begin
+    fins <= dut.disk_insert; fcst <= `FI.driveRegs[1]; fsw <= `FI.disk_switched;
+    $display("[%0d ms] floppy insert %b cstin %b switched %b eject %b", ms, dut.disk_insert, `FI.driveRegs[1], `FI.disk_switched, dut.disk_eject[0]);
+  end
+  if (ms >= last + 250) $display("    floppy swim accesses %0d acked %0d loader %0d start %0d", swim_acc, facks, dut.floppy_sd.state, dut.floppy_sd.buf_start);
 end
 always @(posedge clk_psram) if (dut.vram_psram.line_pend && dut.vram_psram.state == 0 && dut.vram_psram.left != 0) late = late + 1;
 endmodule

@@ -32,6 +32,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE egret_wrapper.sv
 set_global_assignment -name SYSTEMVERILOG_FILE maclc_v8_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vram_psram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/pram_save.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/floppy_sd.sv
 set_global_assignment -name SYSTEMVERILOG_FILE maclc_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
 set_global_assignment -name QIP_FILE pll_video.qip

@@ -121,6 +121,7 @@ parameter CONF_STR = {
     "F0,ROM,Load ROM;",
     "S0U,HDAIMGVHD,Mount SCSI Disk;",
     "S1U,NVR,Mount PRAM;",
+    "S2U,DSKIMG,Mount Floppy;",
     `SEP
     "OBC,Memory,2 MB,4 MB,6 MB;",
     `SEP
@@ -137,6 +138,7 @@ localparam PSRAM_MHZ = 101;
 // sd slots
 localparam SD_DISK = 0;
 localparam SD_PRAM = 1;
+localparam SD_FLOPPY = 2;
 
 /////////////////  CLOCKS  ////////////////////////
 
@@ -192,19 +194,19 @@ wire [7:0] mouse_flags;
 wire mouse_strobe;
 
 wire [31:0] sd_lba;
-wire [1:0] sd_rd;
-wire [1:0] sd_wr;
-wire [1:0] sd_ack;
+wire [2:0] sd_rd;
+wire [2:0] sd_wr;
+wire [2:0] sd_ack;
 wire [8:0] sd_byte_addr;
 wire [7:0] sd_byte_dout;
 wire [7:0] sd_byte_din;
 wire sd_byte_wr;
-wire [1:0] img_mounted;
+wire [2:0] img_mounted;
 wire [63:0] img_size;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(2),
+    .SD_IMAGES(3),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -292,7 +294,9 @@ wire [15:0] sd_buff_dout = {sd_byte_dout, sd_even};
 
 // user_io serves the highest slot first
 wire [31:0] disk_lba [0:1];
-assign sd_lba = (sd_rd[SD_PRAM] | sd_wr[SD_PRAM]) ? 32'd0 : disk_lba[0];
+wire [31:0] floppy_lba;
+assign sd_lba = sd_rd[SD_FLOPPY] ? floppy_lba :
+                (sd_rd[SD_PRAM] | sd_wr[SD_PRAM]) ? 32'd0 : disk_lba[0];
 
 /////////////////  RESET  /////////////////////////
 
@@ -368,6 +372,8 @@ wire E_falling;
 
 wire cpuBusControl;
 wire dioBusControl;
+wire [21:0] dskReadAddrInt;
+wire dsk_slot_int;
 wire memoryLatch;
 wire selectRAM;
 wire selectROM;
@@ -563,8 +569,8 @@ addrController_top addrController(
     .memoryOverlayOn(memoryOverlayOn),
     .overlay_trigger_addr(),
 
-    .dskReadAddrInt(22'd0),
-    .dskReadAckInt(),
+    .dskReadAddrInt(dskReadAddrInt),
+    .dskReadAckInt(dsk_slot_int),
     .dskReadAddrExt(22'd0),
     .dskReadAckExt()
 );
@@ -684,6 +690,43 @@ pram_save(
     .ready(pram_ready)
 );
 
+// ---- Floppy drive: image on the SD card, read only ----
+
+wire disk_insert;
+wire disk_sides;
+wire disk_mfm;
+wire disk_hd;
+wire [1:0] disk_eject;
+wire dskReadAckInt;
+wire [7:0] floppy_data;
+
+floppy_sd #(
+    .CLK_HZ(CLK_HZ))
+floppy_sd(
+    .clk(clk_sys),
+    .reset(~pll_ok),
+
+    .img_mounted(img_mounted[SD_FLOPPY]),
+    .img_size(img_size),
+    .sd_rd(sd_rd[SD_FLOPPY]),
+    .sd_ack(sd_ack[SD_FLOPPY]),
+    .sd_lba(floppy_lba),
+    .sd_buff_addr(sd_byte_addr),
+    .sd_buff_dout(sd_byte_dout),
+    .sd_buff_wr(sd_byte_wr),
+
+    .insert(disk_insert),
+    .sides(disk_sides),
+    .mfm(disk_mfm),
+    .hd(disk_hd),
+    .eject(disk_eject[0]),
+    .addr(dskReadAddrInt),
+    .slot(dsk_slot_int),
+    .ack(dskReadAckInt),
+    .data(floppy_data)
+);
+assign sd_wr[SD_FLOPPY] = 1'b0;
+
 wire [15:0] memoryDataOut;
 wire [15:0] memoryDataIn;
 wire [1:0] disk_rd;
@@ -747,16 +790,16 @@ dataController_top dataController(
     ._vblank(~vblank_sys),
     .vid_alt(),
 
-    // no floppy drives
-    .insertDisk(2'b00),
-    .diskSides(2'b00),
-    .diskMFM(2'b00),
-    .diskHD(2'b00),
-    .diskEject(),
+    // internal drive only, as on the LC
+    .insertDisk({1'b0, disk_insert}),
+    .diskSides({1'b0, disk_sides}),
+    .diskMFM({1'b0, disk_mfm}),
+    .diskHD({1'b0, disk_hd}),
+    .diskEject(disk_eject),
     .diskMotor(),
     .diskAct(),
-    .dskReadAddrInt(),
-    .dskReadAckInt(1'b0),
+    .dskReadAddrInt(dskReadAddrInt),
+    .dskReadAckInt(dskReadAckInt),
     .dskReadAddrExt(),
     .dskReadAckExt(1'b0),
 
@@ -819,7 +862,8 @@ wire sdram_we = rom_slot ? rom_we : ~_ramWE;
 wire sdram_oe = ~rom_slot & (~_ramOE | ~_romOE);
 wire [15:0] sdram_dout;
 
-assign memoryDataIn = sdram_dout;
+// the extra slot reads the floppy track buffer
+assign memoryDataIn = dioBusControl ? {8'h00, floppy_data} : sdram_dout;
 
 // new initialisation (it keeps the contents) on a user reset
 reg [3:0] sdram_init_cnt = 4'd0;
