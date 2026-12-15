@@ -61,7 +61,6 @@ module pc88_calypso(
     output [1:0] SDRAM_BA,
     output SDRAM_CLK,
     output SDRAM_CKE
-
 );
 
 `ifdef NO_DIRECT_UPLOAD
@@ -104,62 +103,68 @@ localparam bit USE_AUDIO_IN = 1;
 wire TAPE_SOUND=AUDIO_IN;
 `else
 localparam bit USE_AUDIO_IN = 0;
-wire TAPE_SOUND=UART_RX;
+wire TAPE_SOUND=1'b0;
 `endif
 
-wire mist_active = |sd_rd[2:0] || |sd_wr[2:0];
+assign LED[0] = ~ioctl_download;
+assign LED[1] = disk_led | (|sd_rd) | (|sd_wr);
+assign LED[2] = cmt_play_run;
+assign LED[3] = ~rom_loaded;
+assign LED[7:4] = 4'd0;
 
-assign LED[0] = ~ioctl_download; 
-assign LED[6] = disk_led;
-assign LED[5] = mist_active;
-assign LED[7] = reset;
-
-`include "build_id.v" 
+`include "build_id.v"
 parameter CONF_STR = {
     "PC8801;;",
+    "F0,ROM,Load ROM;",
+    `SEP
+    "S0U,D88,Mount Disk 1;",
+    "S1U,D88,Mount Disk 2;",
+    "TF,Save changes to Disk 1;",
+    "TG,Save changes to Disk 2;",
+    "S2U,T88CMT,Mount Tape;",
+    `SEP
     "O78,Mode,N88V2,N88V1H,N88V1S,N;",
     "O9,Speed,4MHz,8MHz;",
-    `SEP
-    "S0U,D88,Mount FDD0;",
-    "S1U,D88,Mount FDD1;",
-    "TF,Sync FDD0;",
-    "TG,Sync FDD1;",
-    `SEP
     "OA,Basic mode,Basic,Terminal;",
     "OB,Cols,80,40;",
     "OC,Lines,25,20;",
     "OD,Disk boot,Enable,Disable;",
     `SEP
     "OK,Input,Joypad,Mouse;",
-    "OL,Sound Board 2,Expansion,Onboard;",
+    "O34,Scanlines,Off,25%,50%,75%;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
 
-
 /////////////////  CLOCKS  ////////////////////////
-wire clk_ram /* synthesis keep */, clk_sys /* synthesis keep */, clk_emu /* synthesis keep */;
+
+wire clk_ram;
+wire clk_sys;
+wire clk_emu;
+wire clk_sdram;
 wire pll_locked;
 
+// 75 MHz, 18.75 MHz (exactly a quarter, the two exchange signals), 60 MHz, and 75 MHz
+// shifted for the SDRAM chip
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_ram),
     .c1(clk_sys),
     .c2(clk_emu),
+    .c3(clk_sdram),
     .locked(pll_locked)
 );
 
-assign SDRAM_CLK = clk_ram;
-
 /////////////////  IO  ///////////////////////////
+
 wire [63:0] status;
-wire  [1:0] buttons;
-
-wire [15:0] joystick_0, joystick_1;
-
-wire [5:0] joyA = ~{joystick_0[5:4],joystick_0[0],joystick_0[1],joystick_0[2],joystick_0[3]};
-wire [5:0] joyB = ~{joystick_1[5:4],joystick_1[0],joystick_1[1],joystick_1[2],joystick_1[3]};
+wire [1:0] buttons;
+wire [31:0] joystick_0;
+wire [31:0] joystick_1;
+wire scandoubler_disable;
+wire no_csync;
+wire ypbpr;
 
 wire ioctl_download;
 wire [7:0] ioctl_index;
@@ -171,46 +176,39 @@ wire ps2_kbd_clk_out;
 wire ps2_kbd_data_out;
 wire ps2_kbd_clk_in;
 wire ps2_kbd_data_in;
-wire ps2_mouse_clk_out;
-wire ps2_mouse_data_out;
-wire ps2_mouse_clk_in;
-wire ps2_mouse_data_in;
 
-wire [31:0] sd_lba;
-wire [3:0] sd_rd;
-wire [3:0] sd_wr;
+wire mouse_strobe;
+wire [8:0] mouse_x;
+wire [8:0] mouse_y;
+wire [7:0] mouse_flags;
+reg mouse_toggle;
+always @(posedge clk_sys)
+    if (mouse_strobe)
+        mouse_toggle <= ~mouse_toggle;
+wire [24:0] ps2_mouse = {mouse_toggle, mouse_y[7:0], mouse_x[7:0], mouse_flags};
 
-wire [3:0] sd_ack;
+// slots: 0 and 1 disks, 2 tape
+wire [31:0] disk_lba;
+wire [31:0] tape_lba;
+wire [2:0] sd_rd;
+wire [2:0] sd_wr;
+wire [2:0] sd_ack;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
 wire [7:0] sd_buff_din;
 wire sd_buff_wr;
-wire [3:0] img_mounted;
-wire [3:0] img_readonly;
+wire [2:0] img_mounted;
 wire [63:0] img_size;
-
-wire mouse_strobe;
-wire [8:0] mouse_y;
-wire [8:0] mouse_x;
-wire [7:0] mouse_flags;
-wire [24:0] ps2_mouse = {mouse_strobe, mouse_y, mouse_x, mouse_flags[5:0]};
-
-wire key_strobe;
-wire key_pressed;
-wire key_extended;
-wire [7:0] key_code;
-
-wire scandoubler_disable;
-wire no_csync;
-wire ypbpr;
+wire [63:0] rtc;
+wire own_tape;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(4),
+    .SD_IMAGES(3),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)),
     .PS2DIV(600),
-    .PS2BIDIR(1'b1)
-) user_io(
+    .PS2BIDIR(1'b1))
+user_io(
     .clk_sys(clk_sys),
     .clk_sd(clk_sys),
     .SPI_SS_IO(CONF_DATA0),
@@ -224,24 +222,20 @@ user_io #(
     .ypbpr(ypbpr),
     .no_csync(no_csync),
     .buttons(buttons),
+    .rtc(rtc),
 
     .ps2_kbd_clk(ps2_kbd_clk_out),
     .ps2_kbd_data(ps2_kbd_data_out),
     .ps2_kbd_clk_i(ps2_kbd_clk_in),
     .ps2_kbd_data_i(ps2_kbd_data_in),
 
-    .key_strobe(key_strobe),
-    .key_pressed(key_pressed),
-    .key_extended(key_extended),
-    .key_code(key_code),
-    
     .mouse_strobe(mouse_strobe),
     .mouse_x(mouse_x),
     .mouse_y(mouse_y),
     .mouse_flags(mouse_flags),
-    
-    .sd_sdhc(1),
-    .sd_lba(sd_lba),
+
+    .sd_sdhc(1'b1),
+    .sd_lba(own_tape ? tape_lba : disk_lba),
     .sd_rd(sd_rd),
     .sd_wr(sd_wr),
     .sd_ack_x(sd_ack),
@@ -256,7 +250,6 @@ user_io #(
     .joystick_0(joystick_0),
     .joystick_1(joystick_1)
 );
-
 
 data_io data_io(
     .clk_sys(clk_sys),
@@ -278,58 +271,292 @@ data_io data_io(
     .ioctl_dout(ioctl_dout)
 );
 
-/////////////////  RESET  /////////////////////////
-
-// Reset key
-reg kbd_reset /* synthesis keep */;
+// the core wants the time with a flag that toggles once it is complete
+reg [63:0] rtc_d;
+reg [15:0] rtc_wait;
+reg rtc_toggle;
 always @(posedge clk_sys) begin
-    if (key_strobe) begin
-        if (!key_extended) begin
-            case(key_code)
-                8'h78: kbd_reset <= key_pressed; // F11
-            endcase
-        end
+    rtc_d <= rtc;
+    if (rtc != rtc_d) begin
+        rtc_wait <= 16'hffff;
+    end else if (rtc_wait != 16'd0) begin
+        rtc_wait <= rtc_wait - 16'd1;
+        if (rtc_wait == 16'd1)
+            rtc_toggle <= ~rtc_toggle;
     end
 end
-wire reset /* synthesis keep */ = buttons[1] | status[0] | kbd_reset;
 
-wire [1:0] basicmode = ~status[8:7];
-wire clkmode = status[9];
-wire cBT = ~status[10];
-wire c40C = status[11];
-wire c20L = status[12];
-wire cDisk = status[13];
-wire MTSAVE = 1;
-wire [1:0] FDsync = status[16:15];
-wire cInDev = status[20];
-wire cSB2 = status[21];
+/////////////////  ROM  ///////////////////////////
+
+// A byte takes the core longer than the io controller needs to send the next one: the FIFO
+// takes a whole burst of 512 and empties while the next one is read from the card.
+wire rom_download = ioctl_download && ioctl_index[5:0] == 6'd0;
+wire ldr_busy;
+wire [18:0] ldr_addr;
+wire [7:0] ldr_data;
+wire ldr_wr;
+wire ldr_ack;
+wire rom_loaded;
+
+rom_fifo rom_fifo(
+    .clk(clk_sys),
+    .download(rom_download),
+    .wr(ioctl_wr),
+    .data(ioctl_dout),
+
+    .busy(ldr_busy),
+    .loaded(rom_loaded),
+    .ldr_addr(ldr_addr),
+    .ldr_data(ldr_data),
+    .ldr_wr(ldr_wr),
+    .ldr_ack(ldr_ack)
+);
+
+/////////////////  RESET  /////////////////////////
+
+// the memory has to run for the first download
+reg reset_n = 1'b0;
+always @(posedge clk_sys)
+    if (rom_download)
+        reset_n <= 1'b1;
+
+wire reset = status[0] | buttons[1];
+
+///////////////////   TAPE   ///////////////////
+
+// Taken from PC8801SR.sv: the tape reaches the 8251 as a serial line. An image in the tape
+// slot plays while the program runs the motor; without one, the audio input is decoded.
+localparam CLK_SYS_HZ = 18_750_000;
+
+wire       cmt_mton;
+wire [1:0] cmt_bs;
+wire [7:0] cmt_mode;   // 8251 mode written by the CPU
+
+// Port 30h is written in the CPU clock domain. Sample the bits twice before they are used.
+reg [2:0] cmt_port30_s1 = 0, cmt_port30_s = 0;
+always @(posedge clk_sys) begin
+    cmt_port30_s1 <= {cmt_mton, cmt_bs};
+    cmt_port30_s  <= cmt_port30_s1;
+end
+
+wire tape_motor = cmt_port30_s[2];      // 30h bit3
+wire tape_sel   = ~cmt_port30_s[1];     // 30h bit5: 0 selects the cassette, 1 RS-232C
+wire tape_1200  = cmt_port30_s[0];      // 30h bit4: 1 = 1200 baud, 0 = 600
+
+wire tape_on  = tape_sel;
+wire tape_run = tape_on & tape_motor;
+
+// Tape image playback, SD slot 2 -> 8251 RxD.
+wire cmt_rst_n = reset_n & ~reset;
+
+// The frame shape comes from the mode the CPU wrote, so the image is sent the way the
+// program expects to receive it.
+wire [3:0] cmt_data_bits  = 4'd5 + {2'b0, cmt_mode[5:4]};
+wire       cmt_parity_en  = cmt_mode[3];
+wire       cmt_parity_odd = ~cmt_mode[2];
+// e8251 counts stop bits in halves and its receiver checks only one, so round up.
+wire [1:0] cmt_stop_bits  = cmt_mode[1] ? 2'd2 : 2'd1;
+// Only the x16 factor is supported: x1 cannot reach 1200 baud with an 11-bit divisor,
+// and at x64 the receiver samples at the end of the start bit.
+wire cmt_mode_ok = (cmt_mode[7:6] == 2'b10);
+
+// Must match SYSCLK in PC88MiSTer.vhd; CMT_DIV_9600 is the core's own RS-232C divisor.
+localparam int CMT_SYSCLK_HZ = CLK_SYS_HZ;
+localparam int CMT_OVERSAMP  = 16;
+localparam [10:0] CMT_DIV_9600 = 11'(CMT_SYSCLK_HZ/(2*CMT_OVERSAMP*9600) - 1);
+localparam [10:0] CMT_DIV_1200 = 11'(CMT_SYSCLK_HZ/(2*CMT_OVERSAMP*1200) - 1);
+localparam [10:0] CMT_DIV_600  = 11'(CMT_SYSCLK_HZ/(2*CMT_OVERSAMP*600)  - 1);
+
+// img_mounted can stay high for a while; cmt_file wants a single-clock pulse.
+// MiSTer signals an eject with a size of 0. A reset keeps the image in (cmt_file rewinds it).
+reg cmt_mnt_d   = 1'b0;
+reg cmt_present = 1'b0;
+wire cmt_mnt_pulse = img_mounted[2] & ~cmt_mnt_d;
+always @(posedge clk_sys) begin
+    if (!cmt_rst_n) cmt_mnt_d <= 1'b0;
+    else            cmt_mnt_d <= img_mounted[2];
+    if (cmt_rst_n && cmt_mnt_pulse) cmt_present <= |img_size;
+end
+
+wire cmt_txd, cmt_ser_busy;
+wire cmt_play_run = cmt_present & tape_on & tape_motor;
+
+// The serializer finishes the byte it is sending after the motor stops, so the line, the
+// rate and the frame shape stay with the image until that frame is out.
+wire cmt_line_hold = cmt_play_run | cmt_ser_busy;
+
+// Rate and shape are taken only while no frame is being sent; the CPU may rewrite them at
+// any time. A change while frames follow each other waits until the line is idle, so the
+// image and the 8251's clock change together.
+reg       cmt_baud_hold  = 1'b0;
+reg [3:0] cmt_fmt_bits_h = 4'd8;
+reg       cmt_fmt_pen_h  = 1'b0;
+reg       cmt_fmt_podd_h = 1'b0;
+reg [1:0] cmt_fmt_stop_h = 2'd2;
+always @(posedge clk_sys) begin
+    if (!cmt_rst_n) begin
+        cmt_baud_hold  <= 1'b0;
+        cmt_fmt_bits_h <= 4'd8;
+        cmt_fmt_pen_h  <= 1'b0;
+        cmt_fmt_podd_h <= 1'b0;
+        cmt_fmt_stop_h <= 2'd2;
+    end
+    else if (!cmt_ser_busy) begin
+        cmt_baud_hold  <= tape_1200;
+        cmt_fmt_bits_h <= cmt_data_bits;
+        cmt_fmt_pen_h  <= cmt_parity_en;
+        cmt_fmt_podd_h <= cmt_parity_odd;
+        cmt_fmt_stop_h <= cmt_stop_bits;
+    end
+end
+
+// No frame starts on the clock the held values change.
+wire cmt_cfg_new = (tape_1200 != cmt_baud_hold) | (cmt_data_bits != cmt_fmt_bits_h) |
+                   (cmt_parity_en != cmt_fmt_pen_h) | (cmt_parity_odd != cmt_fmt_podd_h) |
+                   (cmt_stop_bits != cmt_fmt_stop_h);
+wire cmt_run      = cmt_play_run & cmt_mode_ok & ~(~cmt_ser_busy & cmt_cfg_new);
+
+// clocks per bit, minus one: (D+1) x 2 x 16
+wire [10:0] cmt_com_div = (cmt_line_hold & cmt_mode_ok) ? (cmt_baud_hold ? CMT_DIV_1200 : CMT_DIV_600)
+                                                       : CMT_DIV_9600;
+wire [15:0] cmt_div     = ((16'(cmt_com_div) + 16'd1) << 5) - 16'd1;
+
+// The USART clock follows the image while it holds the line, otherwise the ADC tape
+// while its motor runs, otherwise the RS-232C rate as before.
+wire [1:0] cmt_clk_sel = (cmt_line_hold & cmt_mode_ok) ? (cmt_baud_hold ? 2'b10 : 2'b01)
+                       : tape_run                      ? (tape_1200     ? 2'b10 : 2'b01)
+                       : 2'b00;
+
+// With no image mounted this is the ADC path exactly as before. A mounted image idles
+// at mark, and ejecting it hands the line back to the ADC.
+wire cmt_line_mark = cmt_present & tape_on;
+wire cmt_rxd = cmt_line_hold ? cmt_txd : cmt_line_mark ? 1'b1 : tape_run ? tape_rxd : 1'b0;
+
+reg [1:0] tape_level;
+always @(posedge clk_sys)
+    tape_level <= {tape_level[0], TAPE_SOUND};
+
+wire tape_rxd;
+cmt_demod #(
+    .CLK_HZ(CLK_SYS_HZ))
+cmt_demod(
+    .clk(clk_sys),
+    .reset(1'b0),
+    .level(tape_level[1]),
+    .rxd(tape_rxd)
+);
+
+// one side at a time on the block interface
+wire [3:0] dsk_rd;
+wire [3:0] dsk_wr;
+wire [3:0] dsk_ack;
+wire [31:0] cmt_lba;
+wire cmt_rd;
+wire cmt_ack;
+wire own_disk;
+wire [4:0] host_rd;
+wire [4:0] host_wr;
+assign sd_rd = {host_rd[4], host_rd[1:0]};
+assign sd_wr = {1'b0, host_wr[1:0]};
+
+cmt_arb cmt_arb(
+    .clk(clk_sys),
+    .rst_n(cmt_rst_n),
+
+    .dsk_rd(dsk_rd),
+    .dsk_wr(dsk_wr),
+    .dsk_ack(dsk_ack),
+
+    .tap_rd(cmt_rd),
+    .tap_wr(1'b0),
+    .tap_ack(cmt_ack),
+    .tap_lba(cmt_lba),
+    .host_lba(tape_lba),
+
+    .host_rd(host_rd),
+    .host_wr(host_wr),
+    .host_ack({sd_ack[2], 2'b00, sd_ack[1:0]}),
+
+    .own_disk(own_disk),
+    .own_tape(own_tape)
+);
+
+cmt_play #(
+    .TICK_CLK(CMT_SYSCLK_HZ/4800))
+cmt_play(
+    .clk(clk_sys),
+    .rst_n(cmt_rst_n),
+
+    .run(cmt_run),
+
+    .mounted(cmt_mnt_pulse),
+    .img_size(img_size),
+
+    .sd_lba(cmt_lba),
+    .sd_rd(cmt_rd),
+    .sd_ack(cmt_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_wr(sd_buff_wr & own_tape),
+
+    .div(cmt_div),
+    .data_bits(cmt_fmt_bits_h),
+    .parity_en(cmt_fmt_pen_h),
+    .parity_odd(cmt_fmt_podd_h),
+    .stop_bits(cmt_fmt_stop_h),
+
+    .txd(cmt_txd),
+    .ser_busy(cmt_ser_busy),
+    .ser_load(),
+
+    .is_t88(),
+    .eof(),
+    .no_file(),
+    .carrier(),
+    .t88_done(),
+    .t88_bad_tag(),
+    .t88_speed_1200()
+);
+
+///////////////////   CORE   ///////////////////
+
+wire [5:0] joyA = ~{joystick_0[5:4], joystick_0[0], joystick_0[1], joystick_0[2], joystick_0[3]};
+wire [5:0] joyB = ~{joystick_1[5:4], joystick_1[0], joystick_1[1], joystick_1[2], joystick_1[3]};
 
 wire disk_led;
-
-wire [7:0] red, green, blue;
-wire HSync, VSync, ce_pix, vid_de;
-wire hblank, vblank;
+wire [7:0] red;
+wire [7:0] green;
+wire [7:0] blue;
+wire hsync;
+wire vsync;
+wire vid_de;
 wire [15:0] audio_left;
 wire [15:0] audio_right;
 
-PC88MiST #(
+assign SDRAM_CLK = clk_sdram;
+
+PC88MiSTer #(
+    .SYSCLK(18750),
+    .VIDCLK(75000),
+    .RAMCLK(75000),
+    // one YM2203, as a mkII SR
+    .USE_OPN(3),
     .RAMAWIDTH(22),
-    .RAMCAWIDTH(8)
-) PC88(
-    .clksys(clk_sys),
+    .RAMCAWIDTH(8))
+pc88(
+    .clk21m(clk_sys),
     .rclk(clk_ram),
     .emuclk(clk_emu),
     .plllocked(pll_locked),
-    .rstn(~reset),
 
-    .sysrtc(),
+    .sysrtc({rtc_toggle, rtc}),
 
-    .LOADER_ADR(ioctl_addr[18:0]),
-    .LOADER_WDAT(ioctl_dout),
-    .LOADER_OE(ioctl_download & ~ldr_done),
+    .LOADER_ADR(ldr_addr),
+    .LOADER_WDAT(ldr_data),
+    .LOADER_OE(ldr_busy),
     .LOADER_WR(ldr_wr),
     .LOADER_ACK(ldr_ack),
-    .LOADER_DONE(ldr_done),
+    .LOADER_DONE(rom_loaded),
 
     .pMemCke(SDRAM_CKE),
     .pMemCs_n(SDRAM_nCS),
@@ -352,68 +579,107 @@ PC88MiST #(
 
     .pJoyA(joyA),
     .pJoyB(joyB),
+    .pStrA(),
+    .pStrB(),
 
-    .mist_mounted(img_mounted),
-    .mist_readonly(img_readonly),
+    .mist_mounted({2'b00, img_mounted[1:0]}),
+    .mist_readonly(4'd0),
     .mist_imgsize(img_size),
-
-    .mist_lba(sd_lba),
-    .mist_rd(sd_rd),
-    .mist_wr(sd_wr),
-    .mist_ack({sd_ack[3:2], |sd_ack[1:0], |sd_ack[1:0]}),
-
+    .mist_lba(disk_lba),
+    .mist_rd(dsk_rd),
+    .mist_wr(dsk_wr),
+    .mist_ack({dsk_ack[3:2], |dsk_ack[1:0], |dsk_ack[1:0]}),
     .mist_buffaddr(sd_buff_addr),
     .mist_buffdout(sd_buff_dout),
     .mist_buffdin(sd_buff_din),
-    .mist_buffwr(sd_buff_wr),
+    .mist_buffwr(sd_buff_wr & own_disk),
 
-    .pFd_sync(FDsync),
+    .cmt_mton(cmt_mton),
+    .cmt_bs(cmt_bs),
+    .cmt_clk_sel(cmt_clk_sel),
+    .cmt_mode(cmt_mode),
+
+    .pFd_sync(status[16:15]),
 
     .pLed(disk_led),
-    .pDip({clkmode, 2'b0, cDisk, c20L, c40C, MTSAVE, cBT, basicmode}),
-    .pCoreConfig({cSB2,cInDev}),
+    .pDip({status[9], 2'b00, status[13], status[12], status[11], 1'b1, ~status[10], ~status[8:7]}),
+    // 31 kHz video, no sound board, mouse
+    .pCoreConfig({2'b00, 2'b00, status[20]}),
     .pPsw(2'b11),
+    .pMonDbus(),
 
     .pVideoR(red),
     .pVideoG(green),
     .pVideoB(blue),
-    .pVideoHS(HSync),
-    .pVideoVS(VSync),
-    .pVideoEN(vid_de),
-    .pVideoClk(ce_pix),
-    .pVideoHBlank(hblank),
-    .pVideoVBlank(vblank),
+    .pVideoHS(hsync),
+    .pVideoVS(vsync),
+    .pVideoEn(vid_de),
+    .pVideoClk(),
+    .pVideo24k(),
 
     .pSndL(audio_left),
     .pSndR(audio_right),
 
-    .tape(TAPE_SOUND)
-    
+    .pCOM_TxD(),
+    .pCOM_RxD(cmt_rxd),
+    .pCOM_CTS(1'b1),
+    .pCOM_RTS(),
+
+    .rstn(reset_n & ~reset)
 );
 
+///////////////////   VIDEO   ///////////////////
 
-wire ldr_ack;
-reg ldr_wr = 0;
-reg ldr_done = 0;
-always @(posedge clk_sys) begin
-    reg old_ack, old_download;
+// the OSD counts its lines from the vertical blanking
+wire vblank;
 
-    old_download <= ioctl_download;
-    old_ack <= ldr_ack;
+vblank_gen #(
+    .LINE(2400))
+vblank_gen(
+    .clk(clk_ram),
+    .de(vid_de),
+    .vblank(vblank)
+);
 
-    if (~old_ack & ldr_ack & ldr_wr) ldr_wr <= 0;
-    if (ioctl_wr & ~ldr_done) ldr_wr <= 1;
+// 640x400 at 31 kHz, three clocks per pixel: nothing to double
+mist_video #(
+    .COLOR_DEPTH(4),
+    .SD_HCNT_WIDTH(10),
+    .USE_BLANKS(1'b1),
+    .OSD_COLOR(3'b001),
+    .OUT_COLOR_DEPTH(VGA_BITS),
+    .BIG_OSD(BIG_OSD))
+mist_video(
+    .clk_sys(clk_ram),
+    .SPI_SCK(SPI_SCK),
+    .SPI_SS3(SPI_SS3),
+    .SPI_DI(SPI_DI),
+    .R(red[7:4]),
+    .G(green[7:4]),
+    .B(blue[7:4]),
+    .HBlank(~vid_de),
+    .VBlank(vblank),
+    .HSync(hsync),
+    .VSync(vsync),
+    .VGA_R(VGA_R),
+    .VGA_G(VGA_G),
+    .VGA_B(VGA_B),
+    .VGA_VS(VGA_VS),
+    .VGA_HS(VGA_HS),
+    .ce_divider(3'd2),
+    .scandoubler_disable(1'b1),
+    .no_csync(1'b1),
+    .scanlines(status[4:3]),
+    .ypbpr(ypbpr)
+);
 
-    if (old_download & ~ioctl_download) ldr_done <= 1;
-end
-
+///////////////////   AUDIO   ///////////////////
 
 `ifdef I2S_AUDIO
-
-i2s i2s (
+i2s i2s(
     .reset(1'b0),
     .clk(clk_sys),
-    .clk_rate(32'd20_000_000),
+    .clk_rate(32'd18_750_000),
 
     .sclk(I2S_BCK),
     .lrclk(I2S_LRCK),
@@ -423,37 +689,5 @@ i2s i2s (
     .right_chan(audio_right)
 );
 `endif
-
-mist_video #(
-    .COLOR_DEPTH(8),
-    .SD_HCNT_WIDTH(11),
-    .OSD_COLOR(3'b101),
-    .OUT_COLOR_DEPTH(VGA_BITS),
-    .USE_BLANKS(1'b1),
-    .BIG_OSD(BIG_OSD))
-mist_video(
-    .clk_sys(clk_ram),
-    .SPI_SCK(SPI_SCK),
-    .SPI_SS3(SPI_SS3),
-    .SPI_DI(SPI_DI),
-    .R(red),
-    .G(green),
-    .B(blue),
-    .HBlank(hblank),
-    .VBlank(vblank),
-    .HSync(HSync),
-    .VSync(VSync),
-    .VGA_R(VGA_R),
-    .VGA_G(VGA_G),
-    .VGA_B(VGA_B),
-    .VGA_VS(VGA_VS),
-    .VGA_HS(VGA_HS),
-    .ce_divider(3'd1),
-    .scandoubler_disable(1'b1),
-    .no_csync(no_csync),
-    .scanlines(),
-    .ypbpr(ypbpr)
-);
-
 
 endmodule

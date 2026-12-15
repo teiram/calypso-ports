@@ -240,7 +240,7 @@
 	url = https://github.com/teiram/AtariLynx_MiSTer
 [submodule "pc88/PC88_MiSTer"]
 	path = pc88/PC88_MiSTer
-	url = https://github.com/teiram/PC88_MiSTer
+	url = https://github.com/MiSTer-devel/PC88_MiSTer.git
 [submodule "apple1/Apple-I_MiSTer"]
 	path = apple1/Apple-I_MiSTer
 	url = https://github.com/teiram/Apple-I_MiSTer.git

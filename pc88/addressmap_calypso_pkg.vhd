@@ -14,6 +14,7 @@ package addressmap_pkg is
     constant ADDR_GFONT         :std_logic_vector(27 downto 0)  := x"0019000";
     constant ADDR_SUBROM        :std_logic_vector(27 downto 0)  := x"001a000";
     constant ADDR_KANJI1        :std_logic_vector(27 downto 0)  := x"0020000";
+    constant ADDR_FONT8         :std_logic_vector(27 downto 0)  := x"0021000";   -- 8x8 font in KANJI1
     constant ADDR_KANJI2        :std_logic_vector(27 downto 0)  := x"0040000";   -- 384 Kb
     
     constant ADDR_BACKRAM       :std_logic_vector(27 downto 0)  := x"0060000";   --  32 Kb
@@ -26,5 +27,5 @@ package addressmap_pkg is
     constant ADDR_GVRAM         :std_logic_vector(27 downto 0)  := x"0140000";   --  32Kb
 
 --  2MB (16 bit)
-    constant ADDR_FDEMU         :std_logic_vector(27 downto 0)  := x"0200000";   --   2Mb
+    constant ADDR_FDEMU         :std_logic_vector(27 downto 0)  := x"0200000";   -- 2M words, two 2D disks
 end addressmap_pkg;
