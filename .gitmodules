@@ -136,9 +136,6 @@
 [submodule "sordm5/SordM5_Poseidon"]
 	path = sordm5/SordM5_Poseidon
 	url = https://github.com/teiram/SordM5_Poseidon.git
-[submodule "fm7/FM-7_BigMiST"]
-	path = fm7/FM-7_BigMiST
-	url = https://github.com/teiram/FM-7_BigMiST.git
 [submodule "atom/AcornAtom_MiSTer"]
 	path = atom/AcornAtom_MiSTer
 	url = https://github.com/teiram/AcornAtom_MiSTer.git
@@ -238,9 +235,6 @@
 [submodule "atari-lynx/AtariLynx_MiSTer"]
 	path = atari-lynx/AtariLynx_MiSTer
 	url = https://github.com/teiram/AtariLynx_MiSTer
-[submodule "pc88/PC88_MiSTer"]
-	path = pc88/PC88_MiSTer
-	url = https://github.com/MiSTer-devel/PC88_MiSTer.git
 [submodule "apple1/Apple-I_MiSTer"]
 	path = apple1/Apple-I_MiSTer
 	url = https://github.com/teiram/Apple-I_MiSTer.git
@@ -334,3 +328,9 @@
 [submodule "lisa/Apple-Lisa_MiSTer"]
 	path = lisa/Apple-Lisa_MiSTer
 	url = https://github.com/MiSTer-devel/Apple-Lisa_MiSTer
+[submodule "fm7/FM-7_MiSTer"]
+	path = fm7/FM-7_MiSTer
+	url = https://github.com/MiSTer-devel/FM-7_MiSTer.git
+[submodule "pc88/PC88_MiSTer"]
+	path = pc88/PC88_MiSTer
+	url = https://github.com/MiSTer-devel/PC88_MiSTer.git
