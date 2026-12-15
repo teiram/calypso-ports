@@ -138,7 +138,8 @@ constant INITR_TIMES	:integer	:=20;
 signal	INITR_COUNT	:integer range 0 to INITR_TIMES;
 constant INITTIMERCNT:integer	:=1000;
 signal	INITTIMER	:integer range 0 to INITTIMERCNT;
-constant clockwtime	:integer	:=50000;	--usec
+-- The ROM download comes soon after the configuration and its FIFO holds 2 KB: no longer than the chip needs
+constant clockwtime	:integer	:=200;	--usec
 --constant clockwtime	:integer	:=2;	--usec
 constant cwaitcnt	:integer	:=clockwtime*86;	--clocks
 signal	CLOCKWAIT	:integer range 0 to cwaitcnt;

@@ -53,3 +53,4 @@ The keys keep their position in the Japanese keyboard, so some symbols are on ot
 
 # Changelog
 - 0.1. Initial release
+- 0.2. Fixed the black screen when the core is started from the menu
