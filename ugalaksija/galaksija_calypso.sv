@@ -1,3 +1,19 @@
+//============================================================================
+//
+//  This program is free software; you can redistribute it and/or modify it
+//  under the terms of the GNU General Public License as published by the Free
+//  Software Foundation; either version 2 of the License, or (at your option)
+//  any later version.
+//
+//  This program is distributed in the hope that it will be useful, but WITHOUT
+//  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+//  more details.
+//
+//  You should have received a copy of the GNU General Public License along
+//  with this program; if not, write to the Free Software Foundation, Inc.,
+//  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+//============================================================================
 `default_nettype none
 
 module galaksija_calypso(
@@ -44,9 +60,7 @@ module galaksija_calypso(
     output SDRAM_nCS,
     output [1:0] SDRAM_BA,
     output SDRAM_CLK,
-    output SDRAM_CKE,
-    
-    output [7:0] AUX
+    output SDRAM_CKE
 );
 
 `ifdef NO_DIRECT_UPLOAD
@@ -119,67 +133,45 @@ localparam CONF_STR = {
 };
 
 assign LED[0] = ~ioctl_download;
+assign LED[7:1] = 7'd0;
 
-wire sysclk /* synthesis keep */;
-wire pixclk;
+/////////////////  CLOCKS  ////////////////////////
+
+wire sysclk;
 wire pll_locked;
 
-/* Clocks */
+// 49.2 MHz, eight times the pixel clock
 pll pll(
     .inclk0(CLK12M),
     .c0(sysclk),
-    .c1(pixclk),
-    .locked (pll_locked)
+    .c1(),
+    .locked(pll_locked)
 );
 
-wire video /* synthesis keep */;
-wire hsync /* synthesis keep */;
-wire vsync /* synthesis keep */;
-wire hblank, vblank;
+/////////////////  IO  ///////////////////////////
 
-wire ypbpr, no_csync;
+wire ypbpr;
+wire no_csync;
 wire scandoubler_disable;
-wire [2:0] scanlines = status[7:6];
 
 wire [1:0] buttons;
 wire [1:0] switches;
 wire [31:0] status;
-wire [9:0]  audio_l;
-wire [9:0]  audio_r;
-wire ps2_kbd_clk, ps2_kbd_data;
 
 wire key_pressed;
 wire [7:0] key_code;
 wire key_strobe;
 wire key_extended;
-wire [10:0] ps2_key = {key_strobe, key_pressed, key_extended, key_code};
 
-wire ioctl_download, ioctl_wr;
+wire ioctl_download;
+wire ioctl_wr;
 wire [7:0] ioctl_index;
 wire [26:0] ioctl_addr;
 wire [7:0] ioctl_dout;
 
-wire reset /* synthesis keep */ = ~pll_locked | status[0] | status[9] | buttons[1];
-
-galaksija galaksija(
-    .sys_clk(sysclk),
-    .pix_clk(pixclk),
-    .reset_in_n(~reset),
-    .line_in(AUDIO_IN),
-    .ps2_clk(ps2_kbd_clk),
-    .ps2_data(ps2_kbd_data),
-    
-    .video_data(video),
-    .video_hsync(hsync),
-    .video_vsync(vsync),
-    .aux(AUX[7:0])
-);
-
-
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
     .SD_IMAGES(1),
-    .PS2DIV(500),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(sysclk),
@@ -191,14 +183,13 @@ user_io(
     .buttons(buttons),
     .switches(switches),
     .ypbpr(ypbpr),
-    .ps2_kbd_clk(ps2_kbd_clk),
-    .ps2_kbd_data(ps2_kbd_data),
     .key_strobe(key_strobe),
     .key_pressed(key_pressed),
     .key_extended(key_extended),
     .key_code(key_code),
     .status(status),
-    .scandoubler_disable(1'b1)
+    .scandoubler_disable(scandoubler_disable),
+    .no_csync(no_csync)
 );
 
 data_io data_io(
@@ -218,32 +209,73 @@ data_io data_io(
     .ioctl_dout(ioctl_dout)
 );
 
-wire r_out, g_out, b_out;  // 6-bit color channels
+/////////////////  RESET  /////////////////////////
 
-assign {r_out, g_out, b_out} = get_color(video);
+wire reset = ~pll_locked | status[0] | status[9] | buttons[1];
 
-function [17:0] get_color;  // Returns 18 bits total (6 bits per channel)
-   input pixel;            // pixel
-begin
-    case(status[3:2])
-        // White (24'hFFFFFF -> 6'h3F,6'h3F,6'h3F)
-        2'b00: get_color = pixel ? {6'h3F, 6'h3F, 6'h3F} : 18'b0;
-      
-        // Green (24'h33FF33 -> 6'h0D,6'h3F,6'h0D)
-        2'b01: get_color = pixel ? {6'h0D, 6'h3F, 6'h0D} : 18'b0;
-      
-        // Amber (24'hFFCC00 -> 6'h3F,6'h33,6'h00)
-        2'b10: get_color = pixel ? {6'h3F, 6'h33, 6'h00} : 18'b0;
-      
-        // Cyan (24'h40FFA6 -> 6'h10,6'h3F,6'h29)
-        2'b11: get_color = pixel ? {6'h10, 6'h3F, 6'h29} : 18'b0;
+///////////////////   CORE   ///////////////////
+
+wire video;
+wire hsync;
+wire vsync;
+
+`ifdef USE_AUDIO_IN
+reg [1:0] line_in;
+always @(posedge sysclk)
+    line_in <= {line_in[0], AUDIO_IN};
+`else
+wire [1:0] line_in = 2'b11;
+`endif
+
+galaksija galaksija(
+    .SYS_CLK(sysclk),
+    .RESET_IN_n(~reset),
+    .KEY_STROBE(key_strobe),
+    .KEY_PRESSED(key_pressed),
+    .KEY_EXTENDED(key_extended),
+    .KEY_CODE(key_code),
+    .BREAK(status[5]),
+
+    .VIDEO_DATA(video),
+    .VIDEO_HSYNC(hsync),
+    .VIDEO_VSYNC(vsync),
+
+    .LINE_IN(line_in[1])
+);
+
+///////////////////   VIDEO   ///////////////////
+
+wire hblank;
+wire vblank;
+wire hsync_out;
+wire vsync_out;
+
+video_frame video_frame(
+    .clk(sysclk),
+    .hsync_n(hsync),
+    .vsync_n(vsync),
+
+    .hblank(hblank),
+    .vblank(vblank),
+    .hsync_out_n(hsync_out),
+    .vsync_out_n(vsync_out)
+);
+
+reg [17:0] color;
+always @(*)
+    case (status[3:2])
+        2'b00: color = {6'h3F, 6'h3F, 6'h3F}; // white
+        2'b01: color = {6'h0D, 6'h3F, 6'h0D}; // green
+        2'b10: color = {6'h3F, 6'h33, 6'h00}; // amber
+        2'b11: color = {6'h10, 6'h3F, 6'h29}; // cyan
     endcase
-end
-endfunction
+
+wire [17:0] rgb = video ? color : 18'd0;
 
 mist_video #(
-    .COLOR_DEPTH(1),
+    .COLOR_DEPTH(6),
     .SD_HCNT_WIDTH(10),
+    .USE_BLANKS(1'b1),
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
 mist_video(
@@ -251,11 +283,11 @@ mist_video(
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
-    .R(video),
-    .G(video),
-    .B(video),
-    .HSync(hsync),
-    .VSync(vsync),
+    .R(rgb[17:12]),
+    .G(rgb[11:6]),
+    .B(rgb[5:0]),
+    .HSync(hsync_out),
+    .VSync(vsync_out),
     .HBlank(hblank),
     .VBlank(vblank),
     .VGA_R(VGA_R),
@@ -263,31 +295,32 @@ mist_video(
     .VGA_B(VGA_B),
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
-    .ce_divider(3'b0),
+    // two samples per pixel
+    .ce_divider(3'd3),
     .ypbpr(ypbpr),
     .scandoubler_disable(scandoubler_disable),
     .no_csync(no_csync),
-    .scanlines(scanlines),
+    .scanlines(2'b00),
     .rotate(2'b00),
     .blend(1'b0)
 );
 
-`ifdef I2S_AUDIO
-wire [31:0] clk_rate =  32'd50_000_000;
+///////////////////   AUDIO   ///////////////////
 
-i2s i2s (
-    .reset(0),
+`ifdef I2S_AUDIO
+// no sound yet
+i2s i2s(
+    .reset(1'b0),
     .clk(sysclk),
-    .clk_rate(clk_rate),
+    .clk_rate(32'd49_200_000),
 
     .sclk(I2S_BCK),
     .lrclk(I2S_LRCK),
     .sdata(I2S_DATA),
 
-    .left_chan({1'b0, audio_l[9:0], 5'd0}),
-    .right_chan({1'b0, audio_r[9:0], 5'd0})
+    .left_chan(16'd0),
+    .right_chan(16'd0)
 );
-
 `endif
 
 endmodule
