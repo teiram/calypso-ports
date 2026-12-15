@@ -19,10 +19,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/egret/m68hc05_co
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 set_global_assignment -name SYSTEMVERILOG_FILE ../common/psram/psram.sv
 
-set_global_assignment -name SYSTEMVERILOG_FILE MacLC_MiSTer/rtl/dataController_top.sv
-set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/swim.v
-set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/floppy.v
-set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/floppy_track_encoder.v
+set_global_assignment -name SYSTEMVERILOG_FILE dataController_top.sv
+set_global_assignment -name VERILOG_FILE swim.v
+set_global_assignment -name VERILOG_FILE floppy.v
+set_global_assignment -name VERILOG_FILE floppy_track_encoder.v
 set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/mfm_track_encoder.v
 set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/scc.v
 set_global_assignment -name VERILOG_FILE MacLC_MiSTer/rtl/uart/rxuart.v

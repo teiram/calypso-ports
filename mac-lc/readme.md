@@ -8,7 +8,7 @@ It needs the powerpack with PSRAM, which holds the video memory.
 
 Differences with the MiSTer core:
 - 6 MB of RAM at most.
-- Floppy disks are read only.
+- 720K and 1.44 MB floppy disks are read only.
 - No serial ports and no CD-ROM.
 - One hard disk.
 - 640x480 monitor only.
@@ -26,9 +26,10 @@ when they have changed, and on a reset. To have both mounted automatically, name
 and `MACLC.HD1` (PRAM), and don't use `MACLC.VHD`.
 
 Floppy disks are raw images (`.DSK`, `.IMG`) of 400K, 800K, 720K or 1.44 MB, mounted with `Mount Floppy`.
-DiskCopy 4.2 images must be converted to raw images first. The Mac sees them as locked disks: nothing is
-written back to the image. To change the disk, drag it to the Trash first, then mount another image. A disk
-that wasn't ejected this way stays on the desktop after the change, as on a real Mac.
+DiskCopy 4.2 images must be converted to raw images first. 400K and 800K disks can be written: each sector
+goes to the image as soon as the Mac writes it. 720K and 1.44 MB disks are locked. To change the disk, drag it
+to the Trash first, then mount another image. A disk that wasn't ejected this way stays on the desktop after
+the change, as on a real Mac.
 
 Shut down from the `Special` menu before loading another core.
 
@@ -44,3 +45,4 @@ OSD entries:
 # Changelog
 - 0.1. Initial release
 - 0.2. Floppy drive (read only)
+- 0.3. 400K and 800K floppy disks can be written

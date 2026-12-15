@@ -25,7 +25,7 @@ verilator --cc --exe --build -j 0 -O3 --x-assign fast --x-initial fast --noasser
     $U/{cd_audio.sv,ps2_kbd.sv,ps2_mouse.v,adb.sv,adb_device.sv,via6522.sv,addrDecoder.v} \
     $U/{ariel_ramdac.sv,pseudovia.sv,asc.sv,v8_clocks.sv} \
     $U/egret/{m68hc05_alu.sv,m68hc05_core.sv} \
-    $U/dataController_top.sv $U/{swim,floppy,floppy_track_encoder,mfm_track_encoder,scc}.v $U/uart/{rxuart,txuart}.v \
+    $P/dataController_top.sv $P/{swim,floppy}.v $P/floppy_track_encoder.v $U/{mfm_track_encoder,scc}.v $U/uart/{rxuart,txuart}.v \
     $P/addrController_top.v $P/{ncr5380,egret_wrapper,maclc_v8_video,maclc_calypso}.sv \
     $P/rtl/{vram_psram,pram_save,floppy_sd}.sv "$P/sim/boot/stubs.sv" "$P/sim/boot/main.cpp" > build.log 2>&1
 ./obj_dir/Vtb "${@:2}"

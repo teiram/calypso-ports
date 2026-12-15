@@ -284,7 +284,9 @@ wire [15:0] pram_buff_din;
 wire [7:0] sd_buff_addr = sd_byte_addr[8:1];
 wire [15:0] sd_buff_din = sd_ack[SD_PRAM] ? pram_buff_din : disk_buff_din[0];
 wire sd_buff_wr = sd_byte_wr & sd_byte_addr[0];
-assign sd_byte_din = sd_byte_addr[0] ? sd_buff_din[15:8] : sd_buff_din[7:0];
+wire [7:0] floppy_buff_din;
+assign sd_byte_din = sd_ack[SD_FLOPPY] ? floppy_buff_din :
+                     sd_byte_addr[0] ? sd_buff_din[15:8] : sd_buff_din[7:0];
 
 reg [7:0] sd_even;
 always @(posedge clk_sys)
@@ -295,7 +297,7 @@ wire [15:0] sd_buff_dout = {sd_byte_dout, sd_even};
 // user_io serves the highest slot first
 wire [31:0] disk_lba [0:1];
 wire [31:0] floppy_lba;
-assign sd_lba = sd_rd[SD_FLOPPY] ? floppy_lba :
+assign sd_lba = (sd_rd[SD_FLOPPY] | sd_wr[SD_FLOPPY]) ? floppy_lba :
                 (sd_rd[SD_PRAM] | sd_wr[SD_PRAM]) ? 32'd0 : disk_lba[0];
 
 /////////////////  RESET  /////////////////////////
@@ -690,14 +692,19 @@ pram_save(
     .ready(pram_ready)
 );
 
-// ---- Floppy drive: image on the SD card, read only ----
+// ---- Floppy drive: image on the SD card ----
 
 wire disk_insert;
 wire disk_sides;
 wire disk_mfm;
 wire disk_hd;
+wire disk_wp;
 wire [1:0] disk_eject;
+wire iwm_write_mode;
+wire iwm_write_stb;
+wire [7:0] iwm_write_byte;
 wire dskReadAckInt;
+wire floppy_bad;
 wire [7:0] floppy_data;
 
 floppy_sd #(
@@ -709,23 +716,29 @@ floppy_sd(
     .img_mounted(img_mounted[SD_FLOPPY]),
     .img_size(img_size),
     .sd_rd(sd_rd[SD_FLOPPY]),
+    .sd_wr(sd_wr[SD_FLOPPY]),
     .sd_ack(sd_ack[SD_FLOPPY]),
     .sd_lba(floppy_lba),
     .sd_buff_addr(sd_byte_addr),
     .sd_buff_dout(sd_byte_dout),
+    .sd_buff_din(floppy_buff_din),
     .sd_buff_wr(sd_byte_wr),
 
     .insert(disk_insert),
     .sides(disk_sides),
     .mfm(disk_mfm),
     .hd(disk_hd),
+    .wp(disk_wp),
     .eject(disk_eject[0]),
     .addr(dskReadAddrInt),
     .slot(dsk_slot_int),
     .ack(dskReadAckInt),
-    .data(floppy_data)
+    .bad(floppy_bad),
+    .data(floppy_data),
+    .wr_mode(iwm_write_mode),
+    .wr_stb(iwm_write_stb),
+    .wr_byte(iwm_write_byte)
 );
-assign sd_wr[SD_FLOPPY] = 1'b0;
 
 wire [15:0] memoryDataOut;
 wire [15:0] memoryDataIn;
@@ -793,13 +806,18 @@ dataController_top dataController(
     // internal drive only, as on the LC
     .insertDisk({1'b0, disk_insert}),
     .diskSides({1'b0, disk_sides}),
+    .diskWriteProtect({1'b1, disk_wp}),
     .diskMFM({1'b0, disk_mfm}),
     .diskHD({1'b0, disk_hd}),
     .diskEject(disk_eject),
     .diskMotor(),
     .diskAct(),
+    .iwmWriteMode(iwm_write_mode),
+    .iwmWriteStb(iwm_write_stb),
+    .iwmWriteByte(iwm_write_byte),
     .dskReadAddrInt(dskReadAddrInt),
     .dskReadAckInt(dskReadAckInt),
+    .dskReadBadInt(floppy_bad),
     .dskReadAddrExt(),
     .dskReadAckExt(1'b0),
 
