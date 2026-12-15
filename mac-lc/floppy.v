@@ -99,6 +99,8 @@ module floppy
 	input            ism_active, // SWIM is in ISM mode: the phase lines are ISM
 	input            ism_action, // ISM Mode b3 (ACTION): the read/write engine runs
 	                             // register traffic, not IWM drive commands
+	input            mfm_write,  // Calypso: ISM write mode with ACTION on
+	input            mfm_hold,   // Calypso: the image isn't ready for a write: stop the disk
 	input            ism_sel,    // ISM has THIS drive selected with Mode b7
 	                             // (motor on) set — the ISM-mode motor command
 	input            mfm_disk,   // this disk is MFM (use the MFM generator for fetch+bytes)
@@ -405,13 +407,15 @@ module floppy
 					if (mfm_ack_skip) mfm_ack_skip <= 1'b0;
 					else              mfm_fresh    <= 1'b1;
 				end
-				if (!mfm_spinning) begin
+				// Calypso: a write goes on at the byte rate whatever the drive does,
+				// the ROM polls the handshake with no limit
+				if (!mfm_spinning && !mfm_write) begin
 					mfm_timer <= mfm_period;
 				end
 				else if (mfm_timer != 0) begin
 					mfm_timer <= mfm_timer - 9'd1;
 				end
-				else if (!mfm_needs_data || mfm_fresh) begin
+				else if (mfm_write ? !mfm_hold : (!mfm_needs_data || mfm_fresh)) begin
 					// deliver the current byte, then advance the encoder
 					mfm_byte        <= mfm_odata;
 					mfm_mark        <= mfm_omark;

@@ -76,7 +76,8 @@ floppy_sd #(.CLK_HZ(32_500_000)) dut(.clk(clk), .reset(rst), .img_mounted(img_mo
     .sd_rd(sd_rd), .sd_wr(sd_wr), .sd_ack(sd_ack), .sd_lba(sd_lba), .sd_buff_addr(sd_buff_addr),
     .sd_buff_dout(sd_buff_dout), .sd_buff_din(sd_buff_din), .sd_buff_wr(sd_buff_wr),
     .insert(), .sides(), .mfm(), .hd(), .wp(), .eject(1'b0), .addr(enc_addr), .slot(slot),
-    .ack(ack), .data(data), .bad(), .wr_mode(wr_mode), .wr_stb(wr_stb), .wr_byte(wr_byte));
+    .ack(ack), .data(data), .bad(), .wr_mode(wr_mode), .wr_stb(wr_stb), .wr_byte(wr_byte),
+    .mfm_wr_mode(1'b0), .mfm_wr_hold(), .mfm_wr_stb(1'b0), .mfm_wr_byte(8'd0), .mfm_wr_mark(1'b0), .mfm_wr_crc(1'b0));
 
 integer writes = 0, reads = 0;
 always @(posedge clk) begin : sd

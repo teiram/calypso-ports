@@ -703,6 +703,12 @@ wire [1:0] disk_eject;
 wire iwm_write_mode;
 wire iwm_write_stb;
 wire [7:0] iwm_write_byte;
+wire ism_write_mode;
+wire ism_write_hold;
+wire ism_write_stb;
+wire [7:0] ism_write_byte;
+wire ism_write_mark;
+wire ism_write_crc;
 wire dskReadAckInt;
 wire floppy_bad;
 wire [7:0] floppy_data;
@@ -737,7 +743,13 @@ floppy_sd(
     .data(floppy_data),
     .wr_mode(iwm_write_mode),
     .wr_stb(iwm_write_stb),
-    .wr_byte(iwm_write_byte)
+    .wr_byte(iwm_write_byte),
+    .mfm_wr_mode(ism_write_mode),
+    .mfm_wr_hold(ism_write_hold),
+    .mfm_wr_stb(ism_write_stb),
+    .mfm_wr_byte(ism_write_byte),
+    .mfm_wr_mark(ism_write_mark),
+    .mfm_wr_crc(ism_write_crc)
 );
 
 wire [15:0] memoryDataOut;
@@ -815,6 +827,12 @@ dataController_top dataController(
     .iwmWriteMode(iwm_write_mode),
     .iwmWriteStb(iwm_write_stb),
     .iwmWriteByte(iwm_write_byte),
+    .ismWriteMode(ism_write_mode),
+    .ismWriteHold(ism_write_hold),
+    .ismWriteStb(ism_write_stb),
+    .ismWriteByte(ism_write_byte),
+    .ismWriteMark(ism_write_mark),
+    .ismWriteCrc(ism_write_crc),
     .dskReadAddrInt(dskReadAddrInt),
     .dskReadAckInt(dskReadAckInt),
     .dskReadBadInt(floppy_bad),

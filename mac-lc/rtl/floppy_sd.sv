@@ -2,9 +2,9 @@
 // (both sides) is loaded block by block into a buffer, the requested block first.
 // GCR: the disk never stops; a sector whose block isn't in yet reads with a bad checksum.
 // MFM: the encoder's fetches are acked only once their block is in (it has no such flag).
-// Raw images: 400K and 800K GCR (read and write), 720K and 1.44M MFM (read only).
-// Writes: the GCR data fields the Mac writes are decoded, and a sector with a good
-// checksum is copied into the buffer, alongside any SD transfer, and written back to
+// Raw images: 400K and 800K GCR, 720K and 1.44M MFM.
+// Writes: the data fields the Mac writes are decoded, and a good sector (GCR: by its
+// checksum; MFM: complete, with its CRC requested) is copied into the buffer, alongside any SD transfer, and written back to
 // the image at once: a track change (a format steps right after writing) then has
 // little to flush.
 module floppy_sd #(
@@ -37,7 +37,14 @@ module floppy_sd #(
     output bad,
     input wr_mode,
     input wr_stb,
-    input [7:0] wr_byte
+    input [7:0] wr_byte,
+    // MFM writes: field bytes, marks apart; hold stops the disk
+    input mfm_wr_mode,
+    output mfm_wr_hold,
+    input mfm_wr_stb,
+    input [7:0] mfm_wr_byte,
+    input mfm_wr_mark,
+    input mfm_wr_crc
 );
     localparam F_NONE = 3'd0;
     localparam F_GCR_SS = 3'd1;
@@ -89,8 +96,7 @@ module floppy_sd #(
     assign sides = fmt == F_GCR_DS;
     assign mfm = fmt == F_MFM_DD || fmt == F_MFM_HD;
     assign hd = fmt == F_MFM_HD;
-    // no MFM write path: a write would hang the Mac
-    assign wp = !gcr;
+    assign wp = 1'b0;
 
     // ---- Track buffer: up to 36 blocks ----
     (* ramstyle = "M9K, no_rw_check", max_depth = 1024 *) reg [7:0] track_buf [0:18431];
@@ -189,6 +195,14 @@ module floppy_sd #(
         endcase
     endfunction
 
+    localparam M_HUNT = 2'd0;
+    localparam M_ID = 2'd1;
+    localparam M_DATA = 2'd2;
+
+    reg [1:0] mstate;
+    reg m_mark;
+    reg m_id;
+
     localparam D_HUNT = 2'd0;
     localparam D_SECT = 2'd1;
     localparam D_DATA = 2'd2;
@@ -231,8 +245,14 @@ module floppy_sd #(
     wire [7:0] b3 = {hi[1:0], v} ^ c2;
 
     // where the sector goes: the side under the head, from the encoder's position
-    wire [5:0] half = sides ? {1'b0, buf_len[5:1]} : buf_len;
-    wire [5:0] side_base = sides && rel[5:0] >= half ? half : 6'd0;
+    wire two_sides = fmt != F_GCR_SS;
+    wire [5:0] half = two_sides ? {1'b0, buf_len[5:1]} : buf_len;
+    wire [5:0] side_base = two_sides && rel[5:0] >= half ? half : 6'd0;
+
+    // The disk waits while the last sector is being copied or the track is not the one
+    // in the buffer (the old one is still going to the card): no sector is lost, and the
+    // ROM polls the handshake with no limit.
+    assign mfm_wr_hold = mfm && (commit || !in_track);
 
     // a decoded byte, tags skipped
     task put(input [7:0] b);
@@ -252,10 +272,66 @@ module floppy_sd #(
         stage_we <= 1'b0;
         if (reset || mounted) begin
             dstate <= D_HUNT;
+            mstate <= M_HUNT;
             commit <= 1'b0;
         end else begin
             if (commit_done)
                 commit <= 1'b0;
+
+            if (mfm_wr_mode) begin
+                // the sector comes from its ID when the Mac writes it too (a format),
+                // else it is the one under the head
+                if (mfm_wr_stb) begin
+                    m_mark <= mfm_wr_mark;
+                    case (mstate)
+                        M_HUNT:
+                            if (m_mark && !mfm_wr_mark) begin
+                                nout <= 10'd0;
+                                if (mfm_wr_byte == 8'hfe)
+                                    mstate <= M_ID;
+                                if (mfm_wr_byte == 8'hfb) begin
+                                    if (!m_id) begin
+                                        tgt <= rel[5:0];
+                                        tgt_ok <= mfm && in_track;
+                                    end
+                                    nout <= 10'd12;
+                                    mstate <= M_DATA;
+                                end
+                            end
+
+                        // C, H, R, N
+                        M_ID: begin
+                            nout <= nout + 10'd1;
+                            if (nout[1:0] == 2'd2) begin
+                                m_id <= 1'b1;
+                                tgt <= side_base + mfm_wr_byte[5:0] - 6'd1;
+                                tgt_ok <= mfm && in_track && mfm_wr_byte != 8'd0 && mfm_wr_byte <= {2'd0, half};
+                                mstate <= M_HUNT;
+                            end
+                        end
+
+                        M_DATA:
+                            if (mfm_wr_crc) begin
+                                if (nout == 10'd524 && tgt_ok) begin
+                                    commit <= 1'b1;
+                                    commit_blk <= tgt;
+                                end
+                                mstate <= M_HUNT;
+                            end else if (mfm_wr_mark || nout == 10'd524) begin
+                                mstate <= M_HUNT;
+                            end else begin
+                                put(mfm_wr_byte);
+                            end
+
+                        default:
+                            mstate <= M_HUNT;
+                    endcase
+                end
+            end else begin
+                mstate <= M_HUNT;
+                m_mark <= 1'b0;
+                m_id <= 1'b0;
+            end
 
             if (!wr_mode) begin
                 dstate <= D_HUNT;

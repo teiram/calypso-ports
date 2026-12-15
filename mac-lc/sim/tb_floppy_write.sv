@@ -48,7 +48,8 @@ floppy_sd #(.CLK_HZ(100_000)) dut(.clk(clk), .reset(rst), .img_mounted(img_mount
     .sd_rd(sd_rd), .sd_wr(sd_wr), .sd_ack(sd_ack), .sd_lba(sd_lba), .sd_buff_addr(sd_buff_addr),
     .sd_buff_dout(sd_buff_dout), .sd_buff_din(sd_buff_din), .sd_buff_wr(sd_buff_wr),
     .insert(insert), .sides(), .mfm(), .hd(), .wp(wp), .eject(1'b0), .addr(addr), .slot(slot),
-    .ack(ack), .data(data), .bad(), .wr_mode(wr_mode), .wr_stb(wr_stb), .wr_byte(wr_byte));
+    .ack(ack), .data(data), .bad(), .wr_mode(wr_mode), .wr_stb(wr_stb), .wr_byte(wr_byte),
+    .mfm_wr_mode(1'b0), .mfm_wr_hold(), .mfm_wr_stb(1'b0), .mfm_wr_byte(8'd0), .mfm_wr_mark(1'b0), .mfm_wr_crc(1'b0));
 
 // ---- SD card: reads and writes of 512 bytes ----
 integer writes = 0, wr_lba = -1;

@@ -84,6 +84,15 @@ module swim
 	output reg iwmWriteStb,
 	output reg [7:0] iwmWriteByte,
 
+	// Calypso: the same for ISM (MFM) writes. mark: an A1/C2 mark byte; crc: the CRC
+	// of the field goes here (two bytes on the disk, one strobe).
+	output ismWriteMode,
+	input ismWriteHold,
+	output reg ismWriteStb,
+	output reg [7:0] ismWriteByte,
+	output reg ismWriteMark,
+	output reg ismWriteCrc,
+
 	// interface to fetch data for internal drive
 	output [21:0] dskReadAddrInt,
 	input dskReadAckInt,
@@ -294,6 +303,8 @@ module swim
 		.diskSides(diskSides[0]),
 		.writeProtect(writeProtect[0]),
 		.encRestart(encRestart & diskEnableInt),
+		.mfm_write(ismWriteMode),
+		.mfm_hold(ismWriteHold),
 		.diskEject(diskEject[0]),
 
 		.motor(diskMotor[0]),
@@ -353,6 +364,8 @@ module swim
 		.diskSides(diskSides[1]),
 		.writeProtect(writeProtect[1]),
 		.encRestart(encRestart & diskEnableExt),
+		.mfm_write(1'b0),
+		.mfm_hold(1'b0),
 		.diskEject(diskEject[1]),
 
 		.motor(diskMotor[1]),
@@ -389,6 +402,15 @@ module swim
 	// MFM delivery additionally requires the MFM read datapath (Setup bit2=0
 	// selects MFM vs GCR on the READ side — swim1.cpp:377).
 	wire ism_read_active = ism_arm && !ism_setup[2];
+
+	// Calypso: ISM write side. One FIFO entry per byte time of the drive, so what is
+	// written stays in step with the track encoder; a CRC token takes two. Running dry
+	// once started is an underrun (Error b0). Nothing is expected for the first byte.
+	assign ismWriteMode = ism_mode && ism_mode_reg[3] && ism_mode_reg[4];
+	reg  ism_wr_started;
+	reg  ism_wr_crc2;
+	wire ism_wr_slot = ismWriteMode && mfm_stb_sel && !ism_wr_crc2;
+	wire ism_wr_pop  = ism_wr_slot && (ism_fifo_pos != 2'd0);
 
 	always @(posedge clk) begin
 		dbg_err_d <= ism_error;
@@ -800,6 +822,16 @@ module swim
 		end
 	end
 
+	// ISM write events, one clock each
+	always @(posedge clk) begin
+		ismWriteStb <= cen && ism_wr_pop;
+		if (cen && ism_wr_pop) begin
+			ismWriteByte <= ism_fifo[0][7:0];
+			ismWriteMark <= ism_fifo[0][FIFO_B_MARK];
+			ismWriteCrc <= ism_fifo[0][FIFO_B_CRC];
+		end
+	end
+
 	assign _iwmBusy = !(iwmWriteMode && wr_full);
 	assign _writeUnderrun = !(iwmWriteMode && wr_underrun);
 
@@ -907,6 +939,8 @@ module swim
 			ism_phase_oe <= 4'h0;
 			mfm_synced <= 1'b0;
 			ism_arm_d <= 1'b0;
+			ism_wr_started <= 1'b0;
+			ism_wr_crc2 <= 1'b0;
 		end
 		else if(cen) begin
 			// Default: update IWM bit registers from combinational next-state
@@ -990,12 +1024,33 @@ module swim
 				end else
 					ism_error[2] <= 1'b1;          // underrun
 			end
+			else if (ism_wr_pop) begin
+				ism_fifo[0] <= ism_fifo[1];
+				ism_fifo_pos <= ism_fifo_pos - 2'd1;
+				if (ism_cpu_push) begin
+					ism_fifo[ism_fifo_pos - 2'd1] <= ism_cpu_word;
+					ism_fifo_pos <= ism_fifo_pos;
+				end
+			end
 			else if (ism_cpu_push) begin
 				if (ism_fifo_pos < 2'd2) begin
 					ism_fifo[ism_fifo_pos[0]] <= ism_cpu_word;
 					ism_fifo_pos <= ism_fifo_pos + 2'd1;
 				end else
 					ism_error[2] <= 1'b1;
+			end
+
+			ism_wr_crc2 <= 1'b0;
+			if (!ismWriteMode) begin
+				ism_wr_started <= 1'b0;
+			end else begin
+				ism_wr_crc2 <= ism_wr_crc2 && !mfm_stb_sel;
+				if (ism_wr_pop) begin
+					ism_wr_started <= 1'b1;
+					ism_wr_crc2 <= ism_fifo[0][FIFO_B_CRC];
+				end else if (ism_wr_slot && ism_wr_started) begin
+					ism_error[0] <= 1'b1;
+				end
 			end
 
 			// Mark-hunt: the first delivered A1 after a read-arm sets sync;
