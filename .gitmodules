@@ -157,9 +157,6 @@
 [submodule "galaksija/GalaksijaPLUS_poseidon-ep4cgx150"]
 	path = galaksija/GalaksijaPLUS_poseidon-ep4cgx150
 	url = https://github.com/teiram/GalaksijaPLUS_poseidon-ep4cgx150
-[submodule "sparc/ss"]
-	path = sparc/ss
-	url = https://github.com/teiram/ss.git
 [submodule "zxnext/ZXN_MiST"]
 	path = zxnext/ZXN_MiST
 	url = https://gitlab.com/gyurco/ZXN_MiST.git
