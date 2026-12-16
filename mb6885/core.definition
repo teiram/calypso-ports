@@ -1,0 +1,6 @@
+CORE_ID=mb6885
+PROJECT_NAME=mb6885
+VERSION=0.1
+BITSTREAM_FILE=output_files/mb6885.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules

@@ -1,0 +1,15 @@
+set_global_assignment -name VERILOG_FILE BasicMasterJr_MiSTer/rtl/rom.v
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE m6800.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu_wait.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE mb6885_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+
+set_global_assignment -name SDC_FILE mb6885.sdc
