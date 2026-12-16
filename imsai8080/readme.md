@@ -60,5 +60,7 @@ The monitor ROM is currently loaded at F800, but it can be overwritten, for inst
 - 0.3. Votrax simulation
 - 0.4. BIOS LIST/LISTST support. Votrax can read from console or printer
 - 0.5. Terminal graphics mode. Console beep. Flashing cursor 
+- 0.6. STOP halts at the start of an instruction. RESET works after a HLT, holding STOP. A deposited byte is
+  seen and executed at once
 
 

@@ -1,7 +1,5 @@
 module panel(
     input clk,
-    input f1,
-    input f2,
     input reset,
     input ready_in,
     
@@ -29,6 +27,7 @@ module panel(
     output reg bus_xrdy = 1'b0,
     output panel_ce,
     output panel_we,
+    output cpu_reset,
     
     input key_pressed,
     input [7:0] key_code,
@@ -373,10 +372,8 @@ wire deposit_next_ce;
 wire deposit_next_we;
 wire [7:0] deposit_next_out;
 
-wire reset_switch = m_switches[5];
-wire reset_switch_down;
-wire reset_ce;
-wire [7:0] reset_out;
+// As in the original, it resets the CPU. To get out of HLT, press it while holding STOP
+assign cpu_reset = m_switches[5];
 
 wire [7:0] sense_sw_out;
 wire rd_sense;
@@ -388,34 +385,29 @@ wire io_wr = bus_cpu_sysctl[4];
 wire m1 = bus_cpu_sysctl[5];
 wire io_rd = bus_cpu_sysctl[6];
 
+// STOP works in the fetch of an instruction, so that EXAMINE finds the CPU ready for its jump.
+// The status is there one clock after the sync
 reg run = 1'b0;
+reg old_sync = 1'b0;
+reg new_cycle = 1'b0;
 
 always @(posedge clk) begin
-    reg last_f2 = 1'b0;
-    last_f2 <= f2;
-        
-    if (f2 & ~last_f2) begin
-        if (m1 & stop_switch) run <= 1'b0;
-        else if (run_switch) run <= 1'b1;
+    old_sync <= bus_cpu_sync;
+    new_cycle <= bus_cpu_sync & ~old_sync;
+
+    if (run) begin
+        bus_xrdy <= ready_in;
+        if (new_cycle & m1 & stop_switch) begin
+            run <= 1'b0;
+            bus_xrdy <= 1'b0;
+        end
     end
-end
-
-always @(posedge clk) begin
-    reg sync_last = 1'b0;
-    sync_last <= bus_cpu_sync;
-    
-    if (run) bus_xrdy <= ready_in;
     else begin
+        if (run_switch & ~stop_switch) run <= 1'b1;
         if (bus_xrdy) begin
-            if (~sync_last & bus_cpu_sync) bus_xrdy <= 1'b0;
+            if (bus_cpu_sync & ~old_sync) bus_xrdy <= 1'b0;
         end
-        else begin
-            if (deposit_next_ce |
-                examine_ce |
-                examine_next_ce |
-                reset_ce |
-                step_switch_down) bus_xrdy <= 1'b1;
-        end
+        else if (deposit_next_ce | examine_ce | examine_next_ce | step_switch_down) bus_xrdy <= 1'b1;
     end
 end
 
@@ -500,23 +492,6 @@ examine_next examine_next_fsm(
     .ce(examine_next_ce)
 );
 
-debouncer reset_debouncer(
-    .clk(clk),
-    .i_btn(reset_switch & ~run),
-    .o_state(),
-    .o_ondn(reset_switch_down),
-    .o_onup()
-);
-
-reset reset_fsm(
-    .clk(clk),
-    .reset(reset),
-    .sync(bus_cpu_sync),
-    .reset_in(reset_switch_down),
-    .data_out(reset_out),
-    .ce(reset_ce)
-);
-
 sense_switch sense_sw(
     .clk(clk),
     .rd(rd_sense),
@@ -525,30 +500,28 @@ sense_switch sense_sw(
 );
 
 // The panel takes over the data bus 
-assign panel_ce = examine_ce | examine_next_ce | deposit_next_ce | reset_ce | rd_sense;
+assign panel_ce = examine_ce | examine_next_ce | deposit_next_ce | rd_sense;
 // The panel asserts the bus write signal and takes over the data bus
 assign panel_we = deposit_we | deposit_next_we;
 
 always @(*) begin
     rd_sense = 1'b0;
     casex ({io_rd,
-            examine_ce, examine_next_ce, deposit_next_ce, reset_ce,
+            examine_ce, examine_next_ce, deposit_next_ce,
             deposit_we, deposit_next_we,
             bus_addr[7:0]})
         // Deposit (Write memory stage)
-        {15'bx_0000_10_xxxxxxxx}: bus_data_out = deposit_out;
+        {14'bx_000_10_xxxxxxxx}: bus_data_out = deposit_out;
         // Deposit next (write memory stage)
-        {15'bx_0000_01_xxxxxxxx}: bus_data_out = deposit_next_out;
+        {14'bx_000_01_xxxxxxxx}: bus_data_out = deposit_next_out;
         // Deposit Next
-        {15'bx_0010_00_xxxxxxxx}: bus_data_out = deposit_next_out;
+        {14'bx_001_00_xxxxxxxx}: bus_data_out = deposit_next_out;
         // Examine
-        {15'bx_1000_00_xxxxxxxx}: bus_data_out = examine_out;
+        {14'bx_100_00_xxxxxxxx}: bus_data_out = examine_out;
         // Examine Next
-        {15'bx_0100_00_xxxxxxxx}: bus_data_out = examine_next_out;
-        // Reset
-        {15'bx_0001_00_xxxxxxxx}: bus_data_out = reset_out;
+        {14'bx_010_00_xxxxxxxx}: bus_data_out = examine_next_out;
         // Sense switches in
-        {15'b1_0000_00_11111111}: begin
+        {14'b1_000_00_11111111}: begin
             bus_data_out = sense_sw_out;
             rd_sense = bus_cpu_rd;
         end

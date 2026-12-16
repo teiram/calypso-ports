@@ -23,7 +23,6 @@ set_global_assignment -name VERILOG_FILE rtl/panel/deposit.v
 set_global_assignment -name VERILOG_FILE rtl/panel/deposit_next.v
 set_global_assignment -name VERILOG_FILE rtl/panel/examine.v
 set_global_assignment -name VERILOG_FILE rtl/panel/examine_next.v
-set_global_assignment -name VERILOG_FILE rtl/panel/reset.v
 set_global_assignment -name VERILOG_FILE rtl/panel/sense_switch.v
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/clicker.sv
 set_global_assignment -name QIP_FILE rtl/panel/click_sound_rom.qip

@@ -299,7 +299,14 @@ sdram sdram(
 // Place the ROM at F800 initially
 // TODO: Option to load arbitrary data on the address given by the programmed input switches
 //       Avoid wrapping by masking the bits
-wire ram_rd = bus_cpu_rd == 1'b1 && bus_cpu_sysctl[6] == 1'b0;
+// Reads again after a deposit, the CPU is waiting with the read in course
+reg [4:0] deposited = 5'd0;
+always @(posedge clk36m) begin
+    if (panel_we) deposited <= 5'd31;
+    else if (|deposited) deposited <= deposited - 1'd1;
+end
+
+wire ram_rd = bus_cpu_rd == 1'b1 && bus_cpu_sysctl[6] == 1'b0 && ~panel_we && deposited == 5'd0;
 wire ram_we = (bus_cpu_wr_n == 1'b0 && bus_cpu_sysctl[4] == 1'b0) || panel_we == 1'b1;
 
 wire [22:0] psram_addr = rom_download == 1'b1 ? {7'd0, 5'b11111, ioctl_addr[10:0]} : {7'd0, bus_addr[15:0]};
@@ -398,11 +405,10 @@ wire bus_cpu_sync;
 wire bus_xrdy;
 wire panel_ce;
 wire panel_we;
+wire cpu_reset;
 wire [15:0] panel_audio;
 panel panel(
     .clk(clk36m),
-    .f1(f1),
-    .f2(f2),
     .reset(reset),
     .ready_in(fdc_cpu_ready),
     
@@ -430,6 +436,7 @@ panel panel(
     .bus_xrdy(bus_xrdy),
     .panel_ce(panel_ce),
     .panel_we(panel_we),
+    .cpu_reset(cpu_reset),
 
     .key_pressed(key_pressed),
     .key_code(key_code),
@@ -499,7 +506,7 @@ cpu cpu_board(
     .clk(clk36m),
     .f1(f1),
     .f2(f2),
-    .reset(reset),
+    .reset(reset | cpu_reset),
     
     .bus_cpu_xrdy(bus_xrdy),
     .bus_cpu_intr(1'b0),
