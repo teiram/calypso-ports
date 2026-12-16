@@ -7,5 +7,6 @@ set_global_assignment -name QIP_FILE rom.qip
 set_global_assignment -name QIP_FILE charrom.qip
 set_global_assignment -name QIP_FILE ram.qip
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video_frame.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape_player.sv
 set_global_assignment -name SYSTEMVERILOG_FILE galaksija_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip

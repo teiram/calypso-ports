@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the simulation of the computer and the video output into the given folder.
 #   sim/build.sh /tmp/gal && cd /tmp/gal && obj/Vtb 200 out 'print 1+1|'
-# Frames, output prefix, keys to type from frame 40 (| = RETURN, < = backspace), tape input level.
-# Writes out.ppm, the last frame on the VGA pins.
+# Frames, output prefix, keys to type from frame 40 (| = RETURN, < = backspace, ~ = 1 s wait), tape input level, tape file.
+# Writes out.ppm, the last frame on the VGA pins, and out.snd, the tape output at 48 kHz (one signed byte each).
 set -e
 cd "$(dirname "$0")/.."
 OUT="${1:-$(mktemp -d)}"; mkdir -p "$OUT"
@@ -25,6 +25,6 @@ ghdl -a $F T80_Pack.vhd T80_ALU.vhd T80_MCode.vhd T80_Reg.vhd T80.vhd T80pa.vhd 
     MMV.vhd reset_gen.vhd galaksija_keyboard_v2.vhd Galaksija.vhd 2> analyse.log || { cat analyse.log; exit 1; }
 ghdl --synth $F --latches --out=verilog galaksija 2> synth.log | sed -E 's/\\reg /regs_o /g; s/\bdo\b/do_o/g; s/\bbreak\b/break_o/g' > core.v
 verilator --cc --exe --build -j 8 -O3 --x-assign fast --x-initial fast --no-timing -Wno-fatal -Wno-lint -Wno-style -Wno-BLKANDNBLK \
-    --top-module tb --Mdir obj -CFLAGS -O2 tb.v core.v models.v $R/video_frame.sv $M/mist_video.v user_io.v $M/osd.v $M/cofi.sv \
+    --top-module tb --Mdir obj -CFLAGS -O2 tb.v core.v models.v $R/video_frame.sv $R/tape_player.sv $M/mist_video.v user_io.v $M/osd.v $M/cofi.sv \
     $M/rgb2ypbpr.v $M/video_cleaner.v $(ls $M/scandoubler/*.v | grep -vE "sdram|scaledepth") main.cpp > verilator.log 2>&1 || { grep -E '%Error|error:' verilator.log; exit 1; }
 echo "$OUT/obj/Vtb"

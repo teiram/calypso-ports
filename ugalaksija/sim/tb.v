@@ -5,6 +5,12 @@ module tb(
     input spi_ss,
     input spi_di,
     input line_in,
+    input dl,
+    input dl_wr,
+    input [26:0] dl_addr,
+    input [7:0] dl_data,
+    output playing,
+    output [1:0] line_out,
     output video,
     output hsync,
     output vsync,
@@ -21,10 +27,19 @@ module tb(
         .clk_sys(clk), .clk_sd(clk), .conf_str("Galaksij"), .SPI_CLK(spi_sck), .SPI_SS_IO(spi_ss), .SPI_MOSI(spi_di), .SPI_MISO(),
         .key_strobe(key_strobe), .key_pressed(key_pressed), .key_extended(key_extended), .key_code(key_code));
 
+    wire loaded;
+    wire tape_n;
+    wire tape_rd;
+    wire kbd_rd;
+    tape_player tape_player(
+        .clk(clk), .rewind(~reset_n), .download(dl), .wr(dl_wr), .addr(dl_addr), .din(dl_data),
+        .tape_rd(tape_rd), .kbd_rd(kbd_rd), .loaded(loaded), .playing(playing), .tape_n(tape_n));
+
     galaksija galaksija(
         .SYS_CLK(clk), .RESET_IN_n(reset_n), .KEY_STROBE(key_strobe), .KEY_PRESSED(key_pressed),
         .KEY_EXTENDED(key_extended), .KEY_CODE(key_code), .BREAK(1'b0),
-        .VIDEO_DATA(video), .VIDEO_HSYNC(hsync), .VIDEO_VSYNC(vsync), .LINE_IN(line_in));
+        .VIDEO_DATA(video), .VIDEO_HSYNC(hsync), .VIDEO_VSYNC(vsync), .LINE_IN(loaded ? tape_n : line_in),
+        .LINE_OUT(line_out), .KBD_RD(kbd_rd), .TAPE_RD(tape_rd));
 
     wire hblank;
     wire vblank;

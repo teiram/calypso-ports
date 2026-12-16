@@ -120,8 +120,8 @@ localparam integer DRIVE_N = 1;
 localparam CONF_STR = {
     "Galaksija;;",
     `SEP
-    "F0,ROM;Reload ROM;",
-    "F1,TAPGTP;",
+    "F1,TAPGTP,Load Tape;",
+    "T6,Rewind Tape;",
     "O4,Tape Audio,Off,On;",
     `SEP
     "O23,Screen Color,White,Green,Amber,Cyan;",
@@ -133,7 +133,8 @@ localparam CONF_STR = {
 };
 
 assign LED[0] = ~ioctl_download;
-assign LED[7:1] = 7'd0;
+assign LED[1] = tape_playing;
+assign LED[7:2] = 6'd0;
 
 /////////////////  CLOCKS  ////////////////////////
 
@@ -215,6 +216,30 @@ wire reset = ~pll_locked | status[0] | status[9] | buttons[1];
 
 ///////////////////   CORE   ///////////////////
 
+wire tape_loaded;
+wire tape_playing;
+wire tape_n;
+wire tape_rd;
+wire kbd_rd;
+
+tape_player tape_player(
+    .clk(sysclk),
+    .rewind(reset | status[6]),
+
+    .download(ioctl_download & ioctl_index[5:0] == 6'd1),
+    .wr(ioctl_wr & ioctl_index[5:0] == 6'd1),
+    .addr(ioctl_addr),
+    .din(ioctl_dout),
+
+    .tape_rd(tape_rd),
+    .kbd_rd(kbd_rd),
+
+    .loaded(tape_loaded),
+    .playing(tape_playing),
+    .tape_n(tape_n)
+);
+
+wire [1:0] line_out;
 wire video;
 wire hsync;
 wire vsync;
@@ -240,7 +265,10 @@ galaksija galaksija(
     .VIDEO_HSYNC(hsync),
     .VIDEO_VSYNC(vsync),
 
-    .LINE_IN(line_in[1])
+    .LINE_IN(tape_loaded ? tape_n : line_in[1]),
+    .LINE_OUT(line_out),
+    .KBD_RD(kbd_rd),
+    .TAPE_RD(tape_rd)
 );
 
 ///////////////////   VIDEO   ///////////////////
@@ -308,7 +336,20 @@ mist_video(
 ///////////////////   AUDIO   ///////////////////
 
 `ifdef I2S_AUDIO
-// no sound yet
+// Three levels, silent at the middle one
+reg signed [15:0] level;
+always @(posedge sysclk)
+    case (line_out)
+        2'b00: level <= -16'sd8192;
+        2'b11: level <= 16'sd8192;
+        default: level <= (status[4] & ~tape_n) ? 16'sd4096 : 16'sd0;
+    endcase
+
+// The pulses are shorter than a sample: low pass at 15 kHz
+reg signed [24:0] filter;
+always @(posedge sysclk)
+    filter <= filter + level - (filter >>> 9);
+
 i2s i2s(
     .reset(1'b0),
     .clk(sysclk),
@@ -318,8 +359,8 @@ i2s i2s(
     .lrclk(I2S_LRCK),
     .sdata(I2S_DATA),
 
-    .left_chan(16'd0),
-    .right_chan(16'd0)
+    .left_chan(filter[24:9]),
+    .right_chan(filter[24:9])
 );
 `endif
 

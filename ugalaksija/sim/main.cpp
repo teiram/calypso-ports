@@ -29,6 +29,7 @@ int main(int argc, char **argv) {
     std::vector<std::pair<long, std::vector<int>>> ev;
     long at = FRAME * 40;
     for (char c : keys) {
+        if (c == '~') { at += FRAME * 50; continue; }
         bool sh = shifted.count(c);
         int k = scan[sh ? shifted[c] : c];
         if (sh) ev.push_back({at, {5, 0x12}});
@@ -45,6 +46,15 @@ int main(int argc, char **argv) {
     t->spi_sck = t->spi_di = 0;
     t->line_in = argc > 4 ? atoi(argv[4]) : 1;
     t->reset_n = 0;
+    std::vector<unsigned char> tape;
+    if (argc > 5) {
+        FILE *f = fopen(argv[5], "rb");
+        for (int c; (c = fgetc(f)) != EOF;) tape.push_back(c);
+        fclose(f);
+    }
+    FILE *snd = fopen((out + ".snd").c_str(), "wb");
+    long sum = 0;
+    bool was_playing = false;
 
     const int W = 1536, H = 700;
     std::vector<unsigned char> fb(W * H), done(W * H);
@@ -54,6 +64,11 @@ int main(int argc, char **argv) {
     std::map<long, long> hp, hw, vp, vw;
     for (long n = 0; n < FRAME * frames; n++) {
         if (n == 1000) t->reset_n = 1;
+        // the file arrives at frame 20, a byte every 32 clocks
+        long dl = n - FRAME * 20;
+        t->dl = dl >= 0 && dl < (long)(tape.size() + 2) * 32;
+        t->dl_wr = t->dl && dl % 32 == 16 && dl / 32 < (long)tape.size();
+        if (t->dl_wr) { t->dl_addr = dl / 32; t->dl_data = tape[dl / 32]; }
         // SPI at 6 MHz
         if (bit < 0 && e < ev.size() && n >= ev[e].first) { t->spi_ss = 0; bit = 0; cnt = -20; }
         if (bit >= 0) {
@@ -67,6 +82,9 @@ int main(int argc, char **argv) {
         }
         t->clk = 1; t->eval();
         t->clk = 0; t->eval();
+        sum += (t->line_out >> 1) + (t->line_out & 1) - 1;
+        if (n % 1024 == 1023) { fputc(sum / 16, snd); sum = 0; }
+        if (t->playing != was_playing) { printf("frame %.2f: tape %s\n", n / (double)FRAME, t->playing ? "on" : "off"); was_playing = t->playing; }
         if (x < W && y < H) fb[y * W + x] = t->r;
         x++;
         bool steady = n > FRAME * 5;
@@ -83,4 +101,5 @@ int main(int argc, char **argv) {
     fprintf(f, "P6\n%d %d\n255\n", W / 2, rows);
     for (int j = 0; j < rows; j++) for (int i = 0; i < W; i += 2) { unsigned char c = done[j * W + i] * 17; fputc(c, f); fputc(c, f); fputc(c, f); }
     fclose(f);
+    fclose(snd);
 }

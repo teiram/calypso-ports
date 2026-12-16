@@ -24,7 +24,11 @@ entity galaksija is port(
     VIDEO_HSYNC: out std_logic;
     VIDEO_VSYNC: out std_logic;
 
-    LINE_IN : in std_logic
+    LINE_IN : in std_logic;
+    -- Both bits drive the tape output, which is also the sound
+    LINE_OUT : out std_logic_vector(1 downto 0);
+    KBD_RD : out std_logic;
+    TAPE_RD : out std_logic
 );
 end galaksija;
 
@@ -364,6 +368,9 @@ begin
         end if;
     end process;
 
+    KBD_RD <= LATCH_KBD_CS and not RD_n;
+    TAPE_RD <= '1' when LATCH_KBD_CS = '1' and RD_n = '0' and A(5 downto 0) = "000000" else '0';
+
     -- Multiplex the keyboard scanlines
     KSout <= KS(conv_integer(A(2 downto 0)));
 
@@ -396,6 +403,9 @@ begin
             end if;
         end if;
     end process;
+
+    -- The video driver changes both bits in opposition, and the output stays at the middle
+    LINE_OUT <= LATCH_DATA(4) & LATCH_DATA(0);
 
     -- Character generator address
     CHROM_A <= LATCH_DATA(3 downto 0) & RAM_DATA(7) & RAM_DATA(5 downto 0);
