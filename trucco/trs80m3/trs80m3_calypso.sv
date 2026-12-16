@@ -107,16 +107,22 @@ localparam bit USE_AUDIO_IN = 0;
 wire TAPE_SOUND=UART_RX;
 `endif
 
-assign LED[0] = ~ioctl_download; 
+wire disk_active;
+
+assign LED[0] = ~ioctl_download;
+assign LED[1] = disk_active;
+assign LED[7:2] = 6'd0;
 
 `include "build_id.v"
 parameter CONF_STR = {
     "TRS80M3;;",
-    "S0U,DSK,Disk 0:;",
+    "S0U,DSKDMKJV3JV1,Disk 0;",
+    "S1U,DSKDMKJV3JV1,Disk 1;",
+    "S2U,DSKDMKJV3JV1,Disk 2;",
+    "S3U,DSKDMKJV3JV1,Disk 3;",
     `SEP
+    "O67,Screen Color,White,Green,Amber;",
     "O45,Scanlines,Off,25%,50%,75%;",
-    `SEP
-    "O3,Enable Floppy,No,Yes;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -124,8 +130,8 @@ parameter CONF_STR = {
 
 /////////////////  CLOCKS  ////////////////////////
 
-wire clock_master_s; // 20Mhz
-wire clk_sdram;      // 80Mhz
+wire clock_master_s /* synthesis keep */; // 20Mhz
+wire clk_sdram;      // 60Mhz
 wire clk_sys = clock_master_s;
 wire pll_locked;
 
@@ -153,18 +159,17 @@ wire no_csync;
 wire ypbpr;
 
 wire [31:0] sd_lba;
-reg sd_rd;
-reg sd_wr;
+wire [3:0] sd_rd;
+wire [3:0] sd_wr;
 wire sd_ack;
 wire sd_ack_conf;
 wire sd_conf;
-wire sd_sdhc;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
 wire [7:0] sd_buff_din;
 wire sd_buff_wr;
 
-wire img_mounted;
+wire [3:0] img_mounted;
 wire img_readonly;
 
 wire [63:0] img_size;
@@ -182,7 +187,7 @@ wire [10:0] ps2_key = {key_strobe, key_pressed, key_extended, key_code};
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(1'b1),
+    .SD_IMAGES(4),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)),
     .PS2DIV(400)
 ) user_io(
@@ -208,7 +213,7 @@ user_io #(
     .ps2_kbd_clk(ps2_kbd_clk),
     .ps2_kbd_data(ps2_kbd_data),
     
-    .sd_sdhc(sd_sdhc),
+    .sd_sdhc(1'b1),
     .sd_lba(sd_lba),
     .sd_rd(sd_rd),
     .sd_wr(sd_wr),
@@ -249,36 +254,6 @@ data_io data_io(
     .ioctl_dout(ioctl_dout)
 );
 
-wire sdcard_cs;
-wire sdcard_sclk;
-wire sdcard_mosi;
-wire sdcard_miso;
-
-sd_card sd_card(
-    .clk_sys(clk_sys),
-
-    .sd_lba(sd_lba),
-    .sd_rd(sd_rd),
-    .sd_wr(sd_wr),
-    .sd_ack(sd_ack),
-    .sd_ack_conf(sd_ack_conf),
-    .sd_conf(sd_conf),
-    .sd_sdhc(sd_sdhc),
-
-    .img_mounted(img_mounted),
-    .img_size(img_size),
-
-    .sd_buff_dout(sd_buff_dout),
-    .sd_buff_wr(sd_buff_wr),
-    .sd_buff_din(sd_buff_din),
-    .sd_buff_addr(sd_buff_addr),
-    .allow_sdhc(1),
-
-    .sd_cs(sdcard_cs),
-    .sd_sck(sdcard_sclk),
-    .sd_sdi(sdcard_mosi),
-    .sd_sdo(sdcard_miso)
-);
 
 wire reset /* synthesis keep */= status[0] | buttons[1] | ioctl_download | ~pll_locked;
 wire reset_por_s = ~pll_locked;
@@ -286,7 +261,7 @@ wire reset_por_s = ~pll_locked;
 
 /////////////////  Memory  ////////////////////////
 wire [22:0] sdram_addr = {7'd0, ram_addr_s};
-wire [7:0] sdram_din = ram_data_to_s;
+wire [7:0] sdram_din;
 wire [7:0] sdram_dout;
 wire sdram_rd = ram_rd_s;
 wire sdram_we = ram_wr_s;
@@ -330,7 +305,7 @@ wire ram_wr_s;
 wire [7:0] ram_data_to_s;
 wire [7:0] ram_data_from_s;
 wire [13:0] rom_addr_s;
-wire [7:0] rom_data_from_s;
+wire [7:0] rom_data_out;
 
 wire [7:0] kb_columns_s;
 wire [7:0] kb_rows_s;
@@ -340,24 +315,20 @@ wire cas500_s = TAPE_SOUND;
 wire cas1500_s = TAPE_SOUND;
 
 trs80 trs80(
- 
     .clock_i(clock_master_s),
     .por_i(reset_por_s),
     .reset_i(reset),
 
-    //Options
-    .opt_floppy_i(status[3]),
-
     //RAM
     .ram_addr_o(ram_addr_s),
-    .ram_data_to_o(ram_data_to_s),
-    .ram_data_from_i(ram_data_from_s),
+    .ram_data_in_o(sdram_din),
+    .ram_data_out_i(sdram_dout),
     .ram_rd_o(ram_rd_s),
     .ram_wr_o(ram_wr_s),
 
     //ROM
     .rom_addr_o(rom_addr_s),
-    .rom_data_from_i(rom_data_from_s),
+    .rom_data_out_i(rom_data_out),
     .rom_rd_o(),
 
     //Video
@@ -388,14 +359,19 @@ trs80 trs80(
     .bus_m1_n_o(),
     .bus_iorq_n_o(),
     .bus_enextio_n_o(),
-
-    // SD Card
-    .image_num_i(1'b0),
-    .sd_cs_n_o(sdcard_cs),
-    .sd_miso_i(sdcard_miso),
-    .sd_mosi_o(sdcard_mosi),
-    .sd_sclk_o(sdcard_sclk),
     
+    .img_mounted(img_mounted),
+    .img_size(img_size[31:0]),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_dout_strobe(sd_buff_wr),
+    .disk_active_o(disk_active),
+
     // Debug
     .D_cpu_a_o(),
     .D_track_num_o(),
@@ -407,7 +383,7 @@ trs80 trs80(
 rom rom(
     .clk(clock_master_s),
     .addr(rom_addr_s),
-    .data(rom_data_from_s)
+    .data(rom_data_out)
 );
 
 keyboard #(
@@ -438,8 +414,18 @@ i2s i2s (
 );
 `endif
 
+reg [17:0] color;
+always @(*)
+    case (status[7:6])
+        2'b01: color = {6'h0D, 6'h3F, 6'h0D}; // green
+        2'b10: color = {6'h3F, 6'h33, 6'h00}; // amber
+        default: color = {6'h3F, 6'h3F, 6'h3F}; // white
+    endcase
+
+wire [17:0] rgb = video_bit_s ? color : 18'd0;
+
 mist_video #(
-    .COLOR_DEPTH(1),
+    .COLOR_DEPTH(6),
     .SD_HCNT_WIDTH(11),
     .OSD_COLOR(3'b001),
     .OUT_COLOR_DEPTH(VGA_BITS),
@@ -449,9 +435,9 @@ mist_video(
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
-    .R(video_bit_s),
-    .G(video_bit_s),
-    .B(video_bit_s),
+    .R(rgb[17:12]),
+    .G(rgb[11:6]),
+    .B(rgb[5:0]),
     .HBlank(),
     .VBlank(),
     .HSync(hsync),

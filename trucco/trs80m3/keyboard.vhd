@@ -186,7 +186,7 @@ begin
 						-- Normal scancodes
 						case keyb_data is
 
-							when KEY_BL				=> keys(0)(0) <= release; -- ' "
+							when X"52"				=> keys(0)(0) <= release; -- ' "
 							when KEY_A 				=> keys(0)(1) <= release; -- A
 							when KEY_B 				=> keys(0)(2) <= release; -- B
 							when KEY_C 				=> keys(0)(3) <= release; -- C
@@ -229,11 +229,11 @@ begin
 							when KEY_8 				=> keys(5)(0) <= release; -- 8 *
 							when KEY_9 				=> keys(5)(1) <= release; -- 9 (
 							when KEY_MINUS			=> keys(5)(2) <= release; -- - _
-							when KEY_TWOPOINT		=> keys(5)(3) <= release; -- ; :
+							when X"4C"				=> keys(5)(3) <= release; -- ; :
 							when KEY_COMMA			=> keys(5)(4) <= release; -- , <
 							when KEY_EQUAL			=> keys(5)(5) <= release; -- = +
 							when KEY_POINT			=> keys(5)(6) <= release; -- . >
-							when KEY_SLASH			=> keys(5)(7) <= release; -- / ?
+							when X"4A"				=> keys(5)(7) <= release; -- / ?
 
 							when KEY_ENTER 		=> keys(6)(0) <= release; -- ENTER
 							when KEY_ESC			=> keys(6)(1) <= release; -- CLEAR
@@ -282,6 +282,7 @@ begin
 							when KEY_DEL	 		=> keys(6)(2) <= release; -- BREAK
 
 							when KEY_KPENTER 		=> keys(6)(0) <= release; -- ENTER
+							when KEY_KPSLASH		=> keys(5)(7) <= release; -- /
 
 							-- Cursor keys
 							when KEY_UP				=>	keys(6)(3) <= release; -- Up

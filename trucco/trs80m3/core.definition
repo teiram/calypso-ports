@@ -1,0 +1,6 @@
+CORE_ID=trs80m3
+PROJECT_NAME=trs80m3
+VERSION=0.1
+BITSTREAM_FILE=output_files/trs80m3.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../Multicore ../../common/mist-modules
