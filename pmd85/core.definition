@@ -1,0 +1,6 @@
+CORE_ID=pmd85
+PROJECT_NAME=pmd85
+VERSION=0.1
+BITSTREAM_FILE=output_files/pmd85.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
