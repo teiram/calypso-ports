@@ -40,6 +40,13 @@ Typical usage sesion:
 - Press RUN to start running at the current examined address (key F). The console should show the MEMON/80 banner.
 - Mount a bootable disk on drive 0, and boot from the monitor (command BO). To do that you need to switch the keyboard to the console (Control-F1)
 
+# Drive sounds
+The core makes the sounds of two Shugart SA800 drives: the motor, the head going down and up, and each step from track
+to track, at the pace of the real drive. The disks are as fast as before, so the sound can end a little later than the
+access. The motor is heard while there is a disk in any drive.
+
+`Drive Sounds` in the OSD chooses between all the sounds, all but the motor, or none.
+
 # Special Keys
 - 1-8. Toggles for the programmed-input/address bus
 - Q-I. Toggles for the address/data switches
@@ -62,5 +69,6 @@ The monitor ROM is currently loaded at F800, but it can be overwritten, for inst
 - 0.5. Terminal graphics mode. Console beep. Flashing cursor 
 - 0.6. STOP halts at the start of an instruction. RESET works after a HLT, holding STOP. A deposited byte is
   seen and executed at once
+- 0.7. Sounds of the 8 inch drives
 
 

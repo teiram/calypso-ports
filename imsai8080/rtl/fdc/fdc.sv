@@ -26,7 +26,11 @@ module fdc(
     input write_protect,
     output fdc_cpu_ready,
     
-    output [7:0] disk_leds
+    output [7:0] disk_leds,
+    
+    input sound_enable,
+    input sound_motor,
+    output [15:0] audio
 );
 
 assign disk_leds = {
@@ -54,6 +58,8 @@ always @(*) begin
 end
 
 reg [7:0] vdrsel = 8'd0;
+wire [1:0] busy;
+wire [7:0] track[2];
 wire [1:0] head_loaded;
 wire [1:0] track_zero;
 reg [1:0] fdd_ready = 2'b00;
@@ -123,7 +129,7 @@ wd1793 #(.RWMODE(1), .EDSK(1)) fdc1(
     .io_en(fdd_io_ena[0]),
     .intrq(),
     .drq(drq[0]),
-    .busy(),
+    .busy(busy[0]),
     
     .rd(io_rd),
     .wr(io_wr & fdc_we),
@@ -156,6 +162,7 @@ wd1793 #(.RWMODE(1), .EDSK(1)) fdc1(
     .input_wr(),
     .buff_din(),
     
+    .track(track[0]),
     .track_zero(track_zero[0]),
     .head_loaded(head_loaded[0])
 );
@@ -167,7 +174,7 @@ wd1793 #(.RWMODE(1), .EDSK(1)) fdc2(
     .io_en(fdd_io_ena[1]),
     .intrq(),
     .drq(drq[1]),
-    .busy(),
+    .busy(busy[1]),
     
     .rd(io_rd),
     .wr(io_wr & fdc_we),
@@ -200,8 +207,23 @@ wd1793 #(.RWMODE(1), .EDSK(1)) fdc2(
     .input_wr(),
     .buff_din(),
     
+    .track(track[1]),
     .track_zero(track_zero[1]),
     .head_loaded(head_loaded[1])
+);
+
+drive_sound drive_sound(
+    .clk(clk),
+    .reset(reset),
+    .enable(sound_enable),
+    .motor(sound_motor),
+
+    .ready(fdd_ready),
+    .busy(busy),
+    .track_0(track[0]),
+    .track_1(track[1]),
+
+    .audio(audio)
 );
 
 endmodule

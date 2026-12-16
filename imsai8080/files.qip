@@ -15,6 +15,7 @@ set_global_assignment -name QIP_FILE rtl/terminal/videoram.qip
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/terminal/beeper.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/fdc/fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/fdc/drive_sound.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/fdc/wd1793.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/panel.sv

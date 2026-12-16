@@ -123,6 +123,7 @@ parameter CONF_STR = {
     "O6,Flashing cursor,No,Yes;",
     "O4,Votrax,Disabled,Enabled;",
     "O5,Votrax Input,Console,Port B;",
+    "O78,Drive Sounds,On,No Motor,Off;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -555,7 +556,11 @@ fdc fdc_board(
     
     .write_protect(status[3]),
     
-    .disk_leds(disk_leds)
+    .disk_leds(disk_leds),
+    
+    .sound_enable(~status[8]),
+    .sound_motor(status[8:7] == 2'b00),
+    .audio(drive_audio)
 );
 
 wire [7:0] portb_serial_bus_data_out;
@@ -600,9 +605,20 @@ votrax votrax(
     .acia_status()
 );
 
-wire signed [15:0] audio = status[4] == 1'b1 ? 
-    votrax_audio[17:2] + panel_audio + terminal_audio :
-    panel_audio + terminal_audio;
+wire signed [15:0] drive_audio;
+wire signed [15:0] speech = status[4] == 1'b1 ? votrax_audio[17:2] : 16'd0;
+wire signed [15:0] click = panel_audio;
+wire signed [15:0] beep = terminal_audio;
+
+// Limited, as all of them together can go over 16 bits
+reg signed [17:0] mix;
+reg signed [15:0] audio;
+always @(posedge clk36m) begin
+    mix <= speech + click + beep + (drive_audio >>> 1);
+    if (mix > 18'sd32767) audio <= 16'sd32767;
+    else if (mix < -18'sd32768) audio <= -16'sd32768;
+    else audio <= mix[15:0];
+end
 
 i2s i2s (
     .reset(1'b0),

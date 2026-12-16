@@ -66,6 +66,7 @@ module wd1793 #(parameter RWMODE=0, EDSK=1)
 	output       buff_read,	  // buffer RAM read enable
 	input  [7:0] buff_din,    // buffer RAM data input
     
+    output [7:0] track,
     output track_zero,
     output head_loaded
 );
@@ -202,6 +203,7 @@ typedef enum
 } io_state_t;
 
 
+assign track = disk_track;
 assign track_zero = ~|disk_track;
 assign head_loaded = s_headloaded;
 
