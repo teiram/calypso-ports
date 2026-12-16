@@ -4,6 +4,8 @@ set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/dcdd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/drive_sound.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/panel.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/panel_video.sv

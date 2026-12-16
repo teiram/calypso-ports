@@ -1,8 +1,9 @@
-// Altair 8800: CPU board, 63 KB of RAM, the ROM of the Turnkey monitor at FD00h, serial card
-// with its terminal, and the front panel. 800 x 600 picture, clock of 36 MHz.
+// Altair 8800: CPU board, 63 KB of RAM, the ROMs of the Turnkey monitor (FD00h) and the disk
+// boot loader (FF00h), serial card with its terminal, floppy drives and the front panel. 800 x 600 picture, clock of 36 MHz.
 
 module machine(
     input clk,
+    input por,
     input reset,
 
     output [15:0] ram_addr,
@@ -19,13 +20,28 @@ module machine(
     input [1:0] terminal_color,
     input flashing_cursor,
 
+    input write_protect,
+    input sound_enable,
+    input sound_motor,
+
+    input [3:0] img_mounted,
+    input [31:0] img_size,
+    output [31:0] sd_lba,
+    output [3:0] sd_rd,
+    output [3:0] sd_wr,
+    input sd_ack,
+    input [8:0] sd_buff_addr,
+    input [7:0] sd_buff_dout,
+    output [7:0] sd_buff_din,
+    input sd_buff_wr,
+
     output hsync,
     output vsync,
     output hblank,
     output vblank,
     output [11:0] rgb,
 
-    output [15:0] audio
+    output reg signed [15:0] audio
 );
 
     localparam PANEL_HEIGHT = 10'd300;
@@ -78,15 +94,33 @@ module machine(
     wire panel_ce;
     wire panel_we;
     wire [7:0] terminal_dout;
-    reg [7:0] rom_dout;
+    wire [7:0] disk_dout;
+    wire disk_irq;
+    reg [7:0] turnmon_q;
+    reg [7:0] dbl_q;
+    wire [7:0] rom_dout = bus_addr[9] ? dbl_q : turnmon_q;
     reg [7:0] ram_q;
 
     wire mem_rd = cpu_rd & ~sysctl[6];
     wire mem_we = (~cpu_wr_n & ~sysctl[4]) | panel_we;
     wire rom = &bus_addr[15:10];
 
-    wire [7:0] mem_dout = ~mem_rd ? 8'h00 : rom ? (bus_addr[9:8] == 2'b01 ? rom_dout : 8'hff) : ram_q;
-    wire [7:0] cpu_din = panel_ce ? panel_dout : terminal_dout | mem_dout;
+    // Nobody answers at the other ports, nor to the interrupts: they read FFh, RST 7
+    wire serial_port = {bus_addr[7:5], bus_addr[3:1]} == 6'd0;
+    wire disk_port = bus_addr[7:2] == 6'd2 & ~&bus_addr[1:0];
+
+    reg [7:0] cpu_din;
+    always @(*)
+        if (panel_ce)
+            cpu_din = panel_dout;
+        else if (~cpu_rd)
+            cpu_din = 8'h00;
+        else if (sysctl[0])
+            cpu_din = 8'hff;
+        else if (sysctl[6])
+            cpu_din = serial_port ? terminal_dout : disk_port ? disk_dout : 8'hff;
+        else
+            cpu_din = ~rom ? ram_q : bus_addr[8] ? rom_dout : 8'hff;
 
     assign ram_addr = bus_addr;
     // Reads again after a deposit, the CPU is waiting with the read in course
@@ -99,10 +133,13 @@ module machine(
     assign ram_din = panel_we ? panel_dout : cpu_dout;
 
     reg [7:0] turnmon[256];
+    reg [7:0] dbl[256];
     initial $readmemh("Altair8800_Mister/rtl/roms/altair/turnmon.bin.mem", turnmon);
+    initial $readmemh("rom/boot/dbl.mem", dbl);
 
     always @(posedge clk) begin
-        rom_dout <= turnmon[bus_addr[7:0]];
+        turnmon_q <= turnmon[bus_addr[7:0]];
+        dbl_q <= dbl[bus_addr[7:0]];
         ram_q <= ram_dout;
     end
 
@@ -113,7 +150,7 @@ module machine(
         .reset(reset | cpu_reset),
 
         .bus_cpu_xrdy(xrdy),
-        .bus_cpu_intr(1'b0),
+        .bus_cpu_intr(disk_irq),
         .bus_cpu_hold(1'b0),
 
         .bus_cpu_sync(cpu_sync),
@@ -127,6 +164,57 @@ module machine(
         .bus_addr(bus_addr),
         .bus_data_out(cpu_dout),
         .bus_data_in(cpu_din)
+    );
+
+    /////////////////  DISKS  /////////////////
+
+    wire [3:0] disk_mounted;
+    wire [3:0] disk_loaded;
+    wire [27:0] disk_tracks;
+    wire signed [15:0] disk_audio;
+
+    dcdd dcdd(
+        .clk(clk),
+        .por(por),
+        .reset(reset),
+
+        .addr(bus_addr[1:0]),
+        .din(cpu_dout),
+        .rd(disk_port & sysctl[6] & cpu_rd),
+        .wr(disk_port & sysctl[4] & ~cpu_wr_n),
+        .dout(disk_dout),
+        .inte(cpu_inte),
+        .irq(disk_irq),
+
+        .write_protect(write_protect),
+        .img_mounted(img_mounted),
+        .img_size(img_size),
+
+        .sd_lba(sd_lba),
+        .sd_rd(sd_rd),
+        .sd_wr(sd_wr),
+        .sd_ack(sd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr),
+
+        .mounted(disk_mounted),
+        .loaded(disk_loaded),
+        .tracks(disk_tracks)
+    );
+
+    drive_sound drive_sound(
+        .clk(clk),
+        .reset(reset),
+        .enable(sound_enable),
+        .motor(sound_motor),
+
+        .ready(disk_mounted),
+        .loaded(disk_loaded),
+        .track(disk_tracks),
+
+        .audio(disk_audio)
     );
 
     /////////////////  VIDEO  /////////////////
@@ -227,6 +315,15 @@ module machine(
             endcase
 
     assign rgb = (row < PANEL_HEIGHT) ^ swapped ? panel_rgb : terminal_dot ? dot_color : 12'h111;
-    assign audio = panel_audio + terminal_audio;
+
+    // Limited, all of them together can go over 16 bits
+    wire signed [15:0] click = panel_audio;
+    wire signed [15:0] beep = terminal_audio;
+    reg signed [17:0] mix;
+
+    always @(posedge clk) begin
+        mix <= click + beep + (disk_audio >>> 1);
+        audio <= mix > 18'sd32767 ? 16'sd32767 : mix < -18'sd32768 ? -16'sd32768 : mix[15:0];
+    end
 
 endmodule

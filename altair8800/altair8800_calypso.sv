@@ -108,11 +108,19 @@ wire TAPE_SOUND=UART_RX;
 `endif
 
 assign LED[0] = ~ioctl_download;
-assign LED[7:1] = 7'd0;
+assign LED[1] = |sd_rd | |sd_wr | sd_ack;
+assign LED[7:2] = 6'd0;
 
 `include "build_id.v"
 localparam CONF_STR = {
     "ALTAIR8800;;",
+    `SEP
+    "S0U,DSK,Disk 0;",
+    "S1U,DSK,Disk 1;",
+    "S2U,DSK,Disk 2;",
+    "S3U,DSK,Disk 3;",
+    "O4,Write Protect,Off,On;",
+    "O56,Drive Sounds,On,No Motor,Off;",
     `SEP
     "F1,ROMBIN,Load Program;",
     `SEP
@@ -147,6 +155,18 @@ wire ioctl_wr;
 wire [26:0] ioctl_addr;
 wire [7:0] ioctl_dout;
 wire no_csync;
+
+wire [31:0] sd_lba;
+wire [3:0] sd_rd;
+wire [3:0] sd_wr;
+wire sd_ack;
+wire [8:0] sd_buff_addr;
+wire [7:0] sd_buff_dout;
+wire [7:0] sd_buff_din;
+wire sd_buff_wr;
+wire [3:0] img_mounted;
+wire [63:0] img_size;
+
 wire ypbpr;
 
 wire key_pressed;
@@ -156,7 +176,7 @@ wire key_extended;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(1),
+    .SD_IMAGES(4),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -172,8 +192,19 @@ user_io(
     .no_csync(no_csync),
     .buttons(buttons),
 
-    .sd_rd(1'b0),
-    .sd_wr(1'b0),
+    .sd_sdhc(1'b1),
+    .sd_conf(1'b0),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_dout(sd_buff_dout),
+    .sd_din(sd_buff_din),
+    .sd_dout_strobe(sd_buff_wr),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
 
     .key_strobe(key_strobe),
     .key_code(key_code),
@@ -265,6 +296,7 @@ wire [15:0] audio;
 
 machine machine(
     .clk(clk_sys),
+    .por(~pll_locked),
     .reset(reset),
 
     .ram_addr(ram_addr),
@@ -280,6 +312,21 @@ machine machine(
 
     .terminal_color(status[2:1]),
     .flashing_cursor(status[3]),
+
+    .write_protect(status[4]),
+    .sound_enable(~status[6]),
+    .sound_motor(status[6:5] == 2'b00),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size[31:0]),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_buff_wr(sd_buff_wr),
 
     .hsync(hsync),
     .vsync(vsync),
