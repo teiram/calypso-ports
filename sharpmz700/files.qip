@@ -1,0 +1,16 @@
+set_global_assignment -name QIP_FILE ../common/T80/T80.qip
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ppi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/pit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/joystick.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sharpmz700_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+
+set_global_assignment -name SDC_FILE sharpmz700.sdc
