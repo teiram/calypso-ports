@@ -1,0 +1,27 @@
+set_global_assignment -name VERILOG_FILE Altair8800_Mister/rtl/core/vm80a.v
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/panel.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/panel_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/panel/clicker.sv
+set_global_assignment -name QIP_FILE rtl/panel/click_sound_rom.qip
+set_global_assignment -name VERILOG_FILE rtl/panel/debouncer.v
+set_global_assignment -name VERILOG_FILE rtl/panel/deposit.v
+set_global_assignment -name VERILOG_FILE rtl/panel/deposit_next.v
+set_global_assignment -name VERILOG_FILE rtl/panel/examine.v
+set_global_assignment -name VERILOG_FILE rtl/panel/examine_next.v
+set_global_assignment -name VERILOG_FILE rtl/panel/sense_switch.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/terminal/terminal.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/terminal/beeper.sv
+set_global_assignment -name QIP_FILE rtl/terminal/font_rom.qip
+set_global_assignment -name QIP_FILE rtl/terminal/videoram.qip
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE altair8800_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+
+set_global_assignment -name SDC_FILE altair8800.sdc
