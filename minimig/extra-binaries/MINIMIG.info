@@ -1,0 +1,17 @@
+Commodore Amiga
+Manufacturer: Commodore
+Year:    1985
+Country: USA
+CPU:     68000@7.09Mhz
+Memory:  512Kb, expandable
+Video:   OCS/ECS, 4096 color
+         palette
+Sound:   4 channels, stereo
+----------------------------
+Needs KICK.ROM
+Minimig is an Amiga in a
+FPGA, by Dennis van Weeren
+
+
+
+

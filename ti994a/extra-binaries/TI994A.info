@@ -1,0 +1,17 @@
+TI-99/4A
+Manufacturer: Texas Instr.
+Year:    1981
+Country: USA
+CPU:     TMS9900@3Mhz
+Memory:  256 b + 16Kb video
+Video:   TMS9918A, 256x192
+         16 colors
+Sound:   TMS9919
+----------------------------
+Needs TI994A.ROM
+
+
+
+
+
+

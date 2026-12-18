@@ -1,0 +1,17 @@
+Orao
+Designer: Miroslav Kocijan
+Manufacturer: PEL Varazdin
+Year:    1984
+Country: Croatia, Yugoslavia
+CPU:     6502@1Mhz
+Memory:  16Kb or 32Kb
+Video:   256x256 mono
+----------------------------
+BC        : Start BASIC
+LMEM ""   : Load a tape
+
+
+
+
+
+

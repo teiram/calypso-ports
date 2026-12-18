@@ -1,0 +1,24 @@
+IMSAI 8080
+Manufacturer: IMS Associates
+Year:    1975
+Country: USA
+CPU:     8080A@2Mhz
+Memory:  64Kb
+Disks:   2 x 8"
+----------------------------
+Needs IMSAI8080.ROM,
+IMSAI8080.R01 and the
+powerpack (PSRAM)
+ 
+1-8, Q-I  : Switches
+A, Z      : Examine, next
+S, X      : Deposit, next
+D, C      : Reset, ext clr
+F, V      : Run, stop
+Control-F1: Panel/console
+Control-F2: Swap places
+ 
+Monitor at F800. BO starts
+from the disk
+
+

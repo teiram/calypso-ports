@@ -1,0 +1,17 @@
+Apple IIGS
+Manufacturer: Apple Computer
+Year:    1986
+Country: USA
+CPU:     65C816@2.8Mhz
+Memory:  4Mb
+Video:   320x200 16 colors
+         640x200  4 colors
+         Palette of 4096
+Sound:   Ensoniq 5503
+Disks:   3.5", 5.25", 2 HDD
+----------------------------
+Needs APPLE2GS.ROM and the
+powerpack (PSRAM)
+
+
+

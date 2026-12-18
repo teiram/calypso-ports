@@ -1,0 +1,17 @@
+Super Nintendo
+Designer: Masayuki Uemura
+Manufacturer: Nintendo
+Year:    1990
+Country: Japan
+CPU:     Ricoh 5A22@3.58Mhz
+         65C816 compatible
+Memory:  128Kb + 64Kb video
+Video:   256x224, 256 colors
+         Palette of 32768
+Sound:   SPC700, 8 channels
+----------------------------
+Games over 4 MB need the
+powerpack (PSRAM)
+
+
+

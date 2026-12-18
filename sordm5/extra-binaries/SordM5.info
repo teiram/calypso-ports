@@ -1,0 +1,17 @@
+Sord M5
+Manufacturer: Sord
+Year:    1982
+Country: Japan
+CPU:     Z80A@3.58Mhz
+Memory:  4Kb + 16Kb video
+Video:   TMS9918, 256x192
+         16 colors
+Sound:   SN76489A
+----------------------------
+Needs SORDM5.ROM
+The screen is black without
+a cartridge: choose a BASIC
+in the OSD or load a game
+
+
+

@@ -1,0 +1,17 @@
+alphatronic P2/P2U
+Manufacturer: Triumph-Adler
+Country: Germany
+CPU:     8085A@3Mhz
+Memory:  48Kb, 64Kb the P2U
+Video:   80x24 text
+Disks:   2 x 5.25"
+----------------------------
+Needs ALPHATRON.ROM,
+ALPHATRON.R01 and
+ALPHATRON.R02
+
+
+
+
+
+

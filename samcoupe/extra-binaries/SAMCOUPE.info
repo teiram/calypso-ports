@@ -1,0 +1,18 @@
+SAM Coupe
+Manufacturer: MGT
+Year:    1989
+Country: United Kingdom
+CPU:     Z80B@6Mhz
+Memory:  256Kb or 512Kb
+Video:   256x192 16 colors
+         Palette of 128
+Sound:   SAA1099
+Disks:   2 x 3.5"
+----------------------------
+Needs SAMCOUPE.ROM
+F11       : NMI
+Ctrl+F11  : Reset
+Alt+F11   : Reset and
+            remove disks
+
+

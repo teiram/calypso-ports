@@ -1,0 +1,17 @@
+Sharp MZ-80B, MZ-2000
+Manufacturer: Sharp
+Year:    1981 (2000: 1982)
+Country: Japan
+CPU:     Z80A@4Mhz
+Memory:  64Kb
+Video:   80x25 text
+         320x200 (MZ-80B)
+         640x200 (MZ-2000)
+Disks:   2 x 5.25"
+----------------------------
+F         : Start from disk
+C         : Start from tape
+Esc       : Break
+Left Alt  : Graph
+
+

@@ -1,0 +1,17 @@
+Amstrad CPC 6128/664
+Manufacturer: Amstrad
+Year:    1985
+Country: United Kingdom
+CPU:     Z80A@4Mhz
+Memory:  128Kb, 64Kb the 664
+Video:   160x200 16 colors
+         320x200  4 colors
+         640x200  2 colors
+Sound:   AY-3-8912
+----------------------------
+Needs AMSTRAD.ROM
+To use a disk:
+CAT lists the files
+RUN"NAME starts a program
+
+

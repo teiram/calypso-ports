@@ -1,0 +1,17 @@
+MSX
+Developer: ASCII, Microsoft
+Year:    1983
+Country: Japan
+CPU:     Z80A@3.58Mhz
+Memory:  8Kb to 64Kb
+         16Kb video
+Video:   TMS9918A, 256x192
+         16 colors
+Sound:   AY-3-8910
+----------------------------
+Needs a VHD image with
+Nextor, mounted from the OSD
+
+
+
+

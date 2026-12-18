@@ -1,0 +1,17 @@
+TRS-80 Color Computer 3
+Manufacturer: Tandy
+Year:    1986
+Country: USA
+CPU:     68B09E@1.79Mhz
+Memory:  128Kb, up to 2Mb
+Video:   GIME, 640x225
+         Palette of 64
+----------------------------
+Needs COCO3.ROM
+CLOADM and CLOAD load tapes
+(CAS files)
+
+
+
+
+

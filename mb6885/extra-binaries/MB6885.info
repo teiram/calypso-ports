@@ -1,0 +1,18 @@
+Basic Master Jr (MB-6885)
+Manufacturer: Hitachi
+Year:    1981
+Country: Japan
+CPU:     HD46802@0.75Mhz
+         6800 compatible
+Memory:  16Kb, up to 64Kb
+Video:   32x24 text, 256x192
+         8 colors (MP-1710)
+----------------------------
+Esc       : Break
+Right Ctrl: Kana
+Left Ctrl : Alphanumeric
+ 
+LOAD loads a BASIC tape
+MON and L, machine code
+
+

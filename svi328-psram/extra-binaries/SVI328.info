@@ -1,0 +1,17 @@
+Spectravideo SVI-328
+Manufacturer: Spectravideo
+Year:    1983
+Country: USA, Hong Kong
+CPU:     Z80A@3.58Mhz
+Memory:  64Kb + 16Kb video
+Video:   TMS9918A, 256x192
+         16 colors
+Sound:   AY-3-8910
+----------------------------
+Needs SVI328.ROM
+
+
+
+
+
+

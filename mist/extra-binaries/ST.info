@@ -1,0 +1,17 @@
+Atari ST
+Manufacturer: Atari
+Year:    1985
+Country: USA
+CPU:     68000@8Mhz
+Memory:  512Kb, expandable
+Video:   320x200 16 colors
+         640x200  4 colors
+         640x400 mono
+Sound:   YM2149
+----------------------------
+Needs TOS.IMG
+
+
+
+
+

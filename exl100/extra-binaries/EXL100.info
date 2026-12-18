@@ -1,0 +1,17 @@
+Exelvision EXL 100
+Manufacturer: Exelvision
+Year:    1984
+Country: France
+CPU:     TMS7020@4.9Mhz
+Memory:  2Kb + 32Kb video
+Video:   TMS3556, 320x250
+         8 colors
+Sound:   TMS5220 speech
+----------------------------
+Needs EXL100.ROM and
+EXL100.HD2
+
+
+
+
+

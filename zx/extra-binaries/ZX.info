@@ -1,0 +1,17 @@
+ZX Spectrum 48K, 128K
+Manufacturer: Sinclair
+Year:    1982 (128K 1985)
+Country: United Kingdom
+CPU:     Z80A@3.5Mhz
+Memory:  48Kb or 128Kb
+Video:   256x192 15 colors
+Sound:   Beeper, AY-3-8912
+----------------------------
+Needs zx.rom
+LOAD ""   : Load a tape
+
+
+
+
+
+

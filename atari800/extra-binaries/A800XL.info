@@ -1,0 +1,20 @@
+Atari 800XL
+Manufacturer: Atari
+Year:    1983
+Country: USA
+CPU:     6502C@1.79Mhz
+Memory:  64Kb
+Video:   ANTIC + GTIA
+         320x192, 256 colors
+Sound:   POKEY, 4 channels
+----------------------------
+Needs A800XL.ROM
+F6        : Start
+F7        : Select
+F8        : Option
+F9        : Reset
+F10       : Cold reset
+Hold F8 in a reset to start
+without BASIC
+
+

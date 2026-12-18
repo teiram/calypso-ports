@@ -1,0 +1,17 @@
+Oric-1, Oric Atmos
+Manufacturer: Oric Products
+Year:    1983 (Atmos 1984)
+Country: United Kingdom
+CPU:     6502A@1Mhz
+Memory:  48Kb
+Video:   240x200 8 colors
+Sound:   AY-3-8912
+----------------------------
+Needs ORIC.ROM
+CLOAD""   : Load a tape
+
+
+
+
+
+

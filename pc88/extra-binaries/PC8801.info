@@ -1,0 +1,17 @@
+PC-8801mkII SR
+Manufacturer: NEC
+Year:    1985
+Country: Japan
+CPU:     Z80A@4Mhz
+Memory:  64Kb + 48Kb video
+Video:   640x200 8 colors
+         Palette of 512
+Sound:   YM2203
+Disks:   2 x 5.25"
+----------------------------
+Needs PC8801.ROM
+Choose Reset after mounting
+a disk. The OSD saves the
+changes to the disks
+
+

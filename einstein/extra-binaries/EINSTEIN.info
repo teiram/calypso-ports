@@ -1,0 +1,17 @@
+Tatung Einstein TC-01
+Manufacturer: Tatung
+Year:    1984
+Country: United Kingdom
+CPU:     Z80A@4Mhz
+Memory:  64Kb + 16Kb video
+Video:   TMS9129, 256x192
+         16 colors
+Sound:   AY-3-8910
+Disks:   3"
+----------------------------
+Needs EINSTEIN.ROM
+Ctrl+Tab  : Load the disk
+
+
+
+

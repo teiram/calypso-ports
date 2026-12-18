@@ -1,0 +1,17 @@
+PMD 85-2A
+Designer: Roman Kiss
+Manufacturer: Tesla
+Year:    1985
+Country: Czechoslovakia
+CPU:     MHB8080A@2Mhz
+Memory:  64Kb
+Video:   288x256
+----------------------------
+MGLD00    : Load a tape
+LOAD 00   : From BASIC
+BASIC is a ROM pack
+
+
+
+
+

@@ -1,0 +1,21 @@
+Commodore 64
+Manufacturer: Commodore
+Year:    1982
+Country: USA
+CPU:     6510@1Mhz
+Memory:  64Kb
+Video:   VIC-II, 320x200
+         16 colors
+Sound:   SID, 3 channels
+----------------------------
+Needs C64.ROM
+F9        : Pound
+F10       : Plus
+F11       : Restore/Freeze
+Ctrl+F11  : Reset
+Page Up   : Start/stop tape
+ 
+LOAD"*",8,1 and RUN start
+most disks
+
+

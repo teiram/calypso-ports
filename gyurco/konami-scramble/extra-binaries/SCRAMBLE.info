@@ -1,0 +1,17 @@
+Scramble
+Manufacturer: Konami
+Year:    1981
+Country: Japan
+CPU:     Z80@3.072Mhz
+Sound:   Z80, 2 x AY-3-8910
+----------------------------
+Esc, 5    : Coin
+F1, 1     : 1 player
+F2, 2     : 2 players
+Arrows    : Move
+Ctrl      : Fire
+Alt       : Bomb
+
+
+
+

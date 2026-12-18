@@ -1,0 +1,17 @@
+Atari Lynx
+Developer: Epyx
+Manufacturer: Atari
+Year:    1989
+Country: USA
+CPU:     65C02@4Mhz
+Memory:  64Kb
+Video:   160x102, 16 colors
+         Palette of 4096
+----------------------------
+Needs AtariLynx.rom
+X, Z      : A, B
+1, 2      : Option 1, 2
+Arrows    : Move
+
+
+

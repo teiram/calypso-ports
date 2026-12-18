@@ -1,0 +1,23 @@
+Altair 8800
+Designer: Ed Roberts
+Manufacturer: MITS
+Year:    1975
+Country: USA
+CPU:     8080@2Mhz
+Memory:  63Kb RAM
+Disks:   4 x 8" (88-DCDD)
+----------------------------
+Panel keys:
+1-8, Q-I  : Switches up
+A, Z      : Stop, Run
+S, X      : Single step
+D, C      : Examine, next
+F, V      : Deposit, next
+G         : Reset
+Control-F1: Panel/terminal
+Control-F2: Swap places
+ 
+Boot loader at FF00
+Monitor at     FD00
+
+

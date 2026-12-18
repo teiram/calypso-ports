@@ -1,0 +1,17 @@
+Epson QX-10
+Manufacturer: Epson
+Year:    1983
+Country: Japan
+CPU:     Z80A@4Mhz
+Memory:  256Kb + 128Kb video
+Video:   uPD7220, 640x400
+         mono
+Disks:   2 x 5.25"
+----------------------------
+QX10.ROM has the MultiFont
+characters
+Starts from drive A
+
+
+
+

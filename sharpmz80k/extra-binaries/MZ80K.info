@@ -1,0 +1,17 @@
+Sharp MZ-80K, MZ-80A
+Manufacturer: Sharp
+Year:    1978 (80A: 1982)
+Country: Japan
+CPU:     Z80@2Mhz
+Memory:  48Kb
+Video:   40x25 text mono
+----------------------------
+To load a tape:
+LOAD      : MZ-80K
+L         : MZ-80A
+
+
+
+
+
+

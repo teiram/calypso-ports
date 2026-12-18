@@ -1,0 +1,17 @@
+BBC Micro, BBC Master
+Manufacturer: Acorn
+Year:    1981 (Master 1986)
+Country: United Kingdom
+CPU:     6502@2Mhz
+Memory:  32Kb, 128Kb Master
+Video:   160x256, 320x256,
+         640x256, teletext
+Sound:   SN76489
+----------------------------
+Print Scr : Break
+Shift+Print Scr starts the
+disk
+
+
+
+

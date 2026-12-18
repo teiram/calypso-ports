@@ -4,9 +4,14 @@ Manufacturer: Luxor AB
 Year:    1980
 Country: Sweden
 CPU:     Z80@3Mhz
-Memory: 16/32 KB RAM + screen
------------------------------
+Memory:  16/32Kb + screen
+----------------------------
 Real tape input support
 Direct BAC file loading
+
+
+
+
+
 
 

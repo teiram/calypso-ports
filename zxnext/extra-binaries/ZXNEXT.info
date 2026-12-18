@@ -1,0 +1,17 @@
+ZX Spectrum Next
+Developer: SpecNext
+Year:    2017
+Country: United Kingdom
+CPU:     Z80N@3.5-28Mhz
+Memory:  1Mb or 2Mb
+Video:   256x192, 320x256
+         256 colors
+Sound:   3 x AY-3-8912, DACs
+----------------------------
+Needs zxnext.vhd with the
+TBBlue distribution
+
+
+
+
+

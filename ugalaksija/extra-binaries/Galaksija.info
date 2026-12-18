@@ -1,0 +1,17 @@
+Galaksija
+Designer: Voja Antonic
+Year:    1983
+Country: Yugoslavia
+CPU:     Z80A@3.072Mhz
+Memory:  2Kb to 6Kb RAM
+Video:   32x16 text
+         64x48 graphics
+The Z80 draws the picture
+----------------------------
+OLD       : Load a tape
+RUN       : Start it
+
+
+
+
+

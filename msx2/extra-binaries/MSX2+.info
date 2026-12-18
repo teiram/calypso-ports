@@ -1,0 +1,17 @@
+MSX2+
+Developer: ASCII
+Year:    1988
+Country: Japan
+CPU:     Z80A@3.58Mhz
+Memory:  64Kb + 128Kb video
+Video:   V9958, 512x212
+         19268 colors
+Sound:   AY-3-8910, YM2413
+----------------------------
+Needs a VHD image, mounted
+from the OSD
+
+
+
+
+

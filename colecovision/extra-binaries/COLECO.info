@@ -1,0 +1,17 @@
+ColecoVision
+Manufacturer: Coleco
+Year:    1982
+Country: USA
+CPU:     Z80A@3.58Mhz
+Memory:  1Kb + 16Kb video
+Video:   TMS9928A, 256x192
+         16 colors
+Sound:   SN76489A
+----------------------------
+0-9       : Keypad
+Q, W      : #, *
+Z, X      : Fire 1, 2
+Arrows    : Move
+
+
+

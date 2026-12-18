@@ -1,0 +1,17 @@
+Coleco Adam
+Manufacturer: Coleco
+Year:    1983
+Country: USA
+CPU:     Z80A@3.58Mhz
+Memory:  64Kb + 16Kb video
+Video:   TMS9928A, 256x192
+         16 colors
+Sound:   SN76489A
+----------------------------
+Needs ADAM.ROM
+Computer and ColecoVision
+modes in the OSD
+
+
+
+
