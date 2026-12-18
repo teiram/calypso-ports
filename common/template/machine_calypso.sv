@@ -133,11 +133,13 @@ parameter CONF_STR = {
 /////////////////  CLOCKS  ////////////////////////
 
 wire clk_sys;
+wire clk_sdram;
 wire pll_locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
+    .c1(clk_sdram),
     .locked(pll_locked)
 );
 
@@ -260,7 +262,8 @@ wire sdram_we;
 wire sdram_ready;
 
 
-assign SDRAM_CLK = clk_sys;
+// The same clock 2 ns earlier (phase shift of -2000 ps in the PLL)
+assign SDRAM_CLK = clk_sdram;
 sdram sdram(
     .SDRAM_DQ(SDRAM_DQ),
     .SDRAM_A(SDRAM_A),

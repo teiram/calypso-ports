@@ -123,6 +123,16 @@ set_location_assignment PIN_L2 -to PSRAM_SIO[3]
 set_location_assignment PIN_F13 -to AUX[0]
 set_location_assignment PIN_F16 -to AUX[1]
 
+#set_location_assignment PIN_T12 -to PSRAM_CE      || AUX[0]
+#set_location_assignment PIN_R11 -to PSRAM_CLK     || AUX[1]
+#set_location_assignment PIN_R12 -to PSRAM_SIO[0]  || AUX[2]
+#set_location_assignment PIN_P14 -to PSRAM_SIO[1]  || AUX[3]
+#set_location_assignment PIN_J14 -to PSRAM_SIO[2]  || AUX[4]
+#set_location_assignment PIN_L2  -to PSRAM_SIO[3]  || I2S_MIDI_DATA || AUX[5]
+#set_location_assignment PIN_F13 -to I2S_MIDI_LRCK || AUX[6]
+#set_location_assignment PIN_F16 -to I2S_MIDI_BCK  || AUX[7]
+
+
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[0]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[1]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[2]
