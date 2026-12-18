@@ -1,0 +1,23 @@
+set_global_assignment -name VHDL_FILE ../common/T80/T80_Pack.vhd
+set_global_assignment -name VHDL_FILE ../common/T80/T80_MCode.vhd
+set_global_assignment -name VHDL_FILE ../common/T80/T80_ALU.vhd
+set_global_assignment -name VHDL_FILE ../common/T80/T80_Reg.vhd
+set_global_assignment -name VHDL_FILE ../common/T80/T80pa.vhd
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name VHDL_FILE T80.vhd
+set_global_assignment -name SYSTEMVERILOG_FILE u765.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/pit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/pic.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/dma.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rtc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/gdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE qx10_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+
+set_global_assignment -name SDC_FILE qx10.sdc
