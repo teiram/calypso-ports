@@ -116,6 +116,8 @@ assign LED[7:3] = 5'd0;
 localparam CONF_STR = {
     "MZ80B;;",
     `SEP
+    "O7,Model,MZ-80B,MZ-2000;",
+    `SEP
     "S0U,DSKD88D77,Drive 1;",
     "S1U,DSKD88D77,Drive 2;",
     `SEP
@@ -125,7 +127,7 @@ localparam CONF_STR = {
     "O4,Tape Audio,Off,On;",
     `SEP
     "O56,Scanlines,Off,25%,50%,75%;",
-    "O89,Screen,Green,White,Amber;",
+    "O89,Screen,Default,Green,White,Amber;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -258,49 +260,24 @@ data_io data_io(
 
 /////////////////  RESET  /////////////////////////
 
-wire reset = status[0] | buttons[1] | ~pll_locked;
+wire mz2000 = status[7];
+reg old_model;
+
+always @(posedge clk_sys)
+    old_model <= mz2000;
+
+wire reset = status[0] | buttons[1] | ~pll_locked | mz2000 != old_model;
 
 /////////////////  MEMORY  ////////////////////////
 
-wire [22:0] sdram_addr;
-wire [15:0] sdram_dout;
-wire [7:0] sdram_din;
-wire sdram_rd;
-wire sdram_we;
-wire sdram_ready;
-
-assign SDRAM_CLK = clk_sdram;
-
-sdram sdram(
-    .SDRAM_DQ(SDRAM_DQ),
-    .SDRAM_A(SDRAM_A),
-    .SDRAM_DQML(SDRAM_DQML),
-    .SDRAM_DQMH(SDRAM_DQMH),
-    .SDRAM_BA(SDRAM_BA),
-    .SDRAM_nCS(SDRAM_nCS),
-    .SDRAM_nWE(SDRAM_nWE),
-    .SDRAM_nRAS(SDRAM_nRAS),
-    .SDRAM_nCAS(SDRAM_nCAS),
-    .SDRAM_CKE(SDRAM_CKE),
-
-    .init(~pll_locked),
-    .clk(clk_sdram),
-
-    .wtbt(2'b00),
-    .addr(sdram_addr),
-    .rd(sdram_rd),
-    .dout(sdram_dout),
-    .din({8'd0, sdram_din}),
-    .we(sdram_we),
-    .ready(sdram_ready)
-);
-
 wire mem_rd;
 wire mem_wr;
-wire [15:0] mem_addr;
+wire [22:0] mem_addr;
 wire [7:0] mem_din;
 wire [7:0] mem_dout;
-wire mem_free;
+wire graph_rd;
+wire [22:4] graph_addr;
+wire [127:0] graph_group;
 wire tape_rd;
 wire [22:0] tape_addr;
 wire [7:0] tape_dout;
@@ -308,9 +285,17 @@ wire tape_valid;
 wire tape_wr;
 wire [22:0] tape_waddr;
 wire [7:0] tape_din;
+wire [15:0] sdram_dq_o;
+wire sdram_dq_oe;
+
+assign SDRAM_CLK = clk_sdram;
+assign SDRAM_CKE = 1'b1;
+assign SDRAM_DQ = sdram_dq_oe ? sdram_dq_o : 16'hzzzz;
+assign {SDRAM_DQMH, SDRAM_DQML} = SDRAM_A[12:11];
 
 memory memory(
-    .clk(clk_sys),
+    .clk(clk_sdram),
+    .clk_sys(clk_sys),
     .reset(~pll_locked),
 
     .cpu_rd(mem_rd),
@@ -319,7 +304,9 @@ memory memory(
     .cpu_din(mem_din),
     .cpu_dout(mem_dout),
 
-    .free(mem_free),
+    .graph_rd(graph_rd),
+    .graph_addr(graph_addr),
+    .graph_dout(graph_group),
 
     .tape_rd(tape_rd),
     .tape_addr(tape_addr),
@@ -330,12 +317,15 @@ memory memory(
     .load_addr(tape_waddr),
     .load_din(tape_din),
 
-    .sdram_addr(sdram_addr),
-    .sdram_din(sdram_din),
-    .sdram_dout(sdram_dout[7:0]),
-    .sdram_rd(sdram_rd),
-    .sdram_we(sdram_we),
-    .sdram_ready(sdram_ready)
+    .sdram_a(SDRAM_A),
+    .sdram_ba(SDRAM_BA),
+    .sdram_ncs(SDRAM_nCS),
+    .sdram_nras(SDRAM_nRAS),
+    .sdram_ncas(SDRAM_nCAS),
+    .sdram_nwe(SDRAM_nWE),
+    .sdram_dq_o(sdram_dq_o),
+    .sdram_dq_oe(sdram_dq_oe),
+    .sdram_dq_i(SDRAM_DQ)
 );
 
 /////////////////  TAPE  //////////////////////////
@@ -438,10 +428,12 @@ wire vsync;
 wire hblank;
 wire vblank;
 wire pixel;
+wire [2:0] dot_color; // green, red, blue
 
 machine machine(
     .clk(clk_sys),
     .reset(reset),
+    .mz2000(mz2000),
     .pause(tape_load),
 
     .mem_rd(mem_rd),
@@ -449,7 +441,9 @@ machine machine(
     .mem_addr(mem_addr),
     .mem_din(mem_din),
     .mem_dout(mem_dout),
-    .mem_free(mem_free),
+    .graph_rd(graph_rd),
+    .graph_addr(graph_addr),
+    .graph_group(graph_group),
 
     .kb_row(kb_row),
     .kb_keys(kb_keys),
@@ -476,7 +470,8 @@ machine machine(
     .vs(vsync),
     .hb(hblank),
     .vb(vblank),
-    .pixel(pixel)
+    .pixel(pixel),
+    .color(dot_color)
 );
 
 ///////////////////   VIDEO   ///////////////////
@@ -485,13 +480,15 @@ reg [23:0] color;
 
 always @(*) begin
     case (status[9:8])
-        2'd1: color = 24'hffffff;
-        2'd2: color = 24'hffb000;
+        2'd2: color = 24'hffffff;
+        2'd3: color = 24'hffb000;
         default: color = 24'h33ff66;
     endcase
 end
 
-wire [23:0] rgb = pixel ? color : 24'd0;
+// by default the MZ-2000 is in its color monitor, and the others are the one it has inside
+wire [23:0] rgb = mz2000 & status[9:8] == 2'd0 ? {{8{dot_color[1]}}, {8{dot_color[2]}}, {8{dot_color[0]}}} :
+                  pixel ? color : 24'd0;
 
 mist_video #(
     .COLOR_DEPTH(8),

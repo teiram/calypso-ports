@@ -1,7 +1,9 @@
-// The computer, the keyboard, the tape and the arbiter, with a slow memory for the SDRAM
+// The computer, the keyboard, the tape and the SDRAM controller, with a model of the chip
 
 module tb(
     input clk,
+    input clk_sdram, // twice clk
+    input mz2000,
     input reset,
 
     input key_strobe,
@@ -16,6 +18,7 @@ module tb(
     output hs,
     output vs,
     output pixel,
+    output [2:0] color,
 
     input line_on,
     input line_in,
@@ -39,35 +42,68 @@ module tb(
     output tape_out,
     output fetch,
     output [15:0] addr,
-    output late
+    output late,
+    output reg broken // a command out of time
 );
 
-    reg [7:0] mem[8388608];
-    reg [7:0] mem_q;
-    reg [3:0] mem_cnt;
-    reg old_rq;
-    wire [22:0] sdram_addr;
-    wire [7:0] sdram_din;
-    wire sdram_rd;
-    wire sdram_we;
+    wire [12:0] sa;
+    wire [1:0] sba;
+    wire ncs, nras, ncas, nwe, dq_oe;
+    wire [15:0] dq_o;
+    reg [15:0] mem[4194304];
+    reg [11:0] open_row[4];
+    reg [3:0] opened;
+    reg [3:0] closing;
+    reg [4:0] age[4]; // since the row was opened, or closed
+    reg [4:0] ref_age;
+    reg [15:0] out_1, out_2;
+    wire [21:0] ma = {sba, open_row[sba], sa[7:0]};
+    wire [3:0] cmd = {ncs, nras, ncas, nwe};
 
-    initial mem_cnt = 0;
-
-    always @(posedge clk) begin
-        old_rq <= sdram_rd | sdram_we;
-        if ((sdram_rd | sdram_we) & ~old_rq)
-            mem_cnt <= 4'd8; // the worst case, with a refresh
-        else if (mem_cnt != 0)
-            mem_cnt <= mem_cnt - 4'd1;
-        if (mem_cnt == 1) begin
-            mem_q <= mem[sdram_addr];
-            if (sdram_we)
-                mem[sdram_addr] <= sdram_din;
-        end
+    integer b;
+    initial begin
+        opened = 0;
+        broken = 0;
+        ref_age = 31;
+        for (b = 0; b < 4; b = b + 1) age[b] = 31;
     end
 
-    wire mem_rd, mem_wr, mem_free, tape_rd, tape_valid, tape_wr;
-    wire [15:0] cpu_addr;
+    always @(posedge clk_sdram) begin
+        out_2 <= out_1;
+        out_1 <= 16'hdead;
+        ref_age <= &ref_age ? ref_age : ref_age + 1;
+        for (b = 0; b < 4; b = b + 1) age[b] <= &age[b] ? 31 : age[b] + 1;
+        case (cmd)
+            4'b0011: begin
+                // 20 ns after the precharge, 66 after the refresh
+                if (opened[sba] | age[sba] < 2 | ref_age < 5) broken <= 1;
+                opened[sba] <= 1;
+                open_row[sba] <= sa[11:0];
+                age[sba] <= 1;
+            end
+            4'b0101: begin
+                if (~opened[sba] | age[sba] < 2) broken <= 1;
+                out_1 <= mem[ma];
+                if (sa[10]) begin opened[sba] <= 0; age[sba] <= 0; end
+            end
+            4'b0100: begin
+                if (~opened[sba] | age[sba] < 2 | ~dq_oe) broken <= 1;
+                if (~sa[11]) mem[ma][7:0] <= dq_o[7:0];
+                if (~sa[12]) mem[ma][15:8] <= dq_o[15:8];
+                if (sa[10]) begin opened[sba] <= 0; age[sba] <= -2; end
+            end
+            4'b0001: begin
+                if (|opened | ref_age < 5) broken <= 1;
+                ref_age <= 1;
+            end
+            default: ;
+        endcase
+    end
+
+    wire mem_rd, mem_wr, graph_rd, tape_rd, tape_valid, tape_wr;
+    wire [22:4] graph_addr;
+    wire [127:0] graph_group;
+    wire [22:0] cpu_addr;
     wire [7:0] mem_din, mem_dout, tape_q, tape_din, kb_keys;
     wire [22:0] tape_addr, tape_waddr;
     wire [4:0] kb_row;
@@ -78,14 +114,17 @@ module tb(
     wire [7:0] fd_din, fd_dout;
 
     memory memory(
-        .clk(clk),
-        .reset(reset & ~load_tape),
+        .clk(clk_sdram),
+        .clk_sys(clk),
+        .reset(1'b0),
         .cpu_rd(mem_rd),
         .cpu_wr(mem_wr),
         .cpu_addr(cpu_addr),
         .cpu_din(mem_din),
         .cpu_dout(mem_dout),
-        .free(mem_free),
+        .graph_rd(graph_rd),
+        .graph_addr(graph_addr),
+        .graph_dout(graph_group),
         .tape_rd(tape_rd),
         .tape_addr(tape_addr),
         .tape_dout(tape_q),
@@ -93,24 +132,30 @@ module tb(
         .load_wr(tape_wr),
         .load_addr(tape_waddr),
         .load_din(tape_din),
-        .sdram_addr(sdram_addr),
-        .sdram_din(sdram_din),
-        .sdram_dout(mem_q),
-        .sdram_rd(sdram_rd),
-        .sdram_we(sdram_we),
-        .sdram_ready(mem_cnt == 0)
+        .sdram_a(sa),
+        .sdram_ba(sba),
+        .sdram_ncs(ncs),
+        .sdram_nras(nras),
+        .sdram_ncas(ncas),
+        .sdram_nwe(nwe),
+        .sdram_dq_o(dq_o),
+        .sdram_dq_oe(dq_oe),
+        .sdram_dq_i(out_2)
     );
 
     machine machine(
         .clk(clk),
         .reset(reset),
+        .mz2000(mz2000),
         .pause(load_tape),
         .mem_rd(mem_rd),
         .mem_wr(mem_wr),
         .mem_addr(cpu_addr),
         .mem_din(mem_din),
         .mem_dout(mem_dout),
-        .mem_free(mem_free),
+        .graph_rd(graph_rd),
+        .graph_addr(graph_addr),
+        .graph_group(graph_group),
         .kb_row(kb_row),
         .kb_keys(kb_keys),
         .kb_break_n(kb_break_n),
@@ -132,7 +177,8 @@ module tb(
         .vs(vs),
         .hb(),
         .vb(),
-        .pixel(pixel)
+        .pixel(pixel),
+        .color(color)
     );
 
     keyboard keyboard(
@@ -209,13 +255,12 @@ module tb(
         .sd_buff_wr(sd_buff_wr)
     );
 
-    // the CPU takes a byte before its read is done
-    reg pend;
-    always @(posedge clk) begin
-        if (mem_rd) pend <= 1'b1;
-        else if (memory.owner == 0 & memory.busy == 5 & sdram_rd) pend <= 1'b0;
-    end
-    assign late = machine.rd_end & pend & machine.ram_sel;
+    // the CPU takes a byte before its read is done, or the video a group
+    reg graph_pend;
+    always @(posedge clk)
+        graph_pend <= graph_rd | (graph_pend & (memory.want[2] | |memory.graph_in | (memory.busy & memory.op == 2)));
+    assign late = (machine.rd_end & machine.sdram_sel & (memory.want[0] | (memory.busy & memory.op == 0))) |
+                  (graph_rd & graph_pend);
     assign fetch = ~machine.m1_n & machine.old_m1_n;
     assign addr = machine.addr;
 

@@ -38,6 +38,10 @@ int main(int argc, char **argv) {
     std::map<char, char> shifted = {{'^','\x01'},{'!','1'},{'@','2'},{'#','3'},{'$','4'},{'%','5'},{'&','7'},{'*','8'},{'(','9'},{')','0'},{'_','-'},{'+','='},{':',';'},{'"','\''},{'<',','},{'>','.'},{'?','/'},{'{','['},{'}',']'}};
     Vtb *t = new Vtb;
     t->reset = 1;
+    // M=2 is the MZ-2000 and M=3 its color output
+    int model = getenv("M") ? atoi(getenv("M")) : 1;
+    bool mono = model != 3;
+    t->mz2000 = model > 1;
     t->line_on = !line.empty();
     std::vector<unsigned char> disk[2] = {load("DISK0"), load("DISK1")};
     long blocks_rd = 0, blocks_wr = 0; int sd_state = 0, sd_drive = 0; long sd_t = 0, sd_base = 0; bool sd_write = false;
@@ -55,8 +59,8 @@ int main(int argc, char **argv) {
     for (long n = 0; n < (long)(seconds * CLK); n++) {
         t->dl_wr = 0;
         // a byte every 20 clocks
-        t->load_tape = n > 100 && (p2 < tape.size() || (!tape.empty() && n < 200));
-        if (n > 200 && n % 20 == 0) {
+        t->load_tape = n > 20000 && (p2 < tape.size() || (!tape.empty() && n < 20200)); // the SDRAM has started
+        if (n > 20200 && n % 20 == 0) {
             if (p2 < tape.size() && t->load_tape) { t->dl_wr = 1; t->dl_data = tape[p2++]; }
         }
         if (n > 5000) t->reset = 0;
@@ -93,19 +97,19 @@ int main(int argc, char **argv) {
                 if (k == 8 && sd_write && sd_base + b < (long)v.size()) v[sd_base + b] = t->sd_buff_din;
             } else if (b == 520) { t->sd_ack = 0; sd_state = 3; sd_t = n + 200; }
         } else if (sd_state == 3 && n >= sd_t) sd_state = 0;
-        t->clk = 0; t->eval();
+        t->clk_sdram = 1; t->clk = 0; t->eval(); t->clk_sdram = 0; t->eval();
         if (++px == 2) {
             px = 0;
-            if (x < W && y < H) { unsigned char *p = &fb[(y * W + x) * 3]; p[0] = p[1] = p[2] = t->pixel ? 255 : 0; }
+            if (x < W && y < H) { unsigned char *p = &fb[(y * W + x) * 3]; if (mono) p[0] = p[1] = p[2] = t->pixel ? 255 : 0; else { p[0] = t->color & 2 ? 255 : 0; p[1] = t->color & 4 ? 255 : 0; p[2] = t->color & 1 ? 255 : 0; } }
             x++;
         }
         if (t->hs && !ohs) { x = 0; px = 0; y++; lines++; }
         if (t->vs && !ovs) { y = 0; done = fb; fields++; }
         ohs = t->hs; ovs = t->vs;
-        if (t->late) late++;
+        if (t->late && n > CLK / 1000) late++; // the SDRAM needs 250 us to start
         if (trace && t->fetch) fprintf(trace, "%ld %04x\n", n, t->addr);
         if (n % CLK == CLK - 1) save(out + "_" + std::to_string(n / CLK + 1));
-        t->clk = 1; t->eval();
+        t->clk_sdram = 1; t->clk = 1; t->eval(); t->clk_sdram = 0; t->eval();
         if (n % 667 == 0) fputc(t->sound ? 160 : 96, snd);
         if (n % 64 == 0) fputc(t->tape_out, lvl);
         if (t->sound != ob) { ob = t->sound; beeps++; }
@@ -114,6 +118,7 @@ int main(int argc, char **argv) {
     printf("blocks read %ld written %ld\n", blocks_rd, blocks_wr);
     for (int d = 0; d < 2; d++)
         if (const char *o = getenv(d ? "OUT1" : "OUT0")) { FILE *g = fopen(o, "wb"); fwrite(disk[d].data(), 1, disk[d].size(), g); fclose(g); }
+    printf("%s", t->broken ? "SDRAM TIMING BROKEN\n" : "");
     printf("fields %ld lines %ld late %ld sound edges %ld\n", fields, lines, late, beeps);
     save(out);
     fclose(snd); fclose(lvl);

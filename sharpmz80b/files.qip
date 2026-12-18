@@ -11,7 +11,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
 set_global_assignment -name VERILOG_FILE wd1793_dpram.v
 set_global_assignment -name SYSTEMVERILOG_FILE wd1793.sv
-set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sharpmz80b_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
 
