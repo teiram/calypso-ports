@@ -29,7 +29,8 @@
 //----------------------------------------------------------------------------
 // From the FP-1100 port, that adds to gyurco/Amstrad_MiST: int_o, drq and tc.
 // Here: a sector without a length in an EDSK image takes it from N, and the ND bit
-// of SPECIFY chooses between DRQ and RQM with INT for the bytes.
+// of SPECIFY chooses between DRQ and RQM with INT for the bytes. A turn takes 200 ms, and
+// fast makes it 32 times shorter. The steps are those of a 765 of 4 MHz.
 //----------------------------------------------------------------------------
 //for accurate head stepping rate, set CYCLES to cycles/ms
 //8MHz = 4000 (default)
@@ -69,7 +70,7 @@ module u765 #(parameter CYCLES = 20'd4000, SPECCY_SPEEDLOCK_HACK = 0)
 
 //localparam OVERRUN_TIMEOUT = 26'd35000000;
 localparam OVERRUN_TIMEOUT = CYCLES;
-localparam [19:0] TRACK_TIME = CYCLES*8'd205;
+localparam [19:0] TRACK_TIME = CYCLES*8'd200;
 localparam [15:0] SECTOR_EXTRA_DATA_LEN = 61; // everything outside of DATA and GAP3 (SYNC, IDAM, ...)
 localparam [15:0] SECTOR_IDAM_POS = 21;
 localparam [15:0] SECTOR_IDAM_LENGTH = 9;
@@ -345,6 +346,7 @@ always @(posedge clk_sys) begin : fdc
 	reg [7:0] gap3[2][2];
 	reg[15:0] sector_length[2][2]; // Actual data length
 	reg[16:0] sector_byte_pos[2][2]; // Head position in the sector
+
 	reg[16:0] sector_end_pos[2][2]; // Head position of the end of the sector
 
 	reg old_wr, old_rd;
@@ -413,7 +415,7 @@ always @(posedge clk_sys) begin : fdc
 		if (i_current_drive) begin
 			i_byte_clk_cnt <= i_byte_clk_cnt + 1'd1;
 			i_byte_clk_en <= 0;
-			if (i_byte_clk_cnt == (CYCLES*32/1000-1)) begin// 32us/byte
+			if (i_byte_clk_cnt >= (fast ? CYCLES/1000-1 : CYCLES*32/1000-1)) begin// 32us/byte, or 1us
 				i_byte_clk_cnt <= 0;
 				i_byte_clk_en <= 1;
 			end
@@ -533,7 +535,7 @@ always @(posedge clk_sys) begin : fdc
 						if (pcn[i_current_drive] > ncn[i_current_drive]) pcn[i_current_drive] <= pcn[i_current_drive] - 1'd1;
 						if (pcn[i_current_drive] < ncn[i_current_drive]) pcn[i_current_drive] <= pcn[i_current_drive] + 1'd1;
 						i_step_state[i_current_drive] <= i_srt;
-						i_steptimer[i_current_drive] <= CYCLES;
+						i_steptimer[i_current_drive] <= CYCLES*2; // a 765 of 4 MHz
 						seek_state[i_current_drive] <= 2;
 					end
 				end
@@ -542,7 +544,7 @@ always @(posedge clk_sys) begin : fdc
 					i_steptimer[i_current_drive] <= i_steptimer[i_current_drive] - 1'd1;
 				end else if (~&i_step_state[i_current_drive]) begin
 					i_step_state[i_current_drive] <= i_step_state[i_current_drive] + 1'd1;
-					i_steptimer[i_current_drive] <= CYCLES;
+					i_steptimer[i_current_drive] <= CYCLES*2; // a 765 of 4 MHz
 				end else begin
 					seek_state[i_current_drive] <= 1;
 				end
@@ -598,6 +600,12 @@ always @(posedge clk_sys) begin : fdc
 			7:
 			if (!tinfo_wait) begin
 				i_current_track_sectors[i_current_drive][tinfo_hds] <= tinfo_data;
+				// many images have a gap that does not fit in a turn with these sectors
+				if (tinfo_data >= 16) begin
+					if (gap3[i_current_drive][tinfo_hds] > 50) gap3[i_current_drive][tinfo_hds] <= 50;
+				end else if (tinfo_data >= 10) begin
+					if (gap3[i_current_drive][tinfo_hds] > 30) gap3[i_current_drive][tinfo_hds] <= 30;
+				end
 
 				//assume the head position is at the start of a track after a seek
 				if (i_current_sector_pos[i_current_drive][tinfo_hds] >= tinfo_data) begin
@@ -757,7 +765,7 @@ always @(posedge clk_sys) begin : fdc
 						 (i_current_track_sectors[i_current_drive][i] == 0))
 						begin
 							// end of last sector
-							if (i_rpm_timer[i_current_drive][i] >= TRACK_TIME) begin
+							if (i_rpm_timer[i_current_drive][i] >= (fast ? TRACK_TIME >> 5 : TRACK_TIME)) begin
 								// end of track after 200ms
 								i_next_sector_pos[i_current_drive][i] <= 0;
 								sector_byte_pos[i_current_drive][i] <= 0;

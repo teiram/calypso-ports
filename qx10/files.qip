@@ -3,6 +3,29 @@ set_global_assignment -name VHDL_FILE ../common/T80/T80_MCode.vhd
 set_global_assignment -name VHDL_FILE ../common/T80/T80_ALU.vhd
 set_global_assignment -name VHDL_FILE ../common/T80/T80_Reg.vhd
 set_global_assignment -name VHDL_FILE ../common/T80/T80pa.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/t48_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/alu_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/cond_branch_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/decoder_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/pmem_ctrl_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/dmem_ctrl_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/t48_comp_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/t48_tb_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/t48_core_comp_pack-p.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/bus_mux.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/alu.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/clock_ctrl.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/db_bus.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/int.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/cond_branch.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/decoder.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/dmem_ctrl.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/p1.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/p2.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/pmem_ctrl.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/psw.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/timer.vhd
+set_global_assignment -name VHDL_FILE ../common/t48/rtl/vhdl/t48_core.vhd
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name VHDL_FILE T80.vhd
@@ -16,6 +39,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/gdc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/multifont.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE qx10_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip

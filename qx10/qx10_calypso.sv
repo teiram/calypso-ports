@@ -112,10 +112,12 @@ localparam CONF_STR = {
     "S1U,DSK,Drive B;",
     `SEP
     "O1,Keyboard,ASCII,HASCI;",
+    "F0,ROM,Load ROM;",
     "F1,ROMBIN,Load Font;",
+    "O6,MultiFont Card,On,Off;",
     `SEP
     "O23,Screen,Green,White,Amber;",
-    "O45,Persistence,Original,Medium,Short,Off;",
+    "O4,Persistence,On,Off;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -226,17 +228,24 @@ data_io data_io(
 /////////////////  RESET  /////////////////////////
 
 wire hasci = status[1];
+wire rom_load = ioctl_download & ioctl_index[5:0] == 6'd0;
+reg rom_loaded; // the characters of the MultiFont card
 reg reset;
 reg [13:0] reset_cnt; // the SDRAM needs 250 us to start
 
 initial reset_cnt = 14'd0;
+initial rom_loaded = 1'b0;
+
+always @(posedge clk_sys)
+    if (ioctl_wr & rom_load & ioctl_addr[16:0] == 17'h17fff)
+        rom_loaded <= 1'b1;
 
 always @(posedge clk_sys) begin
     if (~pll_locked)
         reset_cnt <= 14'd0;
     else if (~&reset_cnt)
         reset_cnt <= reset_cnt + 14'd1;
-    reset <= status[0] | buttons[1] | ~&reset_cnt;
+    reset <= status[0] | buttons[1] | rom_load | ~&reset_cnt;
 end
 
 /////////////////  MEMORY  ////////////////////////
@@ -250,6 +259,9 @@ wire vid_rd;
 wire [22:4] vid_addr;
 wire [127:0] vid_dout;
 wire vid_valid;
+wire multifont_rd;
+wire [22:0] multifont_addr;
+wire [7:0] multifont_dout;
 wire glow_rd;
 wire [22:4] glow_raddr;
 wire glow_valid;
@@ -295,6 +307,13 @@ memory memory(
     .glow_din(glow_din),
     .glow_done(glow_done),
 
+    .font_rd(multifont_rd),
+    .font_addr(multifont_addr),
+    .font_dout(multifont_dout),
+    .load_wr(ioctl_wr & rom_load),
+    .load_addr({6'b001010, ioctl_addr[16:0]}),
+    .load_din(ioctl_dout),
+
     .gdc_rd(gdc_rd),
     .gdc_wr(gdc_wr),
     .gdc_addr(gdc_addr),
@@ -328,9 +347,14 @@ machine machine(
     .clk_vid(clk_vid),
     .reset(reset),
     .hasci(hasci),
+    .fast_disk(1'b0), // for the simulation
+    .has_multifont(rom_loaded & ~status[6]),
+    .multifont_rd(multifont_rd),
+    .multifont_addr(multifont_addr),
+    .multifont_dout(multifont_dout),
     .dip(8'he1), // without a terminal, 256 KB of RAM and 128 KB of video RAM
     .host_time(host_time),
-    .persistence(status[5:4]),
+    .persistence(~status[4]),
 
     .font_wr(ioctl_wr & ioctl_index[5:0] == 6'd1 & ioctl_addr[24:12] == 13'd0),
     .font_addr(ioctl_addr[11:0]),

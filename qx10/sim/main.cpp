@@ -2,7 +2,7 @@
 // Keys from the 1st second, as on a US keyboard: | = Enter, ~ = 1 s wait, ^ = Control with the
 // key that follows, U, D, L and R = cursor keys.
 // DISK0=file and DISK1=file mount an image, OUT0=file and OUT1=file save it at the end.
-// HASCI=1 selects that keyboard, and GLOW=0 to 2 the persistence. SHOT=s saves each frame from then. TRACE=file lists the fetches, and IO=file the ports from FROM=s.
+// ROM=file loads the characters of the MultiFont card. FAST=1 is the fast disk. HASCI=1 selects that keyboard, and GLOW=1 turns on the persistence. SHOT=s saves each frame from then. RESET=s presses Reset then, for 0.1 s. TRACE=file lists the fetches, and IO=file the ports from FROM=s.
 // Writes prefix.pgm, the last frame, prefix_N.pgm, the one at each second, and prefix.snd, the
 // sound at 48 kHz.
 #include "Vtb.h"
@@ -37,7 +37,10 @@ int main(int argc, char **argv) {
     Vtb *t = new Vtb;
     t->reset = 1;
     t->hasci = getenv("HASCI") != nullptr;
-    t->persistence = getenv("GLOW") ? atoi(getenv("GLOW")) : 3;
+    t->fast_disk = getenv("FAST") != nullptr;
+    t->persistence = getenv("GLOW") != nullptr;
+    std::vector<unsigned char> rom = load("ROM");
+    t->has_multifont = !rom.empty();
     t->host_time = 0x0005261218103000; // 18-12-2026 10:30:00, Friday
     std::vector<unsigned char> disk[2] = {load("DISK0"), load("DISK1")};
     long blocks_rd = 0, blocks_wr = 0; int sd_state = 0, sd_drive = 0; long sd_t = 0, sd_base = 0; bool sd_write = false;
@@ -45,6 +48,7 @@ int main(int argc, char **argv) {
     FILE *trace = getenv("TRACE") ? fopen(getenv("TRACE"), "w") : nullptr, *io = getenv("IO") ? fopen(getenv("IO"), "w") : nullptr;
     long from = getenv("FROM") ? (long)(atof(getenv("FROM")) * CLK) : 0;
     const int W = 640, H = 400;
+    long again = getenv("RESET") ? (long)(atof(getenv("RESET")) * CLK) : 0;
     long shot = getenv("SHOT") ? (long)(atof(getenv("SHOT")) * CLK) : 0;
     std::vector<unsigned char> fb(W * H), done(W * H);
     int x = 0, y = 0; bool ohb = true, ovb = true; int acc = 0;
@@ -55,7 +59,11 @@ int main(int argc, char **argv) {
         fprintf(f, "P5\n%d %d\n255\n", W, H); fwrite(done.data(), 1, done.size(), f); fclose(f);
     };
     for (long n = 0; n < (long)(seconds * CLK); n++) {
-        if (n > 20000) t->reset = 0;
+        t->load_wr = 0;
+        if (n >= 10000 && n < 10000 + 20 * (long)rom.size() && n % 20 == 0) { t->load_wr = 1; t->load_addr = (n - 10000) / 20; t->load_din = rom[(n - 10000) / 20]; }
+        if (n > 20000 + 20 * (long)rom.size()) t->reset = 0;
+        if (again) t->reset |= n >= again && n < again + CLK / 10;
+        if (again && n == again + CLK / 10) t->reset = 0;
         t->key_strobe = 0;
         if (n >= key_t && key < keys.size()) {
             char c = keys[key];
@@ -72,7 +80,7 @@ int main(int argc, char **argv) {
         }
         t->img_mounted = 0;
         for (int d = 0; d < 2; d++)
-            if (!disk[d].empty() && n >= 30000 + d * 1000 && n < 30010 + d * 1000) { t->img_mounted = 1 << d; t->img_bytes = disk[d].size(); }
+            if (!disk[d].empty() && n >= 30000 + 20 * (long)rom.size() + d * 1000 && n < 30010 + 20 * (long)rom.size() + d * 1000) { t->img_mounted = 1 << d; t->img_bytes = disk[d].size(); }
         t->sd_buff_wr = 0;
         if (sd_state == 0 && (t->sd_rd || t->sd_wr)) {
             sd_state = 1; sd_t = n + 3000; sd_drive = ((t->sd_rd | t->sd_wr) & 1) ? 0 : 1; sd_write = t->sd_wr; sd_base = (long)t->sd_lba * 512;

@@ -1,14 +1,17 @@
 // The computer and the SDRAM controller, with a model of the chip
 
-module tb #(
-    parameter FAST_DISK = 0
-) (
+module tb(
     input clk,
     input clk_sdram, // twice clk
     input clk_vid,
     input reset,
     input hasci,
-    input [1:0] persistence,
+    input fast_disk,
+    input has_multifont,
+    input load_wr,
+    input [16:0] load_addr,
+    input [7:0] load_din,
+    input persistence,
     input [63:0] host_time,
 
     input key_strobe,
@@ -100,6 +103,9 @@ module tb #(
     end
 
     wire mem_rd, mem_wr, vid_rd, vid_valid, gdc_rd, gdc_wr, gdc_done;
+    wire multifont_rd;
+    wire [22:0] multifont_addr;
+    wire [7:0] multifont_dout;
     wire glow_rd, glow_valid, glow_wr, glow_done;
     wire [22:4] glow_raddr;
     wire [22:3] glow_waddr;
@@ -131,6 +137,12 @@ module tb #(
         .glow_waddr(glow_waddr),
         .glow_din(glow_din),
         .glow_done(glow_done),
+        .font_rd(multifont_rd),
+        .font_addr(multifont_addr),
+        .font_dout(multifont_dout),
+        .load_wr(load_wr),
+        .load_addr({6'b001010, load_addr}),
+        .load_din(load_din),
         .gdc_rd(gdc_rd),
         .gdc_wr(gdc_wr),
         .gdc_addr(gdc_addr),
@@ -148,9 +160,7 @@ module tb #(
         .sdram_dq_i(out_2)
     );
 
-    machine #(
-        .FAST_DISK(FAST_DISK))
-    machine(
+    machine machine(
         .dip(8'he1),
         .key_leds(),
         .font_wr(1'b0),

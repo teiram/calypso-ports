@@ -27,6 +27,14 @@ module memory(
     input [63:0] glow_din,
     output reg glow_done,
 
+    // the characters of the MultiFont card
+    input font_rd,
+    input [22:0] font_addr,
+    output reg [7:0] font_dout,
+    input load_wr,
+    input [22:0] load_addr,
+    input [7:0] load_din,
+
     // words of the GDC
     input gdc_rd,
     input gdc_wr,
@@ -71,6 +79,8 @@ module memory(
     reg gdc_wr_t;
     reg glow_rd_t;
     reg glow_wr_t;
+    reg font_t;
+    reg load_t;
     reg [22:0] rd_addr;
     reg [22:0] wr_addr;
     reg [7:0] wr_din;
@@ -80,8 +90,11 @@ module memory(
     reg [22:4] gl_raddr;
     reg [22:3] gl_waddr;
     reg [63:0] gl_din;
+    reg [22:0] ft_addr;
+    reg [22:0] ld_addr;
+    reg [7:0] ld_din;
 
-    initial {cpu_rd_t, cpu_wr_t, graph_t, gdc_rd_t, gdc_wr_t, glow_rd_t, glow_wr_t} = 7'd0;
+    initial {cpu_rd_t, cpu_wr_t, graph_t, gdc_rd_t, gdc_wr_t, glow_rd_t, glow_wr_t, font_t, load_t} = 9'd0;
 
     always @(posedge clk_sys) begin
         if (cpu_rd) begin
@@ -112,27 +125,38 @@ module memory(
             gl_waddr <= glow_waddr;
             gl_din <= glow_din;
         end
+        if (font_rd) begin
+            font_t <= ~font_t;
+            ft_addr <= font_addr;
+        end
+        if (load_wr) begin
+            load_t <= ~load_t;
+            ld_addr <= load_addr;
+            ld_din <= load_din;
+        end
     end
 
     /////////////////  OPERATIONS  /////////////////
 
-    localparam CPU_RD = 3'd0;
-    localparam CPU_WR = 3'd1;
-    localparam GRAPH = 3'd2;
-    localparam GDC_RD = 3'd3;
-    localparam GDC_WR = 3'd4;
-    localparam GLOW_RD = 3'd5;
-    localparam GLOW_WR = 3'd6;
+    localparam CPU_RD = 4'd0;
+    localparam CPU_WR = 4'd1;
+    localparam GRAPH = 4'd2;
+    localparam GDC_RD = 4'd3;
+    localparam GDC_WR = 4'd4;
+    localparam GLOW_RD = 4'd5;
+    localparam GLOW_WR = 4'd6;
+    localparam FONT = 4'd7;
+    localparam LOAD = 4'd8;
 
-    reg [6:0] done; // the toggles of the requests that have started
-    wire [6:0] want = {glow_wr_t, glow_rd_t, gdc_wr_t, gdc_rd_t, graph_t, cpu_wr_t, cpu_rd_t} ^ done;
+    reg [8:0] done; // the toggles of the requests that have started
+    wire [8:0] want = {load_t, font_t, glow_wr_t, glow_rd_t, gdc_wr_t, gdc_rd_t, graph_t, cpu_wr_t, cpu_rd_t} ^ done;
 
     reg [13:0] start; // 200 us and the commands that follow
     reg [9:0] refresh_cnt;
     reg refresh;
     reg [3:0] step;
     reg busy;
-    reg [2:0] op;
+    reg [3:0] op;
     reg [22:0] addr;
     reg [15:0] din;
     reg [15:0] dq;
@@ -145,7 +169,7 @@ module memory(
 
     initial begin
         start = 14'd0;
-        done = 7'd0;
+        done = 9'd0;
         command = CMD_NOP;
         sdram_dq_oe = 1'b0;
         busy = 1'b0;
@@ -154,7 +178,7 @@ module memory(
         refresh_cnt = 10'd0;
     end
 
-    wire write = op == CPU_WR | op == GDC_WR;
+    wire write = op == CPU_WR | op == GDC_WR | op == LOAD;
 
     always @(posedge clk)
         dq <= sdram_dq_i;
@@ -203,7 +227,7 @@ module memory(
             refresh <= 1'b0;
             sdram_a <= 13'd0;
             sdram_ba <= 2'd0;
-            done <= {glow_wr_t, glow_rd_t, gdc_wr_t, gdc_rd_t, graph_t, cpu_wr_t, cpu_rd_t};
+            done <= {load_t, font_t, glow_wr_t, glow_rd_t, gdc_wr_t, gdc_rd_t, graph_t, cpu_wr_t, cpu_rd_t};
         end else if (~&start) begin
             start <= start + 14'd1;
             sdram_a <= 13'd0;
@@ -219,7 +243,7 @@ module memory(
             end
         end else if (~busy) begin
             step <= 4'd1;
-            if (|want[1:0] | (~refresh & |want[6:2])) begin
+            if (|want[1:0] | (~refresh & |want[8:2])) begin
                 busy <= 1'b1;
                 command <= CMD_ACTIVE;
                 if (want[CPU_WR]) begin
@@ -249,6 +273,17 @@ module memory(
                     done[GDC_RD] <= ~done[GDC_RD];
                     addr <= {gd_addr, 1'b0};
                     {sdram_ba, sdram_a} <= {gd_addr[22:21], 1'b0, gd_addr[20:9]};
+                end else if (want[FONT]) begin
+                    op <= FONT;
+                    done[FONT] <= ~done[FONT];
+                    addr <= ft_addr;
+                    {sdram_ba, sdram_a} <= {ft_addr[22:21], 1'b0, ft_addr[20:9]};
+                end else if (want[LOAD]) begin
+                    op <= LOAD;
+                    done[LOAD] <= ~done[LOAD];
+                    addr <= ld_addr;
+                    din <= {ld_din, ld_din};
+                    {sdram_ba, sdram_a} <= {ld_addr[22:21], 1'b0, ld_addr[20:9]};
                 end else if (want[GLOW_RD]) begin
                     op <= GLOW_RD;
                     done[GLOW_RD] <= ~done[GLOW_RD];
@@ -263,10 +298,10 @@ module memory(
             end else if (refresh) begin
                 refresh <= 1'b0;
                 busy <= 1'b1;
-                op <= 3'd7;
+                op <= 4'd15;
                 command <= CMD_REFRESH;
             end
-        end else if (op == 3'd7) begin
+        end else if (op == 4'd15) begin
             if (step == 4'd5)
                 busy <= 1'b0;
         end else if (op == GRAPH | op == GLOW_RD) begin
@@ -295,7 +330,7 @@ module memory(
             if (step == 4'd2) begin
                 command <= CMD_WRITE;
                 // the masks are in A12 and A11
-                sdram_a <= {op == CPU_WR ? {~addr[0], addr[0]} : 2'b00, 3'b100, addr[8:1]};
+                sdram_a <= {op == GDC_WR ? 2'b00 : {~addr[0], addr[0]}, 3'b100, addr[8:1]};
                 sdram_dq_o <= din;
                 sdram_dq_oe <= 1'b1;
             end
@@ -312,6 +347,8 @@ module memory(
                 busy <= 1'b0;
                 if (op == CPU_RD) begin
                     cpu_dout <= addr[0] ? dq[15:8] : dq[7:0];
+                end else if (op == FONT) begin
+                    font_dout <= addr[0] ? dq[15:8] : dq[7:0];
                 end else begin
                     gdc_dout <= dq;
                     gdc_done <= 1'b1;

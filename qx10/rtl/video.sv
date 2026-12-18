@@ -34,7 +34,7 @@ module video(
     input [127:0] mem_dout,
     input mem_valid,
 
-    input [1:0] persistence, // original, medium, short, none
+    input persistence,
     output reg glow_rd,
     output [12:0] glow_raddr, // groups of 8 words
     input glow_valid,
@@ -214,8 +214,10 @@ module video(
             end
             default: state <= IDLE;
         endcase
-        if (reset)
+        if (reset) begin
             state <= IDLE;
+            m_show <= 2'd0; // or the last lines fill the screen
+        end
     end
 
     /////////////////  PIXELS  /////////////////
@@ -322,49 +324,69 @@ module video(
     reg [9:0] h_3;
     reg [9:0] h_4;
     reg [11:0] dots;
-    reg [1:0] mode_s;
-    reg [1:0] mode;
-    reg [1:0] clear_s;
-    reg [5:0] frame;
+    reg glow_s;
+    reg glow_on;
+    reg [1:0] start_up; // 3: waits for the memory. 2, 1: clears the glow
+    wire clearing = start_up != 2'd0;
+    reg [3:0] frame;
     reg [2:0] shake; // for the levels between two of the output
     reg [3:0] glow;
 
-    // Measured in a video of the monitor: almost half of the light goes at once, and the rest takes
-    // more than 3 s. 15 and 14 are the dots that are lit, highlighted and normal, and from 13 to 1
-    // they fade, in 6, 12 or 48 frames each step.
-    wire [5:0] slow = mode == 2'd0 ? 6'd48 : mode == 2'd1 ? 6'd24 : 6'd12;
-    reg [5:0] cnt_fast;
-    reg [5:0] cnt_mid;
-    reg go_fast;
-    reg go_mid;
-    reg go_slow;
-    wire go = old_dot >= 4'd9 ? go_fast : old_dot >= 4'd5 ? go_mid : go_slow;
-    wire [3:0] faded = mode == 2'd3 | clear_s[1] | old_dot == 4'd0 ? 4'd0 :
-                       old_dot >= 4'd14 ? old_dot - 4'd2 : old_dot - {3'd0, go};
-    wire [3:0] next_glow = pixel ? (~image_1 & attr[2] ? 4'd15 : 4'd14) : faded;
+    // As in the monitor, what has been lit for a while leaves more glow than what was lit for an
+    // instant, as when the text scrolls. But it all fades in less than a second, and the monitor takes
+    // several: with the few levels of the output that is annoying. The states are:
+    // 15: lit, with the full charge. 14: lit for three frames
+    // 13 to 11: fades after an instant, and then goes to 4
+    // 10 to 5: fades after the full charge. Or charges, if it is lit
+    // 4 to 1: the end of both
+    // Each step takes the frames of its period, or less if it starts late.
+    reg [3:0] periods[14]; // less 1
+    reg [13:0] go;
+    reg [3:0] faded;
+    reg [3:0] charged;
+    wire [3:0] next_glow = pixel ? charged : faded;
 
-    // what it shows, in eighths
+    always @(*) begin
+        case (old_dot)
+            4'd15: faded = 4'd10;
+            4'd14: faded = 4'd13;
+            4'd11: faded = go[11] ? 4'd4 : 4'd11;
+            4'd0: faded = 4'd0;
+            default: faded = old_dot - {3'd0, go[old_dot]};
+        endcase
+        if (~glow_on | clearing)
+            faded = 4'd0;
+        case (old_dot)
+            4'd15, 4'd10: charged = 4'd15;
+            4'd14: charged = 4'd6;
+            4'd4, 4'd3, 4'd2, 4'd1, 4'd0: charged = 4'd12;
+            default: charged = old_dot + 4'd1;
+        endcase
+    end
+
+    // what it shows, in eighths of a level of the output. Most of the light goes at once, more than in
+    // the monitor, and the levels are whole or halves, that do not flicker, until the last ones.
     reg [6:0] light;
 
     always @(*) begin
-        case (next_glow)
-            4'd15: light = 7'd120;
-            4'd14: light = 7'd80;
-            4'd13: light = 7'd92;
-            4'd12: light = 7'd68;
-            4'd11: light = 7'd53;
-            4'd10: light = 7'd38;
-            4'd9: light = 7'd34;
-            4'd8: light = 7'd31;
-            4'd7: light = 7'd29;
-            4'd6: light = 7'd24;
-            4'd5: light = 7'd17;
-            4'd4: light = 7'd15;
-            4'd3: light = 7'd8;
-            4'd2: light = 7'd5;
-            4'd1: light = 7'd3;
+        case (faded)
+            4'd13: light = 7'd16;
+            4'd12: light = 7'd12;
+            4'd11: light = 7'd8;
+            4'd10: light = 7'd24;
+            4'd9: light = 7'd20;
+            4'd8: light = 7'd16;
+            4'd7: light = 7'd12;
+            4'd6: light = 7'd12;
+            4'd5: light = 7'd8;
+            4'd4: light = 7'd8;
+            4'd3: light = 7'd6;
+            4'd2: light = 7'd4;
+            4'd1: light = 7'd2;
             default: light = 7'd0;
         endcase
+        if (pixel)
+            light = ~image_1 & attr[2] ? 7'd120 : 7'd80;
     end
 
     // each dot goes through the 8 thresholds in 8 frames, and its neighbours have others
@@ -372,22 +394,38 @@ module video(
     wire [2:0] threshold = {phase[0], phase[1], phase[2]};
     wire [3:0] shown = light[6:3] + {3'd0, light[2:0] > threshold};
 
-    initial {frame, shake, cnt_fast, cnt_mid} = 21'd0;
+    integer i;
+
+    initial begin
+        {frame, shake} = 7'd0;
+        start_up = 2'd3;
+        periods[0] = 4'd0;
+        periods[1] = 4'd15;
+        periods[2] = 4'd15;
+        periods[3] = 4'd7;
+        periods[4] = 4'd7;
+        periods[5] = 4'd3;
+        periods[6] = 4'd7;
+        periods[7] = 4'd3;
+        periods[8] = 4'd3;
+        periods[9] = 4'd0;
+        periods[10] = 4'd0;
+        periods[11] = 4'd1;
+        periods[12] = 4'd0;
+        periods[13] = 4'd0;
+    end
 
     always @(posedge clk_vid) begin
-        mode_s <= persistence;
-        mode <= mode_s;
-        clear_s <= {clear_s[0], reset};
+        glow_s <= persistence;
+        glow_on <= glow_s;
 
-        // the slower counts end with a faster one, so a step never lasts too little
         if (h == 10'd799 & v == 9'd420) begin
             shake <= shake + 3'd1;
-            frame <= frame + 6'd1 >= slow ? 6'd0 : frame + 6'd1;
-            cnt_fast <= frame + 6'd1 >= slow | cnt_fast + 6'd1 >= slow >> 3 ? 6'd0 : cnt_fast + 6'd1;
-            cnt_mid <= frame + 6'd1 >= slow | cnt_mid + 6'd1 >= slow >> 2 ? 6'd0 : cnt_mid + 6'd1;
-            go_fast <= cnt_fast == 6'd0;
-            go_mid <= cnt_mid == 6'd0;
-            go_slow <= frame == 6'd0;
+            frame <= frame + 4'd1;
+            for (i = 0; i < 14; i = i + 1)
+                go[i] <= (frame & periods[i]) == 4'd0;
+            if (clearing & ~(&start_up & reset))
+                start_up <= start_up - 2'd1;
         end
 
         old_word <= old_glow[{show_bank, h[9:2]}];
@@ -409,6 +447,13 @@ module video(
     reg [127:0] r_data;
     reg [7:0] r_index;
     reg r_bank;
+
+    // a reset of the computer does not stop the glow
+    reg [1:0] hold_s;
+    wire hold = hold_s[1];
+
+    always @(posedge clk)
+        hold_s <= {hold_s[0], &start_up};
 
     assign glow_raddr = r_group;
 
@@ -440,7 +485,7 @@ module video(
             if (first)
                 r_group <= 13'd0;
         end
-        if (reset)
+        if (hold)
             {r_cnt, r_wait, r_put} <= 7'd0;
     end
 
@@ -483,7 +528,7 @@ module video(
             w_index <= 8'd0;
             w_bank <= bank;
         end
-        if (reset)
+        if (hold)
             w_cnt <= 6'd0;
     end
 

@@ -1,15 +1,15 @@
-// Epson QX-10 with 256 KB of RAM, 128 KB of video RAM and the monochrome board
+// Epson QX-10 with 256 KB of RAM, 128 KB of video RAM, the monochrome board and the MultiFont card
 
-module machine #(
-    parameter FAST_DISK = 0 // for the simulation
-) (
+module machine(
     input clk, // 32 MHz, 8 times the CPU
     input clk_vid,
     input reset,
     input hasci,
+    input fast_disk,
+    input has_multifont,
     input [7:0] dip,
     input [63:0] host_time,
-    input [1:0] persistence,
+    input persistence,
 
     input font_wr,
     input [11:0] font_addr,
@@ -32,6 +32,9 @@ module machine #(
     output [22:3] glow_waddr,
     output [63:0] glow_din,
     input glow_done,
+    output multifont_rd,
+    output [22:0] multifont_addr,
+    input [7:0] multifont_dout,
     output gdc_rd,
     output gdc_wr,
     output [22:1] gdc_addr,
@@ -192,7 +195,8 @@ module machine #(
     wire [2:0] timer_1;
     wire [2:0] timer_2;
 
-    wire [7:0] slave_ir = {2'b00, timer_1[1], 2'b00, rtc_int, 1'b0, printer_int};
+    wire multifont_int;
+    wire [7:0] slave_ir = {multifont_int, 1'b0, timer_1[1], 2'b00, rtc_int, 1'b0, printer_int};
     wire [7:0] master_ir = {slave_int, fdc_int, 1'b0, sio_int, 2'b00, timer_1[2], 1'b0};
 
     pic master(
@@ -356,6 +360,7 @@ module machine #(
     wire [7:0] sio_dout;
     wire [7:0] rtc_dout;
     wire [7:0] gdc_dout_cpu;
+    wire [7:0] multifont_q;
     wire fdc_cs = io_addr[7:2] == 6'h0d;
     wire gdc_cs = io_addr[7:1] == 7'h1c;
     reg [7:0] io_din;
@@ -381,6 +386,7 @@ module machine #(
             8'b001111??: io_din = rtc_dout;
             8'b0100????: io_din = dma_dout;
             8'b0101????: io_din = dma_2_dout;
+            8'b1111110?: io_din = has_multifont ? multifont_q : 8'hff;
             default: io_din = 8'hff;
         endcase
     end
@@ -420,6 +426,28 @@ module machine #(
             endcase
         end
     end
+
+    /////////////////  MULTIFONT CARD  /////////////////
+
+    // in the slot 5, as it came from the factory
+    wire [16:0] font_offset;
+
+    assign multifont_addr = {6'b001010, font_offset}; // after the glow
+
+    multifont multifont(
+        .clk(clk),
+        .reset(reset | ~has_multifont),
+        .cs(io_addr[7:1] == 7'h7e),
+        .wr(io_wr_stb),
+        .rd(io_rd_end),
+        .a0(io_addr[0]),
+        .din(dout),
+        .dout(multifont_q),
+        .irq(multifont_int),
+        .font_rd(multifont_rd),
+        .font_addr(font_offset),
+        .font_dout(multifont_dout)
+    );
 
     /////////////////  TIMERS AND SOUND  /////////////////
 
@@ -554,7 +582,7 @@ module machine #(
         .ready(inserted),
         .motor({2{motor}}),
         .available(2'b11),
-        .fast(FAST_DISK != 0),
+        .fast(fast_disk),
         .a0(dma_fdc | io_addr[0]),
         .nRD(~((fdc_cs & io_rd) | fdc_dma_rd)),
         .nWR(~((fdc_cs & io_wr) | fdc_dma_wr)),
@@ -562,7 +590,7 @@ module machine #(
         .dout(fdc_dout),
         .int_o(fdc_int),
         .drq(fdc_drq),
-        .tc(dma_fdc & dma_last & dma_next),
+        .tc(dma_last & (fdc_dma_rd | fdc_dma_wr)),
         .img_mounted(img_mounted),
         .img_wp(1'b0),
         .img_size(img_size),
