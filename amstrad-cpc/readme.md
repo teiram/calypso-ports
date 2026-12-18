@@ -14,8 +14,12 @@ OS6128 + BASIC1.1 + AMSDOS + MF2 + OS664 + BASIC664 + AMSDOS + MF2
 
 Each part with 16KB size, so a file of 128KB
 
+To use the experimental tape player of the firmware, set `Tape Input` in Video & Audio to MCU. With EAR, the default,
+the tape is the audio input of the board.
+
 # Changelog
 
+- 0.9. Experimental MCU Tape player support
 - 0.8. Enable more distributors in OSD
 - 0.7. Fix Multiface 2 regression after 0.6
 - 0.6. Add support for Dandanator CPC Mini ROMs

@@ -52,7 +52,10 @@ module amstrad_calypso(
 
     output I2S_BCK,
     output I2S_LRCK,
-    output I2S_DATA
+    output I2S_DATA,
+
+    input MCU_AUDIO_IN,
+    output MCU_MOTOR_OUT
 );
 
 `ifdef BIG_OSD
@@ -75,6 +78,7 @@ localparam CONF_STR = {
     "F,E??,Load expansion;",
     "F,CDT,Load;",
     "F5,ROM,Load Dandanator ROM;",
+    "P4pTAP,CDT,CPC,Tape Player;",
     "TP,Unload Dandanator ROM;",
     `SEP
     "P1,Video & Audio;",
@@ -87,6 +91,7 @@ localparam CONF_STR = {
     "P1O3,Sync signals,Original,Filtered;",
     "P1OK,Tape sound,Disabled,Enabled;",
     "P1OL,Sound output,Stereo,Mono;",
+    "P1OQ,Tape Input,EAR,MCU;",
     "P1OO,Playcity,Disabled,Enabled;",
     "P2OI,Joysticks swap,No,Yes;",
     "P2OJ,Mouse,Disabled,Enabled;",
@@ -117,6 +122,7 @@ wire       st_mouse_en = status[19];
 wire       st_right_shift_mod = status[22];
 wire       st_keypad_mod = status[23];
 wire       st_playcity_ena = status[24];
+wire       st_tape_mcu = status[26];
 
 //////////////////////////////////////////////////////////////////////////
 wire clk_sys;
@@ -899,12 +905,12 @@ integer    ear_autostop_cnt = 0;
 reg        UART_RXd, UART_RXd2, tape_in;
 reg        tape_play;
 wire       tape_motor;
-//assign     UART_TX = tape_motor;
+assign     MCU_MOTOR_OUT = tape_motor;
 
 // detect tape input from UART, switch to external tape input for 5 secs
 // if signal transition detected
 always @(posedge clk_sys) begin
-    UART_RXd <= AUDIO_IN;
+    UART_RXd <= st_tape_mcu ? MCU_AUDIO_IN : AUDIO_IN;
     UART_RXd2 <= UART_RXd;
     tape_in <= UART_RXd2;
 
