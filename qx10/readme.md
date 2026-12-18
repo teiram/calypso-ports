@@ -23,6 +23,10 @@ core have programs that convert ImageDisk files (`tools/imd2edsk.py`) and TeleDi
 The European MultiFonts CP/M uses it. Its command `MFONT` shows the text with the characters of the card, and `NORM` goes back
 to the normal ones. MFBASIC can also write with all its typefaces.
 
+`MATRIX.DSK` starts CP/M and has a program for the card, `MATRIX`: the keys from 1 to 9 change its speed, S the size of the
+letters, and any other ends it. It needs the HASCI keyboard. The disk also has the source, the tools to build it with
+`SUBMIT MATRIX`, and WordStar.
+
 ## Keyboard
 Letters, digits and the numeric keypad are in their places. The other keys are:
 
@@ -64,6 +68,7 @@ In the ASCII keyboard the symbols with Shift are those of the original: " is Shi
 - LED2: on while a disk image is read or written
 
 # Changelog
+- 0.3. Fix the cursor keys in WordStar. Add a disk with a program for the MultiFont card
 - 0.2. Add the MultiFont card. The disks turn and step at the speed of the original. The glow of the dots is shorter,
   and a reset does not light wrong dots
 - 0.1. Initial release

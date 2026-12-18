@@ -121,6 +121,7 @@ module sio_channel #(
     reg tx_on;
     reg [1:0] rate;
     reg [7:0] fifo[4];
+    reg [7:0] last; // what was read stays there: WordStar reads it again
     reg [2:0] rx_cnt;
     reg [1:0] rx_rp;
     reg [1:0] rx_wp;
@@ -154,12 +155,15 @@ module sio_channel #(
     wire [7:0] rr1 = {2'b00, overrun, 4'b0011, ~tx_full & ~sending};
     wire [7:0] rr2 = wr1[2] ? {vector[7:5], cause, vector[1:0]} : vector;
 
-    assign dout = ~control ? fifo[rx_rp] : ptr == 3'd1 ? rr1 : ptr == 3'd2 & CHANNEL_B ? rr2 : rr0;
+    assign dout = ~control ? (rx_any ? fifo[rx_rp] : last) : ptr == 3'd1 ? rr1 : ptr == 3'd2 & CHANNEL_B ? rr2 : rr0;
 
     always @(posedge clk) begin
         old_clk <= bit_clk;
         tx_stb <= 1'b0;
         eoi <= 1'b0;
+
+        if (cs & rd & ~control & rx_any)
+            last <= fifo[rx_rp];
 
         if (rx_stb & rx_on) begin
             if (rx_cnt == 3'd3) begin
@@ -233,6 +237,7 @@ module sio_channel #(
             first <= 1'b1;
             vector <= 8'd0;
             rate <= 2'd0;
+            last <= 8'd0;
         end
     end
 

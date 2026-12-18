@@ -1,6 +1,6 @@
 CORE_ID=qx10
 PROJECT_NAME=qx10
-VERSION=0.2
+VERSION=0.3
 BITSTREAM_FILE=output_files/qx10.rbf
-EXTRA_BINARIES=readme.md
+EXTRA_BINARIES=readme.md extra-binaries/qx10.rom
 EXTRA_SUBMODULES=../common/T80 ../common/t48 ../common/mist-modules

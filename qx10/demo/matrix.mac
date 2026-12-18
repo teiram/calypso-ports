@@ -1,0 +1,583 @@
+; Digital rain for the Epson QX-10 with the MultiFont card. The card gives the katakana, and the
+; phosphor of the monitor the trails. It runs on CP/M. The keys from 1 to 9 change the speed, S the
+; size of the letters, and any other ends it.
+;
+; In the QX-10, with M80 and L80:
+;   M80 =MATRIX/Z
+;   L80 /P:100,MATRIX,MATRIX/N/E
+; In a PC:
+;   sjasmplus --raw=matrix.com build.asm
+
+BDOS    equ 5
+GDCP    equ 38h         ; parameters, and status when read
+GDCC    equ 39h         ; commands
+ZOOMP   equ 3ah         ; width of the dots, less 1
+CARD    equ 0fch
+CARDS   equ 0fdh        ; status
+GPAGE   equ 1000h       ; words of the video RAM: the text of CP/M is at 0
+MAXCOL  equ 40
+LETTRS  equ 64
+
+        ld (oldsp),sp
+        ld sp,stack
+        ld hl,glyphs
+        ld de,glyphs+1
+        ld bc,LETTRS*40-1
+        ld (hl),0
+        ldir
+        call load
+        jr nc,found
+        ld de,nocard
+        ld c,9
+        call BDOS
+        ld sp,(oldsp)
+        ret
+
+found:  ld a,r
+        ld l,a
+        ld h,5ah
+        ld (seed),hl
+        ld a,8          ; the key 3
+        ld (speed),a
+        xor a
+        ld (steps),a
+        ld (size),a
+        call resize
+
+frame:  call vsync
+        ld a,(speed)            ; steps of the rain in this frame, in sixteenths
+        ld hl,steps
+        add a,(hl)
+move:   ld (hl),a
+        sub 16
+        jr c,moved
+        ld (hl),a
+        push af
+        call fall
+        pop af
+        ld hl,steps
+        jr move
+moved:  call change
+        call change
+        ld hl,ticks
+        inc (hl)
+        ld a,(hl)
+        and 7
+        jr nz,frame
+        ld c,6          ; a key, without echo
+        ld e,0ffh
+        call BDOS
+        or a
+        jp z,frame
+        ld e,a
+        and 0dfh
+        cp 'S'
+        jr nz,digit
+        ld a,(size)
+        inc a
+        cp 3
+        jr c,newsiz
+        xor a
+newsiz: ld (size),a
+        call resize
+        jp frame
+digit:  ld a,e
+        sub '1'
+        cp 9
+        jr nc,leave
+        ld e,a
+        ld d,0
+        ld hl,rates
+        add hl,de
+        ld a,(hl)
+        ld (speed),a
+        jp frame
+leave:
+
+; The lines that scroll make the BIOS set its screen again
+        call text
+        ld b,26
+feed:   push bc
+        ld de,crlf
+        ld c,9
+        call BDOS
+        pop bc
+        djnz feed
+        ld sp,(oldsp)
+        ret
+
+; ---------------- rain ----------------
+
+; Starts the rain in the size (size): the dots are 1, 2 or 4 times as big
+resize: ld a,(size)
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,sizes
+        add hl,de
+        ld de,ncols
+        ld bc,4
+        ldir
+        call columns
+        jp picture
+
+; A column: row of the head, frames until it moves, frames of each step, letters that are lit
+columns:
+        ld ix,cols
+        ld b,MAXCOL
+colnxt: push bc
+        call restart
+        call random     ; at the start they are more scattered
+        and 31
+        neg
+        ld (ix+0),a
+        ld (ix+1),1
+        ld bc,4
+        add ix,bc
+        pop bc
+        djnz colnxt
+        ret
+
+restart:
+        call random
+        and 7
+        cpl
+        ld (ix+0),a     ; -1 to -8
+        call random
+        and 7
+        ld hl,speeds
+        add a,l
+        ld l,a
+        jr nc,same
+        inc h
+same:   ld a,(hl)
+        ld (ix+1),a
+        ld (ix+2),a
+        call random
+        and 3
+        add a,4
+        ld hl,size      ; less letters if they are bigger
+        ld b,(hl)
+        inc b
+less:   dec b
+        jr z,lenok
+        srl a
+        jr less
+lenok:  ld (ix+3),a
+        ret
+
+fall:   ld ix,cols
+        xor a
+falnxt: ld (col),a
+        dec (ix+1)
+        jr nz,falskp
+        ld a,(ix+2)
+        ld (ix+1),a
+        inc (ix+0)
+        ld a,(ix+0)
+        ld hl,nrows
+        cp (hl)
+        call c,draw
+        ld a,(ix+0)
+        sub (ix+3)
+        ld hl,nrows
+        cp (hl)
+        jr nc,falskp
+        push af
+        call erase
+        pop af
+        inc a
+        ld hl,nrows
+        cp (hl)
+        call z,restart
+falskp: ld bc,4
+        add ix,bc
+        ld a,(col)
+        inc a
+        ld hl,ncols
+        cp (hl)
+        jr nz,falnxt
+        ret
+
+; Another letter in the place of one that is lit
+change: call random
+        and 63
+        ld hl,ncols
+        cp (hl)
+        ret nc
+        ld (col),a
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        ld de,cols
+        add hl,de
+        push hl
+        pop ix
+        call random
+        and 7
+        cp (ix+3)
+        ret nc
+        ld b,a
+        ld a,(ix+0)
+        sub b
+        ld hl,nrows
+        cp (hl)
+        ret nc
+        ; goes on in draw
+
+; ---------------- display ----------------
+
+; A letter by chance in the row A of the column (col). The interrupts of CP/M use the GDC too, so
+; each letter is a whole for them. In the mixed mode the GDC goes down two lines at a time: first
+; the even lines and then the odd ones.
+draw:   call place
+        call random
+        and LETTRS-1
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld b,h
+        ld c,l
+        add hl,hl
+        add hl,hl
+        add hl,bc       ; 40 bytes each
+        ld bc,glyphs
+        add hl,bc
+        di
+        call half
+        ex de,hl
+        ld bc,40
+        add hl,bc
+        ex de,hl
+        call half
+        ei
+        ret
+
+; 10 words from HL to DE
+half:   call empty
+        call cursor
+        ld a,4ch        ; down
+        out (GDCC),a
+        xor a
+        out (GDCP),a
+        ld a,20h        ; write words
+        out (GDCC),a
+        ld c,GDCP
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        call empty
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        outi
+        ret
+
+erase:  call place
+        di
+        call erahlf
+        ld hl,40
+        add hl,de
+        ex de,hl
+        call erahlf
+        ei
+        ret
+erahlf: call empty
+        call cursor
+        ld a,4ch        ; down, 10 words
+        out (GDCC),a
+        xor a
+        out (GDCP),a
+        ld a,9
+        out (GDCP),a
+        xor a
+        out (GDCP),a
+        ld a,20h
+        out (GDCC),a
+        xor a
+        out (GDCP),a
+        out (GDCP),a
+        ret
+
+; DE: address of the row A of the column (col)
+place:  ld l,a
+        ld h,0
+        add hl,hl
+        ld de,rtable
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld a,(col)
+        add a,e
+        ld e,a
+        ret nc
+        inc d
+        ret
+
+cursor: ld a,49h
+        out (GDCC),a
+        ld a,e
+        out (GDCP),a
+        ld a,d
+        out (GDCP),a
+        ld a,4ah        ; all the dots
+        out (GDCC),a
+        ld a,0ffh
+        out (GDCP),a
+        out (GDCP),a
+        ret
+
+empty:  in a,(GDCP)
+        and 4
+        jr z,empty
+        ret
+
+vsync:  in a,(GDCP)
+        and 20h
+        jr nz,vsync
+vswait: in a,(GDCP)
+        and 20h
+        jr z,vswait
+        ret
+
+; Shows the page of graphics, empty
+picture:
+        di
+        call empty
+        ld a,0ch        ; display off
+        out (GDCC),a
+        call wipe
+        ld hl,(zooms)
+        call zoom
+        ld hl,graph
+        jr area
+
+; Shows the text of CP/M
+text:   di
+        call empty
+        ld a,0ch
+        out (GDCC),a
+        call wipe
+        ld hl,0
+        call zoom
+        ld hl,chars
+area:   call empty
+        ld a,70h
+        out (GDCC),a
+        ld bc,400h+GDCP
+        otir
+        ld a,0dh        ; display on
+        out (GDCC),a
+        ei
+        ret
+
+; L: of the GDC, for the lines. H: of the dots of the line
+zoom:   call empty
+        ld a,46h
+        out (GDCC),a
+        ld a,l
+        out (GDCP),a
+        ld a,h
+        out (ZOOMP),a
+        ret
+
+wipe:   ld de,GPAGE
+        call cursor
+        ld a,4ch        ; to the right, 16000 words
+        out (GDCC),a
+        ld a,2
+        out (GDCP),a
+        ld a,low 15999
+        out (GDCP),a
+        ld a,high 15999
+        out (GDCP),a
+        call empty
+        ld a,20h
+        out (GDCC),a
+        xor a
+        out (GDCP),a
+        out (GDCP),a
+busy:   in a,(GDCP)     ; until the FIFO is empty and it does not draw
+        and 0ch
+        cp 4
+        jr nz,busy
+        ret
+
+graph:  db low GPAGE, high GPAGE, 0, 59h  ; 400 lines of graphics
+chars:  db 0, 0, 0, 19h                 ; 400 lines of text
+
+; ---------------- card ----------------
+
+; The letters, mirrored: the GDC has the dot of the left in the lowest bit, and the card gives it in
+; the highest. With carry if the card does not answer.
+load:   ld b,64                 ; what was not read
+drain:  in a,(CARDS)
+        rla
+        jr nc,lstart
+        in a,(CARD)
+        djnz drain
+lstart: ld hl,codes
+        ld ix,glyphs
+        ld b,LETTRS
+lnext:  push bc
+        ld c,0c0h               ; for the screen
+        call put
+        ld c,(hl)
+        inc hl
+        call nc,put
+        ld c,(hl)
+        inc hl
+        call nc,put
+        call nc,get             ; status
+        jr c,lfail
+        and 0c0h
+        cp 40h                  ; for the screen, and it is valid
+        jr nz,lfail
+        ld b,9                  ; pairs of lines
+llines: call line
+        jr c,lfail
+        ld (ix+0),e
+        ld (ix+1),d
+        call line
+        jr c,lfail
+        ld (ix+20),e
+        ld (ix+21),d
+        inc ix
+        inc ix
+        djnz llines
+        ld de,22                ; the last pair is empty
+        add ix,de
+        pop bc
+        djnz lnext
+        in a,(CARDS)            ; ends its interrupt
+        or a
+        ret
+lfail:  pop bc
+        scf
+        ret
+
+; A line of dots in DE, with each dot twice as wide
+line:   call get
+        ret c
+        ld c,a
+        call get
+        ret c
+        ld e,a
+        ld d,c
+        sla e
+        rl d
+        or e
+        ld e,a
+        ld a,d
+        or c
+        ld d,a
+        ret
+
+put:    ld de,0
+putwt:  in a,(CARDS)
+        rra
+        jr nc,putrdy
+        dec de
+        ld a,d
+        or e
+        jr nz,putwt
+        scf
+        ret
+putrdy: ld a,c
+        out (CARD),a
+        or a
+        ret
+
+get:    ld de,0
+getwt:  in a,(CARDS)
+        rla
+        jr c,getrdy
+        dec de
+        ld a,d
+        or e
+        jr nz,getwt
+        scf
+        ret
+getrdy: in a,(CARD)
+        or a
+        ret
+
+; ---------------- numbers ----------------
+
+random: push hl
+        ld hl,(seed)
+        ld a,h
+        rra
+        ld a,l
+        rra
+        xor h
+        ld h,a
+        ld a,l
+        rra
+        ld a,h
+        rra
+        xor l
+        ld l,a
+        xor h
+        ld h,a
+        ld (seed),hl
+        pop hl
+        ret
+
+; ---------------- data ----------------
+
+nocard: db "The MultiFont card does not answer.",13,10,"$"
+crlf:   db 13,10,"$"
+speeds: db 2,2,3,3,3,4,5,6
+; columns, rows, and what zoom needs
+sizes:  db 40,20,00h,0
+        db 20,10,10h,1
+        db 10,5,30h,3
+rates:  db 3,5,8,12,16,20,24,28,32
+
+codes:  dw 122h,124h,126h,128h,12ah,12bh,12dh,12fh,131h,133h,135h,137h,139h,13bh,13dh,13fh
+        dw 141h,144h,146h,148h,14ah,14bh,14ch,14dh,14eh,14fh,152h,155h,158h,15bh,15eh,15fh
+        dw 160h,161h,162h,164h,166h,168h,169h,16ah,16bh,16ch,16dh,16fh,172h,173h
+        dw 12ch,12eh,130h,136h,138h,140h,150h,156h
+        dw 70h,71h,72h,73h,74h,75h,76h,77h,78h,79h
+
+rtable: dw GPAGE+0,GPAGE+800,GPAGE+1600,GPAGE+2400
+        dw GPAGE+3200,GPAGE+4000,GPAGE+4800,GPAGE+5600
+        dw GPAGE+6400,GPAGE+7200,GPAGE+8000,GPAGE+8800
+        dw GPAGE+9600,GPAGE+10400,GPAGE+11200,GPAGE+12000
+        dw GPAGE+12800,GPAGE+13600,GPAGE+14400,GPAGE+15200
+
+; not in the file
+glyphs  equ $
+cols    equ glyphs+LETTRS*40
+col     equ cols+MAXCOL*4
+ticks   equ col+1
+speed   equ ticks+1
+steps   equ speed+1
+size    equ steps+1
+ncols   equ size+1
+nrows   equ ncols+1
+zooms   equ nrows+1
+seed    equ zooms+2
+oldsp   equ seed+2
+stack   equ oldsp+2+128
+
+        end
