@@ -197,7 +197,7 @@ localparam CONF_STR = {
 	"T2,Remove Cardrige;",
 	"T0,Hard Reset;",
 	"T1,Reset;",
-	"V,v1.00.",`BUILD_DATE
+  "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
 
 wire        cart_remove = status[2];
@@ -217,13 +217,11 @@ wire        kblayout = ~status[15];
 wire        ledb;
 assign      LED[0] = ledb;
 
-wire clk57, pll_locked;
+wire clk57, clk57_sdram, pll_locked;
 pll pll(
 	.inclk0(CLK12M),
 	.c0(clk57),
-`ifdef USE_HDMI
-	.c1(HDMI_PCLK),
-`endif
+	.c1(clk57_sdram),
 	.locked(pll_locked)
 	);
 
@@ -236,7 +234,8 @@ pll pll(
 
 `ifdef USE_SDRAM
 assign SDRAM_CKE = 1;
-assign SDRAM_CLK = clk57;
+// 2 ns earlier than clk57, for the hold time of the SDRAM inputs
+assign SDRAM_CLK = clk57_sdram;
 `else
 assign SDRAM_CKE = 0;
 assign SDRAM_CLK = 0;
