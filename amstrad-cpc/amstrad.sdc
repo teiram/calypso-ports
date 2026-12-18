@@ -35,15 +35,20 @@ set_input_delay -add_delay -clock_fall -clock [get_clocks {SPI_SCK}] 1.000 [get_
 set_output_delay -add_delay -clock_fall -clock [get_clocks {SPI_SCK}] 1.000 [get_ports {SPI_DO}]
 
 # ---- SDRAM -------------------------------------------------------------------
-# Read side (SDRAM_DQ driven by the SDRAM, sampled on clk[0]).
-set_input_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
-set_input_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+# SDRAM_CLK is clk[1], 2 ns earlier than clk[0], the clock of the controller.
+set sdram_clk ${pll_base}|clk[1]
 
-# Write side. -max 1.5 models the SDRAM access time; -min 1.0 models the SDRAM
-# hold time (tDH ~1ns). A more negative -min would TIGHTEN hold, so relax by
-# making -min more positive. Verified: -0.8 failed, 1.0 passes all corners.
-set_output_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
-set_output_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -min 1.0 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+# Read side (SDRAM_DQ driven by the SDRAM, sampled on clk[0]).
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+
+# The data is taken at the second edge of clk[0] after the one of SDRAM_CLK.
+set_multicycle_path -from [get_clocks $sdram_clk] -to [get_clocks ${pll_base}|clk[0]] -setup -end 2
+
+# Write side: 1.5 ns is the setup time of the SDRAM and 0.8 ns its hold time, as a
+# negative -min. Don't raise it if hold fails: move SDRAM_CLK earlier.
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min -0.8 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
 
 set_false_path -to [get_ports {SDRAM_CLK}]
 

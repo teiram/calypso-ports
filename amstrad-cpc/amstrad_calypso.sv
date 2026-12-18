@@ -126,11 +126,13 @@ wire       st_tape_mcu = status[26];
 
 //////////////////////////////////////////////////////////////////////////
 wire clk_sys;
+wire clk_sdram;
 wire locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
+    .c1(clk_sdram),
     .locked(locked)
 );
 
@@ -366,7 +368,8 @@ wire  [7:0] ram_dout;
 wire [15:0] vram_dout;
 wire [14:0] vram_addr;
 
-assign SDRAM_CLK = clk_sys;
+// 2 ns earlier than clk_sys, for the hold time of the SDRAM inputs
+assign SDRAM_CLK = clk_sdram;
 
 sdram sdram(
     .SDRAM_DQ(SDRAM_DQ),

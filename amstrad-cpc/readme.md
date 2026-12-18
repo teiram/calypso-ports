@@ -19,7 +19,7 @@ the tape is the audio input of the board.
 
 # Changelog
 
-- 0.9. Experimental MCU Tape player support
+- 0.9. Experimental MCU Tape player support. Better SDRAM timing
 - 0.8. Enable more distributors in OSD
 - 0.7. Fix Multiface 2 regression after 0.6
 - 0.6. Add support for Dandanator CPC Mini ROMs
