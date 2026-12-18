@@ -238,9 +238,6 @@
 [submodule "pmd85/PMD85_MiSTer"]
 	path = pmd85/PMD85_MiSTer
 	url = https://github.com/teiram/PMD85_MiSTer
-[submodule "sharpmz/SharpMZ_MiSTer"]
-	path = sharpmz/SharpMZ_MiSTer
-	url = https://github.com/teiram/SharpMZ_MiSTer
 [submodule "trucco/Multicore"]
 	path = trucco/Multicore
 	url = https://gitlab.com/victor.trucco/Multicore.git
