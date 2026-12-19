@@ -1,0 +1,52 @@
+# Information
+Commodore 128 port based on the [MiSTer core](https://github.com/MiSTer-devel/C128_MiSTer).
+
+The C128, C64 and CP/M modes work, with 40 or 80 columns, two disk drives and two joysticks.
+# Usage
+A C128.ROM file must be in the root folder of the SD card or in the core's folder. It has 72 KB, with these ROMs in
+this order:
+
+- C64 BASIC (8 KB)
+- C64 KERNAL (8 KB)
+- C128 editor, Z80 BIOS and C128 KERNAL (16 KB)
+- C128 BASIC (32 KB)
+- Characters, C64 and C128 (8 KB)
+
+It is the same file as boot0.rom of the MiSTer core.
+## Options
+- Disk 8 and Disk 9. The images in the drives
+- Force C64 Mode. Starts as a C64
+- Video Output. The screen with 40 or 80 columns. It is also the 40/80 DISPLAY key, that the computer reads when it
+  starts: use Reset after changing it
+- Swap Joysticks. The first joystick is in port 1. Many games want it in port 2
+## Disks
+The io controller is the disk drive. It needs the firmware 0.27 or newer, the disks do not work with the older ones.
+
+D64, D71 and D81 images can be used, in any of the two drives. The disks are read only for now.
+
+The directory, loading programs, reading files and the direct access commands that CP/M uses work. There is no 1541
+processor, so programs with their own fast loader or with copy protection do not load.
+
+CP/M starts by itself after a Reset with its disk in drive 8. From BASIC, use BOOT.
+## Keys
+- End: RUN/STOP
+- F11: RESTORE
+- F9: ↑
+- F10: =
+- Esc: ESC
+- Windows: Commodore
+- Keypad *: HELP
+- Pause: NO SCROLL
+- Page Down: LINE FEED
+- Caps Lock: CAPS LOCK
+- AltGr + F1 to F8: ESC, ALT, TAB, CAPS LOCK, HELP, LINE FEED, 40/80 DISPLAY, NO SCROLL
+- AltGr + cursor keys: the cursor keys of the top row. In CP/M it is the other way around
+- AltGr + Shift: SHIFT LOCK
+## LEDs
+- LED 0: off while a file is loading
+- LED 4: the ROM is loaded
+- LED 6: C128 mode
+- LED 7: the Z80 is running
+
+# Changelog
+- 0.1. Initial release

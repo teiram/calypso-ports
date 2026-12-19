@@ -69,7 +69,13 @@ module c128_calypso(
     output        UART_DTR,
     input         UART_DSR,
     
-    output [7:0]  AUX
+    output        IEC_EXT_RESET,
+    inout         IEC_EXT_SRQ,
+    inout         IEC_EXT_DATA,
+    inout         IEC_EXT_CLK,
+    output        IEC_EXT_ATN,
+
+    output [2:0]  AUX
 
 );
 
@@ -116,12 +122,15 @@ localparam bit USE_AUDIO_IN = 0;
 wire TAPE_SOUND=UART_RX;
 `endif
 
-assign LED[0] = ~ioctl_download; 
+assign LED[0] = ~ioctl_download;
 
 `include "build_id.v"
 parameter CONF_STR = {
     "C128;;",
     "F0,ROM,Reload ROM;",
+    "S0U,D64D71D81,Disk 8;",
+    "S1U,D64D71D81,Disk 9;",
+    `SEP
     "O2,Force C64 Mode,No,Yes;",
     "O45,Scanlines,Off,25%,50%,75%;",
     `SEP
@@ -134,7 +143,7 @@ parameter CONF_STR = {
 
 /////////////////  CLOCKS  ////////////////////////
 wire pll_locked;
-wire clk_sys;
+wire clk_sys /* synthesis keep */;
 wire clk64 /* synthesis keep */;
 
 pll pll(
@@ -207,8 +216,8 @@ localparam TOT_DISKS = 1;
 wire [31:0] sd_lba[TOT_DISKS];
 wire   [5:0] sd_blk_cnt[TOT_DISKS];
 wire [31:0] sd_lba_mux;
-reg [TOT_DISKS-1:0] sd_rd /* synthesis keep */;
-reg [TOT_DISKS-1:0] sd_wr;
+wire [TOT_DISKS-1:0] sd_rd;
+wire [TOT_DISKS-1:0] sd_wr;
 wire [TOT_DISKS-1:0] sd_ack /* synthesis keep */;
 wire sd_ack_mux;
 wire [8:0] sd_buff_addr /* synthesis keep */;
@@ -233,10 +242,17 @@ wire [10:0] ps2_key = {key_strobe, key_pressed, key_extended, key_code};
 wire  [24:0] ps2_mouse;
 
 
+wire [7:0] iec_tx_data;
+wire iec_tx_strobe;
+wire [7:0] iec_rx_data;
+wire iec_rx_strobe;
+wire iec_rx_start;
+
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
     .SD_IMAGES(TOT_DISKS),
-    .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
+    .SERIAL_CHANNEL(3'd3),
+    .FEATURES(32'h80000 | (BIG_OSD << 13) | (HDMI << 14))) // FEAT_IEC, the firmware is the disk drive
 user_io(
     .clk_sys(clk_sys),
     .clk_sd(clk_sys),
@@ -270,12 +286,27 @@ user_io(
     .img_mounted(img_mounted),
     .img_size(img_size),
 
+    .serial_data(iec_tx_data),
+    .serial_strobe(iec_tx_strobe),
+    .serial_rx_data(iec_rx_data),
+    .serial_rx_strobe(iec_rx_strobe),
+    .serial_rx_start(iec_rx_start),
+
     .joystick_0(joy0),
     .joystick_1(joy1)
 );
 
-wire  [15:0] joyA, joyB, joyC, joyD;
-wire  [15:0] joy = joy0 | joy1;
+wire [15:0] joyA = joy0;
+wire [15:0] joyB = joy1;
+wire [15:0] joyC = 16'd0;
+wire [15:0] joyD = 16'd0;
+// The buttons that type keys in the MiSTer core (Mod1, Mod2) are not used
+wire [15:0] joy = 16'd0;
+
+wire data_io_download;
+wire [7:0] data_io_index;
+wire data_io_wr;
+wire [7:0] data_io_data;
 
 data_io data_io(
     .clk_sys(clk_sys),
@@ -291,11 +322,27 @@ data_io data_io(
     .SPI_DI(SPI_DI),
     .SPI_DO(SPI_DO),
     .ioctl_fileext(img_ext),
-    .ioctl_download(ioctl_download),
-    .ioctl_index(ioctl_index),
-    .ioctl_wr(ioctl_wr),
-    .ioctl_addr(ioctl_addr),
-    .ioctl_dout(ioctl_data)
+    .ioctl_download(data_io_download),
+    .ioctl_index(data_io_index),
+    .ioctl_wr(data_io_wr),
+    .ioctl_addr(),
+    .ioctl_dout(data_io_data)
+);
+
+ioctl_fifo ioctl_fifo(
+    .clk(clk_sys),
+
+    .in_download(data_io_download),
+    .in_wr(data_io_wr),
+    .in_index(data_io_index),
+    .in_data(data_io_data),
+
+    .busy(ioctl_req_wr),
+    .out_download(ioctl_download),
+    .out_wr(ioctl_wr),
+    .out_index(ioctl_index),
+    .out_addr(ioctl_addr),
+    .out_data(ioctl_data)
 );
 
 wire bootrom /*synthesis keep */ = ioctl_index[5:0] == 0;                                 // MRA index 0 or any boot*.rom
@@ -1198,12 +1245,9 @@ fpga64_sid_iec #(
    .iec_data_o(c64_iec_data_o),
    .iec_clk_o(c64_iec_clk_o),
    .iec_srq_n_o(c64_iec_srq_n_o),
-//   .iec_data_i(c64_iec_data_i),
-//   .iec_clk_i(c64_iec_clk_i),
-//   .iec_srq_n_i(c64_iec_srq_n_i),
-    .iec_srq_n_i(1'b1),
-    .iec_clk_i(1'b1),
-    .iec_data_i(1'b1),
+   .iec_data_i(c64_iec_data_i),
+   .iec_clk_i(c64_iec_clk_i),
+   .iec_srq_n_i(c64_iec_srq_n_i),
     
    .pb_i(pb_i),
    .pb_o(pb_o),
@@ -1368,7 +1412,7 @@ always @(posedge clk_sys) begin
    end
 end
 
-wire disk_parport = ~status[44];
+wire disk_parport = 1'b0;     // The drive in the io controller has no parallel cable
 
 reg disk_access;
 always @(posedge clk_sys) begin
@@ -1390,54 +1434,57 @@ always @(posedge clk_sys) begin
    else disk_access <= 0;
 end
 
-wire ext_iec_en = status[25];
-wire [6:0] USER_IN;
-wire [6:0] USER_OUT;
+// IEC bus: the computer and the drives in the firmware. With IEC_EXTERNAL also the
+// connector in the AUX pins, that needs pull-up resistors. The lines are open
+// collector, any of them can pull them down.
+wire iec_dev_clk;
+wire iec_dev_data;
 
-iec_io iec_io_clk
-(
-   .clk(clk_sys),
-   .ext_en(ext_iec_en),
+`ifdef IEC_EXTERNAL
+wire iec_ext_clk = IEC_EXT_CLK;
+wire iec_ext_data = IEC_EXT_DATA;
+wire iec_ext_srq = IEC_EXT_SRQ;
+assign IEC_EXT_DATA = (c64_iec_data_o & iec_dev_data) ? 1'bZ : 1'b0;
+assign IEC_EXT_CLK = (c64_iec_clk_o & iec_dev_clk) ? 1'bZ : 1'b0;
+assign IEC_EXT_SRQ = c64_iec_srq_n_o ? 1'bZ : 1'b0;
+assign IEC_EXT_RESET = reset_n;
+assign IEC_EXT_ATN = c64_iec_atn;
+`else
+wire iec_ext_clk = 1'b1;
+wire iec_ext_data = 1'b1;
+wire iec_ext_srq = 1'b1;
+assign IEC_EXT_DATA = 1'bZ;
+assign IEC_EXT_CLK = 1'bZ;
+assign IEC_EXT_SRQ = 1'bZ;
+assign IEC_EXT_RESET = 1'bZ;
+assign IEC_EXT_ATN = 1'bZ;
+`endif
 
-   .cpu_o(c64_iec_clk_o),
-   .drive_o(drive_iec_clk_o),
-   .ext_o(USER_IN[2]),
+iec_device #(
+    .CLK_HZ(32_000_000)
+) iec_device(
+    .clk(clk_sys),
+    .reset(~reset_n),
 
-   .cpu_i(c64_iec_clk_i),
-   .drive_i(drive_iec_clk_i),
-   .ext_i(USER_OUT[2])
+    .atn_i(c64_iec_atn),
+    .clk_i(c64_iec_clk_o & iec_ext_clk),
+    .data_i(c64_iec_data_o & iec_ext_data),
+    .clk_o(iec_dev_clk),
+    .data_o(iec_dev_data),
+
+    .tx_data(iec_tx_data),
+    .tx_strobe(iec_tx_strobe),
+    .rx_start(iec_rx_start),
+    .rx_strobe(iec_rx_strobe),
+    .rx_data(iec_rx_data)
 );
 
-iec_io iec_io_data
-(
-   .clk(clk_sys),
-   .ext_en(ext_iec_en),
+assign c64_iec_clk_i = iec_ext_clk & iec_dev_clk;
+assign c64_iec_data_i = iec_ext_data & iec_dev_data;
+assign c64_iec_srq_n_i = iec_ext_srq;
 
-   .cpu_o(c64_iec_data_o),
-   .drive_o(drive_iec_data_o),
-   .ext_o(USER_IN[4]),
-
-   .cpu_i(c64_iec_data_i),
-   .drive_i(drive_iec_data_i),
-   .ext_i(USER_OUT[4])
-);
-
-iec_io iec_io_srq_n
-(
-   .clk(clk_sys),
-   .ext_en(ext_iec_en),
-
-   .cpu_o(c64_iec_srq_n_o),
-   .drive_o(drive_iec_srq_n_o),
-   .ext_o(USER_IN[6]),
-
-   .cpu_i(c64_iec_srq_n_i),
-   .drive_i(drive_iec_srq_n_i),
-   .ext_i(USER_OUT[6])
-);
-
-assign USER_OUT[3] = (reset_n & ~status[6]) | ~ext_iec_en;
-assign USER_OUT[5] = c64_iec_atn | ~ext_iec_en;
+assign sd_rd = 'd0;
+assign sd_wr = 'd0;
 
 wire hblank;
 wire vblank;
@@ -1648,6 +1695,8 @@ wire       pc2_n_o;
 wire       flag2_n_i;
 wire       sp2_i, sp2_o, sp1_o, sp1_i;
 wire       cnt2_i, cnt2_o, cnt1_o, cnt1_i;
+wire [1:0] USER_OUT;
+wire [1:0] USER_IN;
 
 always_comb begin
    pa2_i       = 1;
@@ -1721,11 +1770,6 @@ end
 wire cass_rtc = ~cass_motor;
 
 
-////////////////  Console  ////////////////////////
-
-wire [31:0] joya = status[3] ? joy1 : joy0;
-wire [31:0] joyb = status[3] ? joy0 : joy1;
-
 ////////////////////////////////////////////
 // CORE
 ////////////////////////////////////////////
@@ -1774,10 +1818,5 @@ mist_video(
     .scanlines(status[5:4]),
     .ypbpr(ypbpr)
 );
-
-assign AUX[0] = vicHsync;
-assign AUX[1] = vicVsync;
-assign AUX[2] = vdcHsync;
-assign AUX[3] = vdcVsync;
 
 endmodule

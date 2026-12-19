@@ -1,0 +1,24 @@
+Commodore 128
+Manufacturer: Commodore
+Year:    1985
+Country: USA
+CPU:     8502@2Mhz, Z80@4Mhz
+Memory:  128Kb
+Video:   VIC-IIe, 40 columns
+         VDC, 80 columns
+Sound:   SID, 3 channels
+Disks:   D64, D71, D81
+----------------------------
+Needs C128.ROM
+End       : Run/Stop
+F11       : Restore
+Windows   : Commodore key
+AltGr+F2  : Alt
+Pause     : No scroll
+ 
+Disks are read only and need
+the firmware 0.27 or newer
+ 
+BOOT starts CP/M
+
+

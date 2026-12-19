@@ -29,6 +29,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/iec_io.sv
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 set_global_assignment -name QIP_FILE pll.qip
 set_global_assignment -name VERILOG_FILE sdram.v
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/iec/iec_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ioctl_fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE c128_calypso.sv
 set_global_assignment -name VHDL_FILE video_vicII_656x.vhd
 set_global_assignment -name VHDL_FILE fpga64_sid_iec.vhd

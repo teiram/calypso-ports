@@ -117,11 +117,21 @@ set_location_assignment PIN_D12 -to SDRAM_DQMH
 set_location_assignment PIN_T12 -to AUX[0]
 set_location_assignment PIN_R11 -to AUX[1]
 set_location_assignment PIN_R12 -to AUX[2]
-set_location_assignment PIN_P14 -to AUX[3]
-set_location_assignment PIN_J14 -to AUX[4]
-set_location_assignment PIN_L2 -to AUX[5]
-set_location_assignment PIN_F13 -to AUX[6]
-set_location_assignment PIN_F16 -to AUX[7]
+set_location_assignment PIN_P14 -to IEC_EXT_RESET
+set_location_assignment PIN_J14 -to IEC_EXT_SRQ
+set_location_assignment PIN_L2 -to IEC_EXT_DATA
+set_location_assignment PIN_F13 -to IEC_EXT_CLK
+set_location_assignment PIN_F16 -to IEC_EXT_ATN
+
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to IEC_EXT_RESET
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to IEC_EXT_SRQ
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to IEC_EXT_DATA
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to IEC_EXT_CLK
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to IEC_EXT_ATN
+
+set_instance_assignment -name CURRENT_STRENGTH_NEW "MAXIMUM CURRENT" -to IEC_EXT_SRQ
+set_instance_assignment -name CURRENT_STRENGTH_NEW "MAXIMUM CURRENT" -to IEC_EXT_DATA
+set_instance_assignment -name CURRENT_STRENGTH_NEW "MAXIMUM CURRENT" -to IEC_EXT_CLK
 
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[0]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[1]
@@ -274,12 +284,8 @@ set_global_assignment -name VERILOG_MACRO "USE_AUDIO_IN=1"
 set_global_assignment -name VERILOG_MACRO "REDUCE_VDC_RAM=1"
 #set_global_assignment -name VERILOG_MACRO "VDC_XRAY=1"
 
-
-
 set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:../common/build_id.tcl"
 set_global_assignment -name QIP_FILE files.qip
-
-
 
 set_global_assignment -name ENABLE_SIGNALTAP OFF
 set_global_assignment -name USE_SIGNALTAP_FILE stp1.stp
