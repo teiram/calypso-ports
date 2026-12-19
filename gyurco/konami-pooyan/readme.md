@@ -1,5 +1,5 @@
 # Information
-Konami Pooyan arcade core ported from this [MiST Core](https://github.com/Gehstock/Mist_FPGA/tree/master/Arcade_MiST/Konami Pooyan)
+Konami Pooyan arcade core ported from this [MiST Core](https://github.com/gyurco/Mist_FPGA/tree/master/Arcade_MiST/Konami%20Pooyan)
 
 Core Id: pooyan
 
