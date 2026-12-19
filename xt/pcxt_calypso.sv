@@ -1107,6 +1107,24 @@ wire clk_vid;
 assign clk_vid = mda_mode_video_ff ? clk_56_875 : clk_28_636;
 wire color = (screen_mode_video_ff == 3'd0);
 
+wire [7:0] r_mono, g_mono, b_mono;
+
+// Its latency also sets the pixel phase of the composite video (see rgb_comp)
+video_monochrome_converter video_mono(
+    .clk_vid(clk_vid),
+    .ce_pix(1'b1),
+    .gfx_mode(screen_mode_video_ff),
+    .R({r_in, 2'b00}),
+    .G({g_in, 2'b00}),
+    .B({b_in, 2'b00}),
+    .R_OUT(r_mono),
+    .G_OUT(g_mono),
+    .B_OUT(b_mono)
+);
+
+wire vga_hs_o;
+wire vga_vs_o;
+
 mist_video #(
     .COLOR_DEPTH(6),
     .OUT_COLOR_DEPTH(VGA_BITS),
@@ -1129,9 +1147,9 @@ mist_video #(
     .blend(status[43]), 
 
     // video in
-    .R(r_in),
-    .G(g_in),
-    .B(b_in),
+    .R(r_mono[7:2]),
+    .G(g_mono[7:2]),
+    .B(b_mono[7:2]),
     .HSync(~vga_hs),
     .VSync(vga_vs),
 
@@ -1139,15 +1157,36 @@ mist_video #(
     .VGA_R(r_mist),
     .VGA_G(g_mist),
     .VGA_B(b_mist),
-    .VGA_VS(VGA_VS),
-    .VGA_HS(VGA_HS)
+    .VGA_VS(vga_vs_o),
+    .VGA_HS(vga_hs_o)
 );
 
-assign rgb_18b = {r_mist, 2'b00, g_mist, 2'b00, b_mist, 2'b00};    // for composite real video output
+// The composite colors depend on the pixel phase. With this register the path
+// through the OSD is 8 clocks (a whole color cycle) behind the direct one.
+reg [11:0] rgb_comp;
+assign rgb_18b = {rgb_comp[11:8], 2'b00, rgb_comp[7:4], 2'b00, rgb_comp[3:0], 2'b00};
 
+always @(posedge clk_28_636)
+    rgb_comp <= {r_mist[VGA_BITS-1 -: 4], g_mist[VGA_BITS-1 -: 4], b_mist[VGA_BITS-1 -: 4]};
+
+// Composite video for the RCA output: CSYNC is on VGA_HS and LUM[3:0] on
+// VGA_B[1:0], VGA_G[1:0]. comp_video is 0 during the sync, 29 for black and
+// up to 127. CSYNC has its own DAC resistor, so LUM starts at black.
+reg comp_sync_n;
+reg [3:0] comp_lum;
+wire [6:0] comp_level = (comp_video > 7'd29) ? comp_video - 7'd29 : 7'd0;
+wire [10:0] comp_scaled = comp_level * 4'd10;
+
+always @(posedge clk_28_636)
+begin
+    comp_sync_n <= (comp_video != 7'd0);
+    comp_lum <= comp_scaled[9:6];
+end
+
+assign VGA_HS = composite_on ? comp_sync_n : vga_hs_o;
+assign VGA_VS = vga_vs_o;
 assign VGA_R = composite_on ? 4'd0 : r_mist;
-assign VGA_G = composite_on ? {2'b00, comp_video[4:3]} : g_mist;
-assign VGA_B = composite_on ? {2'b00, comp_video[6:5]} : b_mist;
-
+assign VGA_G = composite_on ? {2'b00, comp_lum[1:0]} : g_mist;
+assign VGA_B = composite_on ? {2'b00, comp_lum[3:2]} : b_mist;
 
 endmodule
