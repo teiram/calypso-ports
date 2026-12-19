@@ -151,7 +151,8 @@ assign address[21:19] =
         address_in[23:19] == 5'b11000 ? 3'b100 :      //SLOW RAM 1
         address_in[23:19] == 5'b11001 ? 3'b101 :      //SLOW RAM 2
         address_in[23:19] == 5'b11010 ? 3'b110 :      //SLOW RAM 3
-            address_in[21:19] :                               
+        address_in[23:19] == 5'b11100 ? 3'b110 :      //Overlap kickstart 1Mb (upper half) on SLOW RAM 3
+            3'b110 :                               
     bank[7] ? 3'b111 : address_in[21:19];          //Kickstart
 
 
