@@ -1439,6 +1439,7 @@ end
 // collector, any of them can pull them down.
 wire iec_dev_clk;
 wire iec_dev_data;
+wire iec_dev_srq;
 
 `ifdef IEC_EXTERNAL
 wire iec_ext_clk = IEC_EXT_CLK;
@@ -1446,7 +1447,7 @@ wire iec_ext_data = IEC_EXT_DATA;
 wire iec_ext_srq = IEC_EXT_SRQ;
 assign IEC_EXT_DATA = (c64_iec_data_o & iec_dev_data) ? 1'bZ : 1'b0;
 assign IEC_EXT_CLK = (c64_iec_clk_o & iec_dev_clk) ? 1'bZ : 1'b0;
-assign IEC_EXT_SRQ = c64_iec_srq_n_o ? 1'bZ : 1'b0;
+assign IEC_EXT_SRQ = (c64_iec_srq_n_o & iec_dev_srq) ? 1'bZ : 1'b0;
 assign IEC_EXT_RESET = reset_n;
 assign IEC_EXT_ATN = c64_iec_atn;
 `else
@@ -1469,8 +1470,10 @@ iec_device #(
     .atn_i(c64_iec_atn),
     .clk_i(c64_iec_clk_o & iec_ext_clk),
     .data_i(c64_iec_data_o & iec_ext_data),
+    .srq_i(c64_iec_srq_n_o & iec_ext_srq),
     .clk_o(iec_dev_clk),
     .data_o(iec_dev_data),
+    .srq_o(iec_dev_srq),
 
     .tx_data(iec_tx_data),
     .tx_strobe(iec_tx_strobe),
@@ -1481,7 +1484,7 @@ iec_device #(
 
 assign c64_iec_clk_i = iec_ext_clk & iec_dev_clk;
 assign c64_iec_data_i = iec_ext_data & iec_dev_data;
-assign c64_iec_srq_n_i = iec_ext_srq;
+assign c64_iec_srq_n_i = iec_ext_srq & iec_dev_srq;
 
 assign sd_rd = 'd0;
 assign sd_wr = 'd0;
