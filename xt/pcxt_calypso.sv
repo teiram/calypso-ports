@@ -1163,11 +1163,23 @@ mist_video #(
 
 // The composite colors depend on the pixel phase. With this register the path
 // through the OSD is 8 clocks (a whole color cycle) behind the direct one.
+// The OSD shades the picture behind it, and those shades are not CGA colors: the
+// background (red = 001x, no CGA color has it) goes black and the text white.
 reg [11:0] rgb_comp;
+wire [3:0] r_osd = r_mist[VGA_BITS-1 -: 4];
+wire [3:0] g_osd = g_mist[VGA_BITS-1 -: 4];
+wire [3:0] b_osd = b_mist[VGA_BITS-1 -: 4];
 assign rgb_18b = {rgb_comp[11:8], 2'b00, rgb_comp[7:4], 2'b00, rgb_comp[3:0], 2'b00};
 
 always @(posedge clk_28_636)
-    rgb_comp <= {r_mist[VGA_BITS-1 -: 4], g_mist[VGA_BITS-1 -: 4], b_mist[VGA_BITS-1 -: 4]};
+begin
+    if (r_osd[3:1] == 3'b001)
+        rgb_comp <= 12'h000;
+    else if (g_osd[3:1] == 3'b110)
+        rgb_comp <= 12'hFFF;
+    else
+        rgb_comp <= {r_osd, g_osd, b_osd};
+end
 
 // Composite video for the RCA output: CSYNC is on VGA_HS and LUM[3:0] on
 // VGA_B[1:0], VGA_G[1:0]. comp_video is 0 during the sync, 29 for black and
