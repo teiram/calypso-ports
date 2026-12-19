@@ -12,3 +12,5 @@ build_id.v
 db/
 greybox_tmp/
 incremental_db/
+psram-explorer/sim/frame.ppm
+psram-explorer/tools/preview.png
