@@ -163,12 +163,12 @@ begin
                 -- Modified for calypso. Seems some CRTs at 15khz are not showing 
                 -- the left side of the screen.
                 -- Look for a better way to do this without modifying VDP18 internals
-				if    cnt_hor_q = -68 then		-- -64		-44		-56
+				if    cnt_hor_q = -76 then		-- -64		-44		-56
 					hsync_n_o <= '0';
-				elsif cnt_hor_q = -42 then		-- -38		-18		-30
+				elsif cnt_hor_q = -50 then		-- -38		-18		-30
 					hsync_n_o <= '1';
 				end if;
-				if    cnt_hor_q = -72 then		-- -72		-62		-69
+				if    cnt_hor_q = -80 then		-- -72		-62		-69
 					hblank_o  <= '1';
 				elsif cnt_hor_q = -13 then		-- -14		-4			-11
 					hblank_o  <= '0';
