@@ -55,7 +55,7 @@ always @(posedge clk) begin lc <= cclk; ld <= cdata; if (cclk && !lc) bc <= 3; e
 wire nclk = BOUNCE ? cclk & ~bc[0] : cclk;
 wire ndata = BOUNCE ? cdata & ~bd[0] : cdata;
 
-iec_device #(.CLK_HZ(8_000_000)) dut(.clk(clk), .reset(reset), .atn_i(atn), .clk_i(nclk), .data_i(ndata), .clk_o(dev_clk), .data_o(dev_data), .tx_data(tx_data), .tx_strobe(tx_strobe), .rx_start(rx_start), .rx_strobe(rx_strobe), .rx_data(rx_data));
+iec_device #(.CLK_HZ(8_000_000)) dut(.clk(clk), .reset(reset), .atn_i(atn), .clk_i(nclk), .data_i(ndata), .srq_i(1'b1), .srq_o(), .clk_o(dev_clk), .data_o(dev_data), .tx_data(tx_data), .tx_strobe(tx_strobe), .rx_start(rx_start), .rx_strobe(rx_strobe), .rx_data(rx_data));
 
 // The firmware is the code of mist-firmware (cbmdos.c) through fw_dpi.c
 import "DPI-C" function void fw_init();
