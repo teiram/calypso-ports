@@ -10,7 +10,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE PCXT_DeMiSTify/rtl/sound/saa1099.
 set_global_assignment -name QIP_FILE PCXT_DeMiSTify/rtl/sound/jt89.qip
 set_global_assignment -name QIP_FILE PCXT_DeMiSTify/rtl/sound/jtopl/target/quartus/jtopl2.qip
 set_global_assignment -name VERILOG_FILE PCXT_DeMiSTify/rtl/sound/sigma_delta_dac.v
-set_global_assignment -name QIP_FILE PCXT_DeMiSTify/rtl/8088/8088.qip
+set_global_assignment -name VERILOG_FILE mcl86_eu_core.v
+set_global_assignment -name VERILOG_FILE PCXT_DeMiSTify/rtl/8088/i8088.v
+set_global_assignment -name VERILOG_FILE PCXT_DeMiSTify/rtl/8088/eu_rom.v
+set_global_assignment -name VERILOG_FILE PCXT_DeMiSTify/rtl/8088/biu_max.v
 set_global_assignment -name SYSTEMVERILOG_FILE PCXT_DeMiSTify/rtl/KFPC-XT/HDL/KFPS2KB/HDL/KFPS2KB_Shift_Register.sv
 set_global_assignment -name SYSTEMVERILOG_FILE PCXT_DeMiSTify/rtl/KFPC-XT/HDL/KFPS2KB/HDL/KFPS2KB_Send_Data.sv
 set_global_assignment -name SYSTEMVERILOG_FILE PCXT_DeMiSTify/rtl/KFPC-XT/HDL/KFPS2KB/HDL/KFPS2KB.sv
