@@ -15,5 +15,5 @@ set_global_assignment -name SEARCH_PATH  Interact_MiSTer
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name SYSTEMVERILOG_FILE interact_calypso.sv
-#set_global_assignment -name SDC_FILE interact.sdc
+set_global_assignment -name SYSTEMVERILOG_FILE sn76477.sv
 set_global_assignment -name QIP_FILE pll.qip

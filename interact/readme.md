@@ -4,11 +4,16 @@ Interact Home Computer ported from [MiSTer version](https://github.com/MiSTer-de
 # How to run
 INTERACT.ROM file must be provided in the SD card root folder (or core folder)
 
-# Known issues
+To load a tape, press L in the start screen, select it with Load tape and then Play.
 
-No sound implementation
+# Controls
 
+The two controllers are the first two gamepads:
+- Stick: D-pad
+- Fire: button 1
+- Knob: analog stick, up and down
 
 # Changelog
 
+- 0.2. Sound added: SN76477 chip and the one bit speaker
 - 0.1. Initial release

@@ -501,8 +501,8 @@ keyboard keyboard(
 reg [7:0] io_wr_color_a_tape;
 reg [7:0] io_wr_color_b_snd;
 
-reg [7:0] io_wr_sound_a[3:0];
-reg [7:0] io_wr_sound_b[3:0];
+reg [7:0] io_wr_sound_a[4];
+reg [7:0] io_wr_sound_b[4];
 
 reg [7:0] io_wr_misc;
 
@@ -551,6 +551,31 @@ always @(posedge io_3000_w_n or negedge rst_n) begin
         io_wr_misc <= cpu_dout;
     end
 end
+
+///////////////////   Sound   ///////////////////
+
+wire [1:0] sound_a[4];
+wire [1:0] sound_b[4];
+
+genvar i;
+generate
+    for (i = 0; i < 4; i = i + 1)
+    begin : sound_regs
+        assign sound_a[i] = io_wr_sound_a[i][7:6];
+        assign sound_b[i] = io_wr_sound_b[i][7:6];
+    end
+endgenerate
+
+wire signed [15:0] chip_audio;
+
+sn76477 sn76477(
+    .clk(clk_sys),
+    .reset(~rst_n),
+    .reg_a(sound_a),
+    .reg_b(sound_b),
+    .mixer_ctl(io_wr_misc[2:0]),
+    .audio(chip_audio)
+);
 
 
 ///////////////////   Video   ///////////////////
@@ -690,8 +715,7 @@ end
 
 wire tape_playing;
 wire tape_flux;
-
-wire [15:0] audio;
+wire [15:0] tape_audio;
 
 cassette cassette(
     .clk(clk_sys),
@@ -703,15 +727,24 @@ cassette cassette(
 
     .tape_addr(tape_addr),
     .tape_data(tape_data),
-    .tape_end (tape_end),
+    .tape_end(tape_end),
 
-    .flux (tape_flux),
-    .audio(audio)
+    .flux(tape_flux),
+    .audio(tape_audio)
 );
 
 
 
 `ifdef I2S_AUDIO
+// The mixer setting 111 passes the sound of the tape. Bit 7 of 1800H is a one bit
+// speaker moved by the programs, always present.
+reg signed [15:0] mixed_audio;
+wire signed [15:0] source_audio = (io_wr_misc[2:0] == 3'b111) ? tape_audio : chip_audio;
+wire signed [15:0] speaker_audio = io_wr_color_b_snd[7] ? 16'sd6000 : -16'sd6000;
+
+always @(posedge clk_sys)
+    mixed_audio <= (source_audio >>> 1) + (source_audio >>> 2) + speaker_audio;
+
 i2s i2s(
     .reset(1'b0),
     .clk(clk_video),
@@ -721,8 +754,8 @@ i2s i2s(
     .lrclk(I2S_LRCK),
     .sdata(I2S_DATA),
 
-    .left_chan(audio),
-    .right_chan(audio)
+    .left_chan(mixed_audio),
+    .right_chan(mixed_audio)
 );
 `endif
 
