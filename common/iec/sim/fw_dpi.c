@@ -14,18 +14,22 @@ static bool image_read(uint8_t drive, uint32_t offset, uint8_t *buffer, uint16_t
   return drive == 0 && !fseek(image, offset, SEEK_SET) && fread(buffer, 1, len, image) == len;
 }
 
+static bool image_write(uint8_t drive, uint32_t offset, const uint8_t *buffer, uint16_t len) {
+  return drive == 0 && !fseek(image, offset, SEEK_SET) && fwrite(buffer, 1, len, image) == len && !fflush(image);
+}
+
 static void core_send(const uint8_t *data, uint16_t len) {
   for (int i = 0; i < len; i++) out[wr++ & 0xffff] = data[i] | (i ? 0 : 256);
 }
 
-static const cbmdos_io_t io = {image_read, core_send};
+static const cbmdos_io_t io = {image_read, image_write, core_send};
 
 void fw_init(void) {
-  image = fopen("disk.d64", "rb");
+  image = fopen("disk.d64", "r+b");
   file = fopen("test.prg", "rb");
   cbmdos_init(&io);
   fseek(image, 0, SEEK_END);
-  cbmdos_mount(0, ftell(image));
+  cbmdos_mount(0, ftell(image), true);
 }
 void fw_message(int t, int v) { cbmdos_message(t, v); }
 void fw_poll(void) { cbmdos_poll(); }

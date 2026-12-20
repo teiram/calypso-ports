@@ -155,11 +155,15 @@ reg frame_ok;
 reg no_data;
 reg [7:0] talk_id;
 reg last_chunk;
+reg frame_last;
+reg [6:0] frame_bytes;
+reg chunk_half;             // 64 bytes of the chunk are here, the next can be requested
 
 (* ramstyle = "M9K, no_rw_check" *) reg [7:0] buffer[256];
 reg [7:0] wr_ptr;
 reg [7:0] rd_ptr;
 reg [7:0] talk_byte;
+reg talk_ready;             // talk_byte is the next one, the memory takes a clock
 wire empty = (wr_ptr == rd_ptr);
 wire [7:0] level = wr_ptr - rd_ptr;
 wire buffer_wr = rx_strobe && !rx_start && (frame == 8'h03) && (frame_pos == 2'd3) && frame_ok;
@@ -176,12 +180,14 @@ always @(posedge clk)
 begin
     if (buffer_wr) buffer[wr_ptr] <= rx_data;
     talk_byte <= buffer[rd_ptr];
+    talk_ready <= !empty && (level != 8'd1 || last_chunk);
 end
 
 always @(posedge clk)
 begin
     if (take_credit && credit != 8'd0) credit <= credit - 8'd1;
     burst_tx <= 1'b0;
+    chunk_half <= 1'b0;
     if (burst_take)
     begin
         burst_rx <= 1'b0;
@@ -210,14 +216,22 @@ begin
         else if (frame_pos == 2'd2)
         begin
             frame_pos <= 2'd3;
-            if (frame == 8'h03 && frame_ok) last_chunk <= rx_data[0];
+            frame_last <= rx_data[0];
+            frame_bytes <= 7'd0;
             if (frame == 8'h06 && frame_ok)
             begin
                 burst_rx <= 1'b1;
                 burst_blocks <= rx_data;
             end
         end
-        else if (buffer_wr) wr_ptr <= wr_ptr + 8'd1;
+        else if (buffer_wr)
+        begin
+            // Not before the data, the byte in the buffer would look like the last one
+            last_chunk <= frame_last;
+            wr_ptr <= wr_ptr + 8'd1;
+            if (!frame_bytes[6]) frame_bytes <= frame_bytes + 7'd1;
+            chunk_half <= (frame_bytes == 7'd63);
+        end
     end
 
     if (reset || flush)
@@ -226,6 +240,7 @@ begin
         no_data <= 1'b0;
         last_chunk <= 1'b0;
         burst_rx <= 1'b0;
+        frame_ok <= 1'b0;       // the rest of a frame for the talk before
     end
     if (reset)
     begin
@@ -633,7 +648,7 @@ begin
         end
 
         BURST:
-            if (clk_change && !empty && (level != 8'd1 || last_chunk))
+            if (clk_change && talk_ready)
             begin
                 clk_change <= 1'b0;
                 fast_byte <= talk_byte;
@@ -709,7 +724,9 @@ begin
         push <= 1'b1;
         push_msg <= {8'h52, talk_id};
     end
-    if (level >= 8'd64) requested <= 1'b0;
+    // Not with the level: it can go down again while the chunk comes, and a second
+    // request does not fit in the buffer
+    if (chunk_half) requested <= 1'b0;
 
     if (!clk_in) clk_taken <= 1'b1;
 

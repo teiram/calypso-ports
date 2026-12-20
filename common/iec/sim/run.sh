@@ -33,3 +33,5 @@ verilator --binary --timing -O3 -Wno-fatal -Wno-lint -Wno-style -Wno-MULTIDRIVEN
     --top-module tb -CFLAGS "-I$FW" "$SIM/tb_iec.sv" "$SIM/../iec_device.sv" t65.v "$SIM/fw_dpi.c" \
     "$BUILD/cbmdos.o" > verilator.log 2>&1
 ./obj_dir/Vtb
+echo 'The disk after SAVE:'
+c1541 -attach disk.d64 -list -validate | grep -v '^attach'
