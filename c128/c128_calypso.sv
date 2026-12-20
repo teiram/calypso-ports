@@ -145,11 +145,13 @@ parameter CONF_STR = {
 wire pll_locked;
 wire clk_sys /* synthesis keep */;
 wire clk64 /* synthesis keep */;
+wire clk64_sdram;                // 2 ns earlier than clk64
 
 pll pll(
    .inclk0(CLK12M),
    .c0(clk64),
    .c1(clk_sys),
+   .c2(clk64_sdram),
    .locked(pll_locked)
 );
 
@@ -1044,7 +1046,7 @@ always @(posedge clk_sys) begin
 end
 
 assign SDRAM_CKE  = 1;
-assign SDRAM_CLK = clk64;
+assign SDRAM_CLK = clk64_sdram;
 
 wire [24:0] sdram_addr /* synthesis keep */ = io_cycle ? io_cycle_addr : ext_cycle ? reu_ram_addr : cart_addr;
 wire [7:0] sdram_din /* synthesis keep */ = io_cycle ? io_cycle_data : ext_cycle ? reu_ram_dout : c128_data_out;
@@ -1066,6 +1068,7 @@ sdram sdram(
    .sd_dqm({SDRAM_DQMH,SDRAM_DQML}),
 
    .clk(clk64),
+   .clk_sys(clk_sys),
    .init(~pll_locked),
    .refresh(sdram_refresh),
    .addr(sdram_addr),

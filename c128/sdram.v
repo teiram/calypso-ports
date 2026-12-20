@@ -35,6 +35,7 @@ module sdram (
 	// cpu/chipset interface
 	input 		 		init,			// init signal after FPGA config to initialize RAM
 	input 		 		clk,			// sdram is accessed at up to 128MHz
+	input 		 		clk_sys,		// clock of the inputs, half of clk and in phase
 	
 	input      [24:0] addr,       // 25 bit byte address
 	input      [ 7:0] din,
@@ -66,12 +67,25 @@ localparam STATE_LAST      = 3'd7;   // last state in cycle
 
 reg [2:0] q /* synthesis noprune */;
 reg last_ce, last_refresh;
+
+// The inputs change with clk_sys and they are only taken at the edges of clk that are
+// also of clk_sys, a full clk_sys period later (multicycle of 2 in the sdc)
+reg sys_toggle = 1'b0;
+reg [1:0] sys_phase;
+always @(posedge clk_sys) sys_toggle <= ~sys_toggle;
+always @(posedge clk) sys_phase <= {sys_phase[0], sys_toggle};
+wire sample = sys_phase[1] ^ sys_phase[0];
+
+wire start = sample && ce && !last_ce;
+
 always @(posedge clk) begin
-	last_ce <= ce;
-	last_refresh <= refresh;
+	if(sample) begin
+		last_ce <= ce;
+		last_refresh <= refresh;
+	end
 
 	// start a new cycle in rising edge of ce
-	if(ce && !last_ce) q <= 3'd1;
+	if(start) q <= 3'd1;
 	if(q || reset) q <= q + 3'd1;
 end
 
@@ -142,9 +156,9 @@ always @(posedge clk) begin
 		end
 	end
 	else begin
-		if(refresh && !last_refresh) sd_cmd <= CMD_AUTO_REFRESH;
+		if(sample && refresh && !last_refresh) sd_cmd <= CMD_AUTO_REFRESH;
 
-		if(ce && !last_ce) begin
+		if(start) begin
 			sd_cmd  <= CMD_ACTIVE;
 			sd_ba   <= addr[22:21];
 			sd_addr <= addr[20:9];
