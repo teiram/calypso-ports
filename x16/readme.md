@@ -1,5 +1,5 @@
 # Information
-Commander X16 port, based on the [MiSTer core](https://github.com/vinej/X16_Mister). Work in progress.
+Commander X16 port, based on the [MiSTer core](https://github.com/vinej/X16_Mister).
 
 It has the 65C816 at 8 MHz, 2 MB of banked RAM, VERA (with the FX functions), the YM2151, the keyboard, the mouse, two
 joysticks, the clock and the SD card.

@@ -1,0 +1,24 @@
+Commander X16
+Manufacturer: TexElec
+Year:    2023
+Country: USA
+CPU:     65C816@8Mhz
+Memory:  2Mb of banked RAM
+Video:   VERA, 640x480,
+         128 sprites
+Sound:   YM2151, VERA (PSG
+         and PCM)
+Disks:   SD card image
+----------------------------
+Needs X16.ROM (the rom.bin
+of the R49 release)
+SD card images in IMG or VHD
+with a FAT32 partition
+ 
+DOS"$"         : directory
+Pause          : Stop
+Ctrl+Alt+Pause : Restore
+Ctrl+Alt+Del   : Reset
+
+
+
