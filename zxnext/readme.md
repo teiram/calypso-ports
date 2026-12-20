@@ -11,5 +11,6 @@ With the 50 Hz modes the monitor has to accept 50 Hz. If it does not, choose 60 
 
 
 # Changelog
+- 0.3. More reliable start: the memory was not always ready
 - 0.2. VGA output (31 kHz) and scanlines
 - 0.1. Initial release. Only 15 kHz video output

@@ -59,6 +59,14 @@ foreach clk {clk_3m5 cpu_3m5} {
     set_multicycle_path -from [get_clocks $clk] -to [get_clocks $clk_28] -hold 1
 }
 
+# The Z80 takes the data in the middle of T3 and these registers change before T1. The
+# ones that change after T2 do it in an opcode fetch, when that byte is not used. The DMA
+# takes the data with the Z80 stopped
+set z80_state [get_registers {*|T80N:z80n|MCycle[*] *|T80N:z80n|IR[*] *|T80N:z80n|ISet[*] *|T80N:z80n|BusAck *|T80N:z80n|A[*]}]
+set bus_data [get_registers {*|T80Na:cpu_mod|DI_Reg[*] *|z80dma:dma_mod|dma_d_n_s[*] *|z80dma:dma_mod|dma_d_p_s[*]}]
+set_multicycle_path -from $z80_state -to $bus_data -setup 2
+set_multicycle_path -from $z80_state -to $bus_data -hold 1
+
 # This clock comes late, from logic: some more margin when placing
 if {$::quartus(nameofexecutable) == "quartus_fit"} {
     set_clock_uncertainty -add -hold 0.3 -to [get_clocks {cpu_3m5}]

@@ -110,16 +110,16 @@ end
 // --------------------------- startup/reset ---------------------------
 // ---------------------------------------------------------------------
 
-// wait 1ms (32 8Mhz cycles) after FPGA config is done before going
+// wait 200 us after FPGA config is done before going
 // into normal operation. Initialize the ram in the last 16 reset cycles (cycles 15-0)
-reg [5:0]  reset;
+reg [11:0] reset;
 reg        init = 1'b1;
 always @(posedge clk, negedge init_n) begin
 	if(!init_n) begin
-		reset <= 6'h3f;
+		reset <= 12'd3000;   // 214 us
 		init <= 1'b1;
 	end else begin
-		if((t == STATE_LAST) && (reset != 0)) reset <= reset - 6'd1;
+		if((t == STATE_LAST) && (reset != 0)) reset <= reset - 12'd1;
 		init <= !(reset == 0);
 	end
 end
@@ -203,7 +203,7 @@ always @(posedge clk) begin
 				SDRAM_A[10] <= 1'b1;      // precharge all banks
 			end
 
-			if(reset <= 9 || reset > 1) begin
+			if(reset <= 9 && reset > 1) begin
 				sd_cmd <= CMD_AUTO_REFRESH;
 			end
 
