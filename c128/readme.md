@@ -34,7 +34,8 @@ The directory, loading programs, reading files and the direct access commands th
 processor, so programs with their own fast loader or with copy protection do not load.
 
 CP/M starts by itself after a Reset with its disk in drive 8. From BASIC, use BOOT.
-Only with the disks that have a boot sector, others go to BASIC.
+Only with the disks that have the system (CPM+.SYS and CCP.COM), the others are for drive 9 or to change the disk when
+CP/M is running. The D81 disks of CP/M need the firmware 0.29 or newer to start, with the older ones they go to BASIC.
 ## Keys
 - End: RUN/STOP
 - F11: RESTORE
