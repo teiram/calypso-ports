@@ -56,5 +56,6 @@ Only with the disks that have a boot sector, others go to BASIC.
 - LED 7: the Z80 is running
 
 # Changelog
+- 0.3. Fast typing does not lose the numbers from 6 to 0, and the underline cursor is visible with 80 columns
 - 0.2. Fast serial bus, burst mode and writing to the disks, with the firmware 0.28
 - 0.1. Initial release

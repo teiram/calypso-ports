@@ -3,7 +3,12 @@ set_global_assignment -name QIP_FILE C128_MiSTer/rtl/opl3/opl3.qip
 set_global_assignment -name QIP_FILE C128_MiSTer/rtl/iec_drive/iec_drive.qip
 set_global_assignment -name QIP_FILE C128_MiSTer/rtl/t65/t65.qip
 set_global_assignment -name QIP_FILE C128_MiSTer/rtl/t80/t80.qip
-set_global_assignment -name QIP_FILE C128_MiSTer/rtl/vdc856x/vdc.qip
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdc_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdc_signals.sv
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdc_signals_h.sv
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdc_ramiface.sv
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdc_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/vdc856x/vdcram.v
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/cpu_6510.vhd
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/cpu_z80.vhd
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/mmu8722.vhd
@@ -20,7 +25,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/video_sync.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/video_vicIIe_jb.sv
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/fpga64_rgbcolor.vhd
-set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/fpga64_keyboard.vhd
+set_global_assignment -name VHDL_FILE fpga64_keyboard.vhd
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/fpga64_buslogic.vhd
 set_global_assignment -name VHDL_FILE C128_MiSTer/rtl/rgbicolor.vhd
 set_global_assignment -name SYSTEMVERILOG_FILE C128_MiSTer/rtl/osdinfo.sv
@@ -33,4 +38,5 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../common/iec/iec_device.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ioctl_fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE c128_calypso.sv
 set_global_assignment -name VHDL_FILE video_vicII_656x.vhd
+set_global_assignment -name SYSTEMVERILOG_FILE vdc_signals_v.sv
 set_global_assignment -name VHDL_FILE fpga64_sid_iec.vhd
