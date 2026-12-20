@@ -40,6 +40,7 @@ set_global_assignment -name VERILOG_FILE layer_renderer.v
 set_global_assignment -name VERILOG_FILE layer_line_buffer.v
 set_global_assignment -name VERILOG_FILE sprite_renderer.v
 set_global_assignment -name VERILOG_FILE vera_top.v
+set_global_assignment -name VERILOG_FILE sd_card_x16.v
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/frame_gen.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram_x16.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vram_reader.sv
@@ -49,6 +50,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE via65c22.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtc_x16.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ioctl_fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ym_x16.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vblank_gen.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/x16_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE x16_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip

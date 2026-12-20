@@ -2,7 +2,7 @@
 `timescale 1ps/1ps
 module tb_sdram;
     parameter SEED = 1, MS = 6;
-    localparam T = 9934;
+    localparam T = 10000;
     reg clk = 0, ck = 0, clk50 = 0, clk25 = 0; int n = 0;
     initial begin #100000; forever begin clk = 1; clk50 = (n % 2 == 0); if (n % 4 == 0) clk25 = 1; if (n % 4 == 2) clk25 = 0; n++; #(T/2) clk = 0; #(T/2); end end
     initial begin #(100000 + T - 2000 + 1000); forever begin ck = 1; #(T/2) ck = 0; #(T/2); end end

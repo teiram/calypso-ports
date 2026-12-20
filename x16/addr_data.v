@@ -46,6 +46,7 @@ module addr_data(
     output wire        ib_write,
     output wire        ib_do_access,
     output wire        ib_port,
+    output wire        ib_pending,       // there will be more accesses
 
     output wire        fx_transparency_enabled,
     output wire        fx_cache_write_enabled,
@@ -300,6 +301,10 @@ module addr_data(
     wire        save_result_port_r = vram_done_port;
     reg         ib_port_r;
     assign ib_port = ib_port_r;
+    // The flags of a mode that is off stay there without doing anything
+    assign ib_pending = fetch_ahead_r | fx_calculate_addr1_based_on_tileindex_r |
+                        (fx_calculate_addr1_based_on_position_r && (fx_addr1_mode_r == MODE_AFFINE || fx_addr1_mode_r == MODE_POLY_FILL)) |
+                        (fx_increment_on_overflow_r && fx_addr1_mode_r == MODE_LINE_DRAW);
 
     reg         fetch_ahead_r,  fetch_ahead_next;
     reg         fetch_ahead_port_r,  fetch_ahead_port_next;

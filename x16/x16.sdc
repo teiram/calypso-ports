@@ -40,4 +40,9 @@ set_multicycle_path -from [get_registers {*|sdram_x16:sdram|m_dout[*]}] -to $clk
 set_multicycle_path -from $cpu -to $cpu -setup 3
 set_multicycle_path -from $cpu -to $cpu -hold 2
 
+# The banks and the byte of the ROM file also change at pos 9
+set banks [get_registers {*|ram_bank[*] *|rom_bank[*] *|ld_on *|ld_addr[*] *|ld_data[*] *|cpu_reset}]
+set_multicycle_path -from $banks -to $sdram -setup -end 3
+set_multicycle_path -from $banks -to $sdram -hold -end 2
+
 set_false_path -to [get_ports {SDRAM_CLK VGA_* LED[*] I2S_*}]

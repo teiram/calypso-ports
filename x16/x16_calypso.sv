@@ -106,13 +106,16 @@ assign LED[7:1] = test_leds;
 `else
 localparam TEST = 0;
 assign LED[1] = rom_loaded;
-assign LED[7:2] = 6'd0;
+assign LED[2] = sd_ack;
+assign LED[7:3] = 5'd0;
 `endif
 
 `include "build_id.v"
 parameter CONF_STR = {
     "X16;;",
     "F1,ROMBIN,Load ROM;",
+    `SEP
+    "S0U,IMGVHD,SD Card;",
     `SEP
     "O1,Swap Joysticks,No,Yes;",
     `SEP
@@ -153,6 +156,20 @@ wire key_pressed;
 wire key_extended;
 wire [7:0] key_code;
 
+wire img_mounted;
+wire [63:0] img_size;
+wire [31:0] sd_lba;
+wire sd_rd;
+wire sd_wr;
+wire sd_ack;
+wire sd_ack_conf;
+wire sd_conf;
+wire sd_sdhc;
+wire [8:0] sd_buff_addr;
+wire [7:0] sd_buff_dout;
+wire [7:0] sd_buff_din;
+wire sd_buff_wr;
+
 wire mouse_strobe;
 wire [8:0] mouse_x;
 wire [8:0] mouse_y;
@@ -161,10 +178,11 @@ wire [7:0] mouse_flags;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
+    .SD_IMAGES(1),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk25),
-    .clk_sd(clk25),
+    .clk_sd(clk50),
     .SPI_SS_IO(CONF_DATA0),
     .SPI_CLK(SPI_SCK),
     .SPI_MOSI(SPI_DI),
@@ -175,6 +193,20 @@ user_io(
     .ypbpr(ypbpr),
     .buttons(buttons),
     .rtc(host_time),
+
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_ack_conf(sd_ack_conf),
+    .sd_conf(sd_conf),
+    .sd_sdhc(sd_sdhc),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_dout(sd_buff_dout),
+    .sd_dout_strobe(sd_buff_wr),
+    .sd_din(sd_buff_din),
+    .img_mounted(img_mounted),
+    .img_size(img_size),
 
     .key_strobe(key_strobe),
     .key_pressed(key_pressed),
@@ -237,37 +269,57 @@ ioctl_fifo ioctl_fifo(
     .out_data(ioctl_dout)
 );
 
-// Events as a bit that changes
+// Events as a bit that changes. The io controller does not send any key with the OSD
+// open, not even that a key is released: F12 (and App) never get here and the last key is
+// released when the OSD opens, or the keyboard would repeat it all the time.
+wire osd_open;
+wire osd_key = (!key_extended && key_code == 8'h07) || (key_extended && key_code == 8'h2f);
+reg [1:0] osd_open_r = 2'b00;
+reg key_held = 1'b0;
 reg [10:0] ps2_key = 11'd0;
 reg [24:0] ps2_mouse = 25'd0;
 reg [7:0] ps2_wheel = 8'd0;
 
 always @(posedge clk25) begin
-    if (key_strobe) ps2_key <= {~ps2_key[10], key_pressed, key_extended, key_code};
+    osd_open_r <= {osd_open_r[0], osd_open};
+    if (key_strobe && !osd_key) begin
+        ps2_key <= {~ps2_key[10], key_pressed, key_extended, key_code};
+        key_held <= key_pressed;
+    end else if (osd_open_r[1] && key_held) begin
+        ps2_key <= {~ps2_key[10], 1'b0, ps2_key[8:0]};
+        key_held <= 1'b0;
+    end
     if (mouse_strobe) begin
         ps2_mouse <= {~ps2_mouse[24], mouse_y[7:0], mouse_x[7:0], mouse_flags};
         ps2_wheel <= {{4{mouse_z[3]}}, mouse_z};
     end
 end
 
+reg [1:0] reset = 2'b11;
+reg rom_loaded = 1'b0;
+
 // The time comes byte by byte, it is good when it stays the same for a while. The last
-// byte is $40 if there is a clock
+// byte is $40 if there is a clock. It is set only once after each reset: the clock of the
+// X16 goes on alone, and with one each second it would jump when they do not agree
 reg [63:0] time_last = 64'd0;
 reg [9:0] time_quiet = 10'd0;
 reg [64:0] rtc = 65'd0;
+reg rtc_set = 1'b0;
 
 always @(posedge clk25) begin
     time_last <= host_time;
     if (host_time != time_last) time_quiet <= 10'd0;
     else if (time_quiet != 10'h3ff) time_quiet <= time_quiet + 10'd1;
-    else if (rtc[63:0] != time_last && time_last[63:56] == 8'h40) rtc <= {~rtc[64], time_last};
+    else if (!rtc_set && time_last[63:56] == 8'h40) begin
+        rtc <= {~rtc[64], time_last};
+        rtc_set <= 1'b1;
+    end
+    if (reset[1] | ioctl_download | ~rom_loaded) rtc_set <= 1'b0;
 end
 
 /////////////////  RESET  /////////////////////////
-reg [1:0] reset = 2'b11;
 always @(posedge clk25) reset <= {reset[0], status[0] | buttons[1] | ~pll_locked};
 
-reg rom_loaded = 1'b0;
 always @(posedge clk25) if (ioctl_wr) rom_loaded <= 1'b1;
 
 ///////////////////   CORE   ///////////////////
@@ -319,6 +371,20 @@ x16_core(
     .joystick_1(swap ? joy0[11:0] : joy1[11:0]),
     .rtc(rtc),
 
+    .img_mounted(img_mounted),
+    .img_size(img_size),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_ack_conf(sd_ack_conf),
+    .sd_conf(sd_conf),
+    .sd_sdhc(sd_sdhc),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_buff_wr(sd_buff_wr),
+
     .video_r(red),
     .video_g(green),
     .video_b(blue),
@@ -334,6 +400,17 @@ x16_core(
 );
 
 ///////////////////   VIDEO   ///////////////////
+
+// The OSD needs to know where the frame starts
+wire vblank;
+
+vblank_gen #(
+    .LINE(1600))
+vblank_gen(
+    .clk(clk50),
+    .de(video_de),
+    .vblank(vblank)
+);
 
 mist_video #(
     .COLOR_DEPTH(4),
@@ -351,7 +428,8 @@ mist_video(
     .G(green),
     .B(blue),
     .HBlank(~video_de),
-    .VBlank(1'b0),
+    .VBlank(vblank),
+    .osd_enable(osd_open),
     .HSync(hsync),
     .VSync(vsync),
     .VGA_R(VGA_R),
@@ -372,7 +450,7 @@ mist_video(
 i2s i2s(
     .reset(1'b0),
     .clk(clk25),
-    .clk_rate(32'd25_166_667),
+    .clk_rate(32'd25_000_000),
 
     .sclk(I2S_BCK),
     .lrclk(I2S_LRCK),

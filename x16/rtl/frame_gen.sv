@@ -2,7 +2,7 @@
 // enable of the CPU. The edges of 25 MHz are at pos 1, 5 and 9, the CPU uses the last.
 
 module frame_gen #(
-    parameter [15:0] SKIP = 16'd3038    // 65536 * (1 - 8 / 8.389): 8 MHz
+    parameter [15:0] SKIP = 16'd2621    // 65536 * (1 - 8 / 8.3333): 8 MHz
 ) (
     input clk,                  // 100 MHz
     input clk_vera,             // 25 MHz, in phase

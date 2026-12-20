@@ -41,6 +41,21 @@ module x16_core #(
     input [11:0] joystick_1,
     input [64:0] rtc,           // bit 64 changes with each time
 
+    // SD card image, with clk50
+    input img_mounted,
+    input [63:0] img_size,
+    output [31:0] sd_lba,
+    output sd_rd,
+    output sd_wr,
+    input sd_ack,
+    input sd_ack_conf,
+    output sd_conf,
+    output sd_sdhc,
+    input [8:0] sd_buff_addr,
+    input [7:0] sd_buff_dout,
+    output [7:0] sd_buff_din,
+    input sd_buff_wr,
+
     output [3:0] video_r,
     output [3:0] video_g,
     output [3:0] video_b,
@@ -59,6 +74,7 @@ module x16_core #(
 
     wire [3:0] pos;
     wire clk50_en;
+    wire cpu_tick;
     wire cpu_en;
     wire idle_next;
     wire idle;
@@ -70,7 +86,7 @@ module x16_core #(
 
         .pos(pos),
         .clk50_en(clk50_en),
-        .cpu_en(cpu_en),
+        .cpu_en(cpu_tick),
         .idle_next(idle_next),
         .idle(idle)
     );
@@ -82,7 +98,7 @@ module x16_core #(
     reg cpu_reset = 1'b1;
     always @(posedge clk25) begin
         if (smc_reset) smc_reset_cnt <= 6'h3f;
-        else if (smc_reset_cnt != 6'd0 && cpu_en) smc_reset_cnt <= smc_reset_cnt - 6'd1;
+        else if (smc_reset_cnt != 6'd0 && cpu_tick) smc_reset_cnt <= smc_reset_cnt - 6'd1;
         cpu_reset <= reset | rom_download | ~mem_ready | (smc_reset_cnt != 6'd0);
     end
 
@@ -101,7 +117,7 @@ module x16_core #(
     reg [3:0] nmi_cnt = 4'd0;
     always @(posedge clk25) begin
         if (smc_nmi) nmi_cnt <= 4'd15;
-        else if (nmi_cnt != 4'd0 && cpu_en) nmi_cnt <= nmi_cnt - 4'd1;
+        else if (nmi_cnt != 4'd0 && cpu_tick) nmi_cnt <= nmi_cnt - 4'd1;
     end
 
     p65c816_wrap cpu(
@@ -135,6 +151,21 @@ module x16_core #(
     wire sel_rom = (cpu_addr[15:14] == 2'b11);
     wire sel_banked = (cpu_addr[15:13] == 3'b101);
     wire sel_low = !sel_rom && !sel_banked && !sel_io;
+
+    // The video memory is slower than the one of VERA. The CPU waits if it wants a byte
+    // that is not there yet, if there are too many writes or, in the modes of FX that
+    // make several reads, until they end. Never more than 4 us.
+    wire vera_busy;
+    wire vera_full;
+    wire vera_fx_busy;
+    reg [4:0] hold_cnt = 5'd0;
+    wire cpu_hold = cpu_cycle && sel_vera && !(&hold_cnt) && (vera_full || vera_fx_busy ||
+        (cpu_rwn && vera_busy && (cpu_addr[4:0] == 5'h03 || cpu_addr[4:0] == 5'h04)));
+
+    always @(posedge clk25)
+        if (cpu_tick) hold_cnt <= cpu_hold ? hold_cnt + 5'd1 : 5'd0;
+
+    assign cpu_en = cpu_tick && !cpu_hold;
 
     wire cpu_wr = cpu_en && !cpu_rwn;
 
@@ -184,7 +215,7 @@ module x16_core #(
     assign rom_busy = ld_wait | ld_on | ~mem_ready;
 
     always @(posedge clk25) begin
-        if (cpu_en) begin
+        if (cpu_tick) begin
             ld_on <= ld_wait;
             ld_wait <= 1'b0;
         end
@@ -263,6 +294,11 @@ module x16_core #(
     wire vera_lrck;
     wire vera_bck;
     wire vera_data;
+    wire spi_sck;
+    wire spi_mosi;
+    wire spi_miso;
+    wire spi_cs_n;
+    reg card_on = 1'b0;
 
     vera_top vera(
         .clk25(clk25),
@@ -283,6 +319,9 @@ module x16_core #(
         .mem_wr_mask(wr_mask),
         .mem_wr_gnt(wr_gnt),
         .mem_overflow(overflow),
+        .data_busy(vera_busy),
+        .fx_busy(vera_fx_busy),
+        .queue_full(vera_full),
 
         .bus_addr(cpu_addr[4:0]),
         .bus_rd(cpu_en && cpu_valid && sel_vera && cpu_rwn),
@@ -299,14 +338,52 @@ module x16_core #(
         .vga_de(video_de),
         .vga_opaque(),
 
-        .spi_sck(),
-        .spi_mosi(),
-        .spi_miso(1'b1),
-        .spi_ssel_n_sd(),
+        .spi_sck(spi_sck),
+        .spi_mosi(spi_mosi),
+        .spi_miso(spi_miso | ~card_on),
+        .spi_ssel_n_sd(spi_cs_n),
 
         .audio_lrck(vera_lrck),
         .audio_bck(vera_bck),
         .audio_data(vera_data)
+    );
+
+    /////////////////  SD card  /////////////////
+
+    // Without an image there is no card
+    reg card_there = 1'b0;
+    reg mounted_last = 1'b0;
+
+    always @(posedge clk50) begin
+        mounted_last <= img_mounted;
+        if (img_mounted && !mounted_last) card_there <= (img_size != 64'd0);
+        if (!card_there) card_on <= 1'b0;
+        else if (spi_cs_n) card_on <= 1'b1;
+    end
+
+    sd_card_x16 sd_card(
+        .clk_sys(clk50),
+
+        .img_mounted(img_mounted),
+        .img_size(img_size),
+        .sd_lba(sd_lba),
+        .sd_rd(sd_rd),
+        .sd_wr(sd_wr),
+        .sd_ack(sd_ack),
+        .sd_ack_conf(sd_ack_conf),
+        .sd_conf(sd_conf),
+        .sd_sdhc(sd_sdhc),
+        .sd_busy(),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr),
+        .allow_sdhc(1'b1),
+
+        .sd_cs(spi_cs_n | ~card_on),
+        .sd_sck(spi_sck),
+        .sd_sdi(spi_mosi),
+        .sd_sdo(spi_miso)
     );
 
     /////////////////  VIAs, SMC and clock  /////////////////
@@ -335,7 +412,7 @@ module x16_core #(
 
     via65c22 via1(
         .clk(clk25),
-        .ce(cpu_en),
+        .ce(cpu_tick),
         .reset_n(~cpu_reset),
 
         .cs(cpu_cycle & sel_via1),
@@ -362,7 +439,7 @@ module x16_core #(
     // User port, with nothing
     via65c22 via2(
         .clk(clk25),
-        .ce(cpu_en),
+        .ce(cpu_tick),
         .reset_n(~cpu_reset),
 
         .cs(cpu_cycle & sel_via2),
@@ -408,8 +485,8 @@ module x16_core #(
     wire key_valid;
 
     ps2_to_smc_bridge #(
-        .TPM_DELAY(12_583_333),         // 500 ms and 10.9 times each second
-        .TPM_RATE(2_308_868))
+        .TPM_DELAY(12_500_000),         // 500 ms and 10.9 times each second
+        .TPM_RATE(2_293_578))
     keyboard(
         .clk(clk25),
         .reset_n(~cpu_reset),
@@ -446,7 +523,7 @@ module x16_core #(
     );
 
     rtc_x16 #(
-        .CLK_HZ(25_166_667))
+        .CLK_HZ(25_000_000))
     clock(
         .clk(clk25),
         .reset_n(~(reset | rom_download | ~mem_ready)),

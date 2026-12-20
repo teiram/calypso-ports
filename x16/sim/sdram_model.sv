@@ -25,11 +25,11 @@ module sdram_model (
                 open[ba] = 1; row[ba] = a; t_act[ba] = now; t_any = now; end
             3'b101, 3'b100: begin
                 if (!open[ba]) bad("access with the bank closed"); if (now - t_act[ba] < tRCD) bad("tRCD");
-                if (nwe) begin v1 = 1; p1 = mem[{ba, row[ba], a[7:0]}]; if (dqm != 0) bad("DQM in a read"); if (a[10]) begin open[ba] = 0; t_pre[ba] = now + 9933; if (t_pre[ba] - t_act[ba] < tRAS) t_pre[ba] = t_act[ba] + tRAS; end end
+                if (nwe) begin v1 = 1; p1 = mem[{ba, row[ba], a[7:0]}]; if (dqm != 0) bad("DQM in a read"); if (a[10]) begin open[ba] = 0; t_pre[ba] = now + 10000; if (t_pre[ba] - t_act[ba] < tRAS) t_pre[ba] = t_act[ba] + tRAS; end end
                 else begin
                     if (oe) bad("write with the chip driving"); if (^dq === 1'bx) bad("write of unknown data");
                     if (!dqm[0]) mem[{ba, row[ba], a[7:0]}][7:0] = dq[7:0]; if (!dqm[1]) mem[{ba, row[ba], a[7:0]}][15:8] = dq[15:8];
-                    if (a[10]) begin open[ba] = 0; t_pre[ba] = now + 2*9933; end end end
+                    if (a[10]) begin open[ba] = 0; t_pre[ba] = now + 2*10000; end end end
             3'b010: for (int i = 0; i < 4; i++) if (a[10] || ba == i) begin open[i] = 0; t_pre[i] = now; end
             3'b001: begin
                 for (int i = 0; i < 4; i++) if (open[i] || now - t_pre[i] < tRP) bad($sformatf("refresh with %0d not closed, now", i));

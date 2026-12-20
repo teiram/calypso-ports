@@ -20,7 +20,7 @@
 //   both banks have the same data. The half with the word asked for comes first.
 // - Writes go 4 clocks after the last read, with the data bus free. A CPU write
 //   takes slot A and a write to the video memory both slots.
-// - A frame is a CPU cycle. The CPU skips one of each 22 to run at 8 MHz, and the
+// - A frame is a CPU cycle. The CPU skips one of each 25 to run at 8 MHz, and the
 //   refresh goes in those.
 // - CAS latency 2, single reads and writes. Commands and data leave from registers,
 //   the data read is in dq_r three clocks after its command.
@@ -75,7 +75,7 @@ module sdram_x16 (
     localparam [3:0] CMD_PRECHARGE = 4'b0010;
     localparam [3:0] CMD_REFRESH = 4'b0001;
     localparam [3:0] CMD_MODE = 4'b0000;
-    localparam [7:0] REFRESH_FRAMES = 8'd100;   // 131 allowed, a free frame each 22
+    localparam [7:0] REFRESH_FRAMES = 8'd100;   // 131 allowed, a free frame each 25
 
     reg [3:0] cmd = CMD_NOP;
     assign {SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = cmd;
@@ -127,6 +127,12 @@ module sdram_x16 (
 
     /////////////////  Frame  /////////////////
 
+    // The position with a register for each one
+    reg [11:0] at = 12'd0;
+    integer k;
+    always @(posedge clk)
+        for (k = 0; k < 12; k = k + 1) at[k] <= (pos == ((k == 0) ? 4'd11 : k[3:0] - 4'd1));
+
     reg a_on = 1'b0;
     reg [5:0] a_who;
     reg [14:0] a_addr;
@@ -174,7 +180,7 @@ module sdram_x16 (
             SDRAM_CKE <= (init_cnt >= 12'd1000);
             SDRAM_BA <= 2'd0;
             SDRAM_A <= MODE;
-            if (pos == 4'd0) begin
+            if (at[0]) begin
                 if (init_cnt == 12'd2000) begin
                     cmd <= CMD_PRECHARGE;
                     SDRAM_A <= 12'h400;
@@ -186,7 +192,7 @@ module sdram_x16 (
             /////////////////  Decisions  /////////////////
 
             // The refresh is at pos 1, before it there is no slot B nor a video write
-            if (pos == 4'd2) begin
+            if (at[2]) begin
                 ref_next <= ref_due;
                 a_on <= 1'b0;
                 w_on <= 1'b0;
@@ -208,7 +214,7 @@ module sdram_x16 (
             end
 
 
-            if (pos == 4'd6) begin
+            if (at[6]) begin
                 b_on <= 1'b0;
                 if (!ref_next && !w_on && pick != 6'd0) begin
                     b_on <= 1'b1;
@@ -219,7 +225,7 @@ module sdram_x16 (
                 b_addr <= pick_addr;
             end
 
-            if (pos == 4'd11) begin
+            if (at[11]) begin
                 ref_on <= ref_next;
                 if (ref_next) ref_cnt <= 8'd0;
                 else if (!(&ref_cnt)) ref_cnt <= ref_cnt + 8'd1;
@@ -227,7 +233,7 @@ module sdram_x16 (
 
             /////////////////  CPU  /////////////////
 
-            if (pos == 4'd0) begin
+            if (at[0]) begin
                 m_rd <= m_req && !m_we;
                 m_wr <= m_req && m_we;
                 m_bank <= m_addr[21];
@@ -237,13 +243,13 @@ module sdram_x16 (
                 SDRAM_A <= m_addr[20:9];
                 if (m_req) cmd <= CMD_ACTIVE;
             end
-            if (pos == 4'd2 && m_rd) begin
+            if (at[2] && m_rd) begin
                 cmd <= CMD_READ;
                 SDRAM_BA <= {1'b1, m_bank};
                 SDRAM_A <= {4'b0100, m_col[8:1]};
                 t1_m <= 1'b1;
             end
-            if (pos == 4'd8 && m_wr) begin
+            if (at[8] && m_wr) begin
                 cmd <= CMD_WRITE;
                 SDRAM_BA <= {1'b1, m_bank};
                 SDRAM_A <= {4'b0100, m_col[8:1]};
@@ -254,51 +260,51 @@ module sdram_x16 (
 
             /////////////////  Slot A  /////////////////
 
-            if (a_on && pos == 4'd3) begin
+            if (a_on && at[3]) begin
                 cmd <= CMD_ACTIVE;
                 SDRAM_BA <= 2'd0;
                 SDRAM_A <= {4'd0, a_addr[14:7]};
             end
-            if (a_on && (pos == 4'd5 || pos == 4'd6 || pos == 4'd7 || pos == 4'd9)) begin
+            if (a_on && (at[5] || at[6] || at[7] || at[9])) begin
                 cmd <= CMD_READ;
                 SDRAM_BA <= 2'd0;
-                SDRAM_A <= {1'b0, pos == 4'd9, 2'b00, a_addr[6:1], a_addr[0] ^ (pos >= 4'd7), pos == 4'd6 || pos == 4'd9};
+                SDRAM_A <= {1'b0, at[9], 2'b00, a_addr[6:1], a_addr[0] ^ (at[7] | at[9]), at[6] | at[9]};
                 t1_who <= a_who;
-                t1_n <= {pos >= 4'd7, pos == 4'd6 || pos == 4'd9};
+                t1_n <= {at[7] | at[9], at[6] | at[9]};
             end
 
             /////////////////  Slot B  /////////////////
 
-            if (b_on && pos == (m_wr ? 4'd7 : 4'd8)) begin
+            if (b_on && (m_wr ? at[7] : at[8])) begin
                 cmd <= CMD_ACTIVE;
                 SDRAM_BA <= 2'd1;
                 SDRAM_A <= {4'd0, b_addr[14:7]};
             end
-            if (b_on && (pos == 4'd10 || pos == 4'd11 || pos == 4'd1 || pos == 4'd4)) begin
+            if (b_on && (at[10] || at[11] || at[1] || at[4])) begin
                 cmd <= CMD_READ;
                 SDRAM_BA <= 2'd1;
-                SDRAM_A <= {1'b0, pos == 4'd4, 2'b00, b_addr[6:1], b_addr[0] ^ (pos < 4'd10), pos == 4'd11 || pos == 4'd4};
+                SDRAM_A <= {1'b0, at[4], 2'b00, b_addr[6:1], b_addr[0] ^ (at[1] | at[4]), at[11] | at[4]};
                 t1_who <= b_who;
-                t1_n <= {pos < 4'd10, pos == 4'd11 || pos == 4'd4};
+                t1_n <= {at[1] | at[4], at[11] | at[4]};
             end
 
             /////////////////  Write to both banks  /////////////////
 
-            if (w_on && (pos == 4'd3 || pos == 4'd7)) begin
+            if (w_on && (at[3] || at[7])) begin
                 cmd <= CMD_ACTIVE;
-                SDRAM_BA <= {1'b0, pos[2]};
+                SDRAM_BA <= {1'b0, at[7]};
                 SDRAM_A <= {4'd0, w_addr[14:7]};
             end
-            if (w_on && pos >= 4'd8) begin
+            if (w_on && (at[8] | at[9] | at[10] | at[11])) begin
                 cmd <= CMD_WRITE;
-                SDRAM_BA <= {1'b0, pos[1]};
-                SDRAM_A <= {1'b0, pos[0], 2'b00, w_addr[6:0], pos[0]};
-                {SDRAM_DQMH, SDRAM_DQML} <= pos[0] ? ~w_mask[3:2] : ~w_mask[1:0];
-                dq_o <= pos[0] ? w_data[31:16] : w_data[15:0];
+                SDRAM_BA <= {1'b0, at[10] | at[11]};
+                SDRAM_A <= {1'b0, at[9] | at[11], 2'b00, w_addr[6:0], at[9] | at[11]};
+                {SDRAM_DQMH, SDRAM_DQML} <= (at[9] | at[11]) ? ~w_mask[3:2] : ~w_mask[1:0];
+                dq_o <= (at[9] | at[11]) ? w_data[31:16] : w_data[15:0];
                 dq_oe <= 16'hffff;
             end
 
-            if (ref_on && pos == 4'd1) cmd <= CMD_REFRESH;
+            if (ref_on && at[1]) cmd <= CMD_REFRESH;
         end
     end
 

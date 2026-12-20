@@ -33,6 +33,7 @@ module vram_cpu (
     output [3:0] wr_mask,
     input wr_gnt,
 
+    output nearly_full,
     output reg overflow
 );
 
@@ -40,6 +41,7 @@ module vram_cpu (
     reg [3:0] wr_ptr = 4'd0;
     reg [3:0] rd_ptr = 4'd0;
     wire [3:0] level = wr_ptr - rd_ptr;
+    assign nearly_full = level[3] | level[2];
 
     always @(posedge clk_vera) begin
         // A write without any nibble (transparent) does nothing

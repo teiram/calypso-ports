@@ -24,6 +24,9 @@ module vera_top(
     output wire  [3:0] mem_wr_mask,
     input  wire        mem_wr_gnt,
     output wire        mem_overflow,
+    output wire        data_busy,       // DATA0 and DATA1 do not have their data yet
+    output wire        fx_busy,         // in the modes of FX nothing can be done meanwhile
+    output wire        queue_full,
 
     // CPU, with a pulse of clk25 at the end of each access
     input  wire  [4:0] bus_addr,
@@ -701,6 +704,7 @@ module vera_top(
         .ib_write(ib_write_r),
         .ib_do_access(ib_do_access_r),
         .ib_port(ib_port_r),
+        .ib_pending(ib_pending),
 
         .fx_transparency_enabled(fx_transparency_enabled),
         .fx_cache_write_enabled(fx_cache_write_enabled),
@@ -760,6 +764,7 @@ module vera_top(
 
     wire ib_port_r;
     wire vram_done, vram_done_port;
+    wire ib_pending;
 
     vram_cpu vram_cpu(
         .clk_vera(clk),
@@ -789,7 +794,16 @@ module vera_top(
         .wr_mask(mem_wr_mask),
         .wr_gnt(mem_wr_gnt),
 
+        .nearly_full(queue_full),
         .overflow(mem_overflow));
+
+    reg [3:0] reads_r;
+    always @(posedge clk or posedge reset) begin
+        if (reset) reads_r <= 4'd0;
+        else       reads_r <= reads_r + {3'd0, ib_do_access_r && !ib_write_r} - {3'd0, vram_done};
+    end
+    assign fx_busy = data_busy && (fx_addr1_mode != 2'b00);
+    assign data_busy = do_read | do_write | ib_pending | ib_do_access_r | (reads_r != 4'd0);
 
     wire        l0_map, l1_map;
     wire        l0_tile_ack, l0_map_ack, l1_tile_ack, l1_map_ack;
@@ -1246,13 +1260,7 @@ module vera_top(
         .rxdata(spi_rxdata),
         .busy(spi_busy),
 
-        // Force SD SPI slow (~390 kHz) so the HPS sd_card bridge (clk_spi = cpu_clk,
-        // 8 MHz) has huge oversampling margin and clean MISO timing.  R49's FAST read
-        // uses auto-transmit with NO busy-poll and would starve at this speed -- so we
-        // instead make VERA STALL each $9F3E read until the transfer completes (see the
-        // spi_busy gate on cpu_rdy in x16.sv), which makes R49's fast read wait per
-        // byte and work correctly even at slow sck.
-        .slow(1'b1),
+        .slow(spi_slow_r),
 
         // SPI interface
         .spi_sck(spi_sck),

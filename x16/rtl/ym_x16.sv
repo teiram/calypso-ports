@@ -21,10 +21,10 @@ module ym_x16 (
     localparam [1:0] BUSY_ON = 2'd2;    // of the chip, after a data write
     localparam [1:0] BUSY_OFF = 2'd3;
 
-    // 3.579545 MHz from 25.1667: 65536 * 3.579545 / 25.1667
+    // 3.579545 MHz from 25: 65536 * 3.579545 / 25
     reg [15:0] phase = 16'd0;
     reg ce = 1'b0;
-    always @(posedge clk) {ce, phase} <= {1'b0, phase} + 17'd9321;
+    always @(posedge clk) {ce, phase} <= {1'b0, phase} + 17'd9384;
 
     reg pending = 1'b0;
     reg pending_addr;
