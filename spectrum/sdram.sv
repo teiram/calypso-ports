@@ -216,7 +216,7 @@ always @(posedge clk) begin
 				SDRAM_A[10] <= 1'b1;      // precharge all banks
 			end
 
-			if(reset <= 9 || reset > 1) begin
+			if(reset <= 9 && reset > 1) begin
 				sd_cmd <= CMD_AUTO_REFRESH;
 			end
 
