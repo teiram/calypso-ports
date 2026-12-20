@@ -7,12 +7,59 @@ derive_pll_clocks -create_base_clocks
 # Automatically calculate clock uncertainty to jitter and other effects.
 derive_clock_uncertainty
 
+set pll_base pll|altpll_component|auto_generated|pll1
+set sdram_clk ${pll_base}|clk\[0\]
+set mem_clk   ${pll_base}|clk\[1\]
+set clk_28    ${pll_base}|clk\[2\]
+set clk_14    ${pll_base}|clk\[3\]
+set clk_7     ${pll_base}|clk\[4\]
 
+# 3.5 MHz with contention
+create_generated_clock -name clk_3m5 -source [get_pins $clk_7] -divide_by 2 [get_registers clk_3m5_cont]
 
-# SDRAM delays
-set_input_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[0]}] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
-set_input_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[0]}] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+# The clock of the CPU is one of these, never two at the same time
+create_generated_clock -name cpu_3m5 -source [get_registers clk_3m5_cont] [get_pins {clocks|gated_clks[0]|combout}]
+create_generated_clock -name cpu_7   -source [get_pins $clk_7]  [get_pins {clocks|gated_clks[1]|combout}]
+create_generated_clock -name cpu_14  -source [get_pins $clk_14] [get_pins {clocks|gated_clks[2]|combout}]
+create_generated_clock -name cpu_28  -source [get_pins $clk_28] [get_pins {clocks|gated_clks[3]|combout}]
 
-set_output_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[0]}] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
-set_output_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[0]}] -reference_pin [get_ports {SDRAM_CLK}] -min -0.8 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+set_clock_groups -logically_exclusive \
+    -group [get_clocks {cpu_3m5}] -group [get_clocks {cpu_7}] \
+    -group [get_clocks {cpu_14}] -group [get_clocks {cpu_28}]
 
+set_clock_groups -asynchronous \
+    -group [get_clocks {SPI_SCK}] \
+    -group [get_clocks [list $sdram_clk $mem_clk $clk_28 $clk_14 $clk_7 clk_3m5 cpu_3m5 cpu_7 cpu_14 cpu_28]]
+
+# SDRAM. SDRAM_CLK is 2.2 ns earlier than the clock of the controller, that takes the
+# read data at the second edge
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+set_multicycle_path -from [get_clocks $sdram_clk] -to [get_clocks $mem_clk] -setup -end 2
+
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min -0.8 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+
+# From here like in the MiST version of the core (ZXN_MiST/ZXN.sdc)
+# Synchronizers of the change of speed
+set_false_path -to [get_registers {clock_mux:clocks|ena_r0[*]}]
+
+# The wait signals are only used with the CPU at 14 and 28 MHz
+set_false_path -from [get_registers {sdram:sdram|cpuwait sdram:sdram|cpuwait2}] -to [get_clocks {cpu_3m5 cpu_7}]
+
+# The address and the data of the CPU are ready before the request
+foreach clk [list $clk_28 $clk_14 $clk_7 cpu_28 cpu_14 cpu_7] {
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $mem_clk] -setup 2
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $mem_clk] -hold 1
+}
+foreach clk {clk_3m5 cpu_3m5} {
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $mem_clk] -setup 3
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $mem_clk] -hold 2
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $clk_28] -setup 2
+    set_multicycle_path -from [get_clocks $clk] -to [get_clocks $clk_28] -hold 1
+}
+
+# This clock comes late, from logic: some more margin when placing
+if {$::quartus(nameofexecutable) == "quartus_fit"} {
+    set_clock_uncertainty -add -hold 0.3 -to [get_clocks {cpu_3m5}]
+}

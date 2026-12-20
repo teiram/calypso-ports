@@ -840,7 +840,7 @@ mist_video #(.COLOR_DEPTH(3), .SD_HCNT_WIDTH(10), .OUT_COLOR_DEPTH(VGA_BITS), .B
     .ce_divider     ( 1'b1             ),
     .rotate         ( 2'b00            ),
     .blend          ( blend            ),
-    .scandoubler_disable(1'b1),
+    .scandoubler_disable(scandoubler_disable),
     .scanlines      ( scanlines        ),
     .ypbpr          ( ypbpr            ),
     .no_csync       ( no_csync         )
