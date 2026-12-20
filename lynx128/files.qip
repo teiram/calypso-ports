@@ -1,0 +1,17 @@
+set_global_assignment -name VERILOG_FILE lynx128/cpu.v
+set_global_assignment -name VERILOG_FILE lynx128/tzx.v
+set_global_assignment -name VERILOG_FILE lynx128/ps2k.v
+set_global_assignment -name VERILOG_FILE lynx128/video.v
+set_global_assignment -name VERILOG_FILE lynx128/matrix.v
+set_global_assignment -name VERILOG_FILE lynx128/UM6845R.v
+set_global_assignment -name VHDL_FILE lynx128/tzxplayer.vhd
+set_global_assignment -name SYSTEMVERILOG_FILE lynx128/wd1793.sv
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../common/T80/T80.qip
+
+set_global_assignment -name VERILOG_FILE lynx.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/lynx_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE lynx128_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE lynx128.sdc

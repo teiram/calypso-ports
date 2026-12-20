@@ -325,3 +325,6 @@
 [submodule "pc88/PC88_MiSTer"]
 	path = pc88/PC88_MiSTer
 	url = https://github.com/MiSTer-devel/PC88_MiSTer.git
+[submodule "lynx128/lynx128"]
+	path = lynx128/lynx128
+	url = https://github.com/Kyp069/lynx128.git

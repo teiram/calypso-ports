@@ -1,0 +1,19 @@
+Camputers Lynx 128
+Manufacturer: Camputers
+Year:    1983
+Country: United Kingdom
+CPU:     Z80@6Mhz
+Memory:  128Kb
+Video:   MC6845, 8 colors
+Sound:   6 bit DAC
+Disks:   LDF
+Tapes:   TZX
+----------------------------
+Needs LYNX128.ROM
+Page Up     : Play tape
+Page Down   : Stop tape
+Scroll Lock : Break
+F9          : Reset
+
+
+
