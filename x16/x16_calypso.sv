@@ -99,11 +99,23 @@ localparam bit BIG_OSD = 0;
 `define SEP
 `endif
 
-assign LED = {leds, pll_locked};
+assign LED[0] = ~ioctl_download;
+`ifdef VERA_TEST
+localparam TEST = 1;
+assign LED[7:1] = test_leds;
+`else
+localparam TEST = 0;
+assign LED[1] = rom_loaded;
+assign LED[7:2] = 6'd0;
+`endif
 
 `include "build_id.v"
 parameter CONF_STR = {
     "X16;;",
+    "F1,ROMBIN,Load ROM;",
+    `SEP
+    "O1,Swap Joysticks,No,Yes;",
+    `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
@@ -132,12 +144,27 @@ wire [1:0] buttons;
 
 wire ypbpr;
 
+wire [31:0] joy0;
+wire [31:0] joy1;
+wire [63:0] host_time;
+
+wire key_strobe;
+wire key_pressed;
+wire key_extended;
+wire [7:0] key_code;
+
+wire mouse_strobe;
+wire [8:0] mouse_x;
+wire [8:0] mouse_y;
+wire [3:0] mouse_z;
+wire [7:0] mouse_flags;
+
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
-    .clk_sys(clk50),
-    .clk_sd(clk50),
+    .clk_sys(clk25),
+    .clk_sd(clk25),
     .SPI_SS_IO(CONF_DATA0),
     .SPI_CLK(SPI_SCK),
     .SPI_MOSI(SPI_DI),
@@ -146,12 +173,102 @@ user_io(
     .conf_str(CONF_STR),
     .status(status),
     .ypbpr(ypbpr),
-    .buttons(buttons)
+    .buttons(buttons),
+    .rtc(host_time),
+
+    .key_strobe(key_strobe),
+    .key_pressed(key_pressed),
+    .key_extended(key_extended),
+    .key_code(key_code),
+
+    .mouse_strobe(mouse_strobe),
+    .mouse_x(mouse_x),
+    .mouse_y(mouse_y),
+    .mouse_z(mouse_z),
+    .mouse_flags(mouse_flags),
+
+    .joystick_0(joy0),
+    .joystick_1(joy1)
 );
+
+wire file_download;
+wire file_wr;
+wire [7:0] file_index;
+wire [7:0] file_data;
+
+data_io data_io(
+    .clk_sys(clk25),
+    .SPI_SCK(SPI_SCK),
+    .SPI_SS2(SPI_SS2),
+`ifdef NO_DIRECT_UPLOAD
+    .SPI_SS4(1'b1),
+`else
+    .SPI_SS4(SPI_SS4),
+`endif
+    .SPI_DI(SPI_DI),
+    .SPI_DO(SPI_DO),
+    .clkref_n(1'b0),
+
+    .ioctl_download(file_download),
+    .ioctl_index(file_index),
+    .ioctl_wr(file_wr),
+    .ioctl_dout(file_data)
+);
+
+wire ioctl_download;
+wire ioctl_wr;
+wire [24:0] ioctl_addr;
+wire [7:0] ioctl_dout;
+wire rom_busy;
+
+ioctl_fifo ioctl_fifo(
+    .clk(clk25),
+
+    .in_download(file_download),
+    .in_wr(file_wr),
+    .in_index(file_index),
+    .in_data(file_data),
+
+    .busy(rom_busy),
+    .out_download(ioctl_download),
+    .out_wr(ioctl_wr),
+    .out_index(),
+    .out_addr(ioctl_addr),
+    .out_data(ioctl_dout)
+);
+
+// Events as a bit that changes
+reg [10:0] ps2_key = 11'd0;
+reg [24:0] ps2_mouse = 25'd0;
+reg [7:0] ps2_wheel = 8'd0;
+
+always @(posedge clk25) begin
+    if (key_strobe) ps2_key <= {~ps2_key[10], key_pressed, key_extended, key_code};
+    if (mouse_strobe) begin
+        ps2_mouse <= {~ps2_mouse[24], mouse_y[7:0], mouse_x[7:0], mouse_flags};
+        ps2_wheel <= {{4{mouse_z[3]}}, mouse_z};
+    end
+end
+
+// The time comes byte by byte, it is good when it stays the same for a while. The last
+// byte is $40 if there is a clock
+reg [63:0] time_last = 64'd0;
+reg [9:0] time_quiet = 10'd0;
+reg [64:0] rtc = 65'd0;
+
+always @(posedge clk25) begin
+    time_last <= host_time;
+    if (host_time != time_last) time_quiet <= 10'd0;
+    else if (time_quiet != 10'h3ff) time_quiet <= time_quiet + 10'd1;
+    else if (rtc[63:0] != time_last && time_last[63:56] == 8'h40) rtc <= {~rtc[64], time_last};
+end
 
 /////////////////  RESET  /////////////////////////
 reg [1:0] reset = 2'b11;
 always @(posedge clk25) reset <= {reset[0], status[0] | buttons[1] | ~pll_locked};
+
+reg rom_loaded = 1'b0;
+always @(posedge clk25) if (ioctl_wr) rom_loaded <= 1'b1;
 
 ///////////////////   CORE   ///////////////////
 
@@ -161,16 +278,21 @@ wire [3:0] blue;
 wire hsync;
 wire vsync;
 wire video_de;
-wire [6:0] leds;
+wire [6:0] test_leds;
+wire signed [15:0] audio_l;
+wire signed [15:0] audio_r;
+wire swap = status[1];
 
 assign SDRAM_CLK = clk100_sdram;
 assign SDRAM_A[12] = 1'b0;
 
-x16_core x16_core(
+x16_core #(
+    .TEST(TEST))
+x16_core(
     .clk25(clk25),
     .clk50(clk50),
     .clk100(clk100),
-    .reset(reset[1]),
+    .reset(reset[1] | (TEST == 0 && !rom_loaded)),
 
     .SDRAM_DQ(SDRAM_DQ),
     .SDRAM_A(SDRAM_A[11:0]),
@@ -184,6 +306,19 @@ x16_core x16_core(
     .SDRAM_CKE(SDRAM_CKE),
     .sdram_init(~pll_locked),
 
+    .rom_download(ioctl_download),
+    .rom_wr(ioctl_wr & (ioctl_addr[24:19] == 6'd0)),
+    .rom_addr(ioctl_addr[18:0]),
+    .rom_data(ioctl_dout),
+    .rom_busy(rom_busy),
+
+    .ps2_key(ps2_key),
+    .ps2_mouse(ps2_mouse),
+    .ps2_wheel(ps2_wheel),
+    .joystick_0(swap ? joy1[11:0] : joy0[11:0]),
+    .joystick_1(swap ? joy0[11:0] : joy1[11:0]),
+    .rtc(rtc),
+
     .video_r(red),
     .video_g(green),
     .video_b(blue),
@@ -191,11 +326,11 @@ x16_core x16_core(
     .video_vs(vsync),
     .video_de(video_de),
 
-    .audio_lrck(),
-    .audio_bck(),
-    .audio_data(),
+    .audio_l(audio_l),
+    .audio_r(audio_r),
 
-    .leds(leds)
+    .test_leds(test_leds),
+    .overflow()
 );
 
 ///////////////////   VIDEO   ///////////////////
@@ -234,9 +369,18 @@ mist_video(
 ///////////////////   AUDIO   ///////////////////
 
 `ifdef I2S_AUDIO
-assign I2S_BCK = 1'b0;
-assign I2S_LRCK = 1'b0;
-assign I2S_DATA = 1'b0;
+i2s i2s(
+    .reset(1'b0),
+    .clk(clk25),
+    .clk_rate(32'd25_166_667),
+
+    .sclk(I2S_BCK),
+    .lrclk(I2S_LRCK),
+    .sdata(I2S_DATA),
+
+    .left_chan(audio_l),
+    .right_chan(audio_r)
+);
 `endif
 
 endmodule

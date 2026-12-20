@@ -1,16 +1,21 @@
 # Information
 Commander X16 port, based on the [MiSTer core](https://github.com/vinej/X16_Mister). Work in progress.
 
-This version only has the video chip (VERA), the CPU and a test of the memories. It shows two layers and 128 sprites
-that move, and the errors found. All the counters of errors have to stay at 0000.
-
-Some sprites lose lines where there are many of them together. It is the limit of VERA.
+It has the 65C816 at 8 MHz, 2 MB of banked RAM, VERA (with the FX functions), the YM2151, the keyboard, the mouse, two
+joysticks and the clock. The SD card is not there yet.
+# Usage
+An X16.ROM file must be in the root folder of the SD card or in the core's folder. It is the file rom.bin of the
+[ROM releases](https://github.com/X16Community/x16-rom/releases), with the name changed. Tested with R49.
+## Options
+- Load ROM. Starts with other ROM file
+- Swap Joysticks. The first joystick is the first controller
+## Keys
+- Ctrl + Alt + Del: reset
+- Pause: STOP
+- Ctrl + Alt + Pause: RESTORE
 ## LEDs
-- LED 0: the clocks are working
-- LEDs 1 to 4: step of the test. 1 and 2 low RAM, 3 video RAM, 4 preparing the picture
-- LED 1 blinking and LED 5 on: the test is running
-- LED 7: there are errors
-- LEDs 1 to 7 blinking: the low RAM does not work
+- LED 0: off while the ROM is loading
+- LED 1: the ROM is loaded
 
 # Changelog
-- 0.1. Test of VERA and the SDRAM
+- 0.1. Initial version

@@ -17,6 +17,20 @@ set_global_assignment -name VERILOG_FILE X16_Mister/vera/fpga/source/audio/dacif
 set_global_assignment -name VERILOG_FILE X16_Mister/vera/fpga/source/audio/pcm.v
 set_global_assignment -name VERILOG_FILE X16_Mister/vera/fpga/source/audio/psg.v
 set_global_assignment -name VERILOG_FILE X16_Mister/vera/fpga/source/spi/spictrl.v
+set_global_assignment -name SYSTEMVERILOG_FILE X16_Mister/rtl/smc_x16.sv
+set_global_assignment -name SYSTEMVERILOG_FILE X16_Mister/rtl/x16_periph.sv
+set_global_assignment -name SYSTEMVERILOG_FILE X16_Mister/rtl/ps2_to_smc_bridge.sv
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_acc.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_eg.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_lfo.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_noise.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_op.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_pg.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_primitives.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_reg.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_timer.v
+set_global_assignment -name VERILOG_FILE X16_Mister/IKAOPM-main/src/IKAOPM_modules/IKAOPM_timinggen.v
 
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
@@ -31,7 +45,14 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram_x16.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vram_reader.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vram_cpu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/vera_rams.sv
+set_global_assignment -name SYSTEMVERILOG_FILE via65c22.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtc_x16.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ioctl_fifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ym_x16.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/x16_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE x16_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
 set_global_assignment -name SDC_FILE x16.sdc
+
+# Quartus makes a wrong shift register with a tap in the middle of this one
+set_global_assignment -name AUTO_SHIFT_REGISTER_RECOGNITION OFF -entity IKAOPM_pg

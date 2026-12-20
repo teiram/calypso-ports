@@ -187,7 +187,9 @@ module vera_top(
     reg  [7:0] audio_fifo_wrdata_r,           audio_fifo_wrdata_next;
     reg        audio_fifo_write_r,            audio_fifo_write_next;
 
-    wire [3:0] sprite_collisions;
+    wire [3:0] sprite_collisions50;
+    reg  [3:0] sprite_collisions;
+    always @(posedge clk) sprite_collisions <= sprite_collisions50;
     wire       current_field;
     wire [7:0] vram_rddata;
 
@@ -994,7 +996,7 @@ module vera_top(
         .clk(clk50),
 
         // Register interface
-        .collisions(sprite_collisions),
+        .collisions(sprite_collisions50),
         .sprcol_irq(sprcol_irq50),
 
         // Composer interface
