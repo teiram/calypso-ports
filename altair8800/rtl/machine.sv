@@ -19,6 +19,7 @@ module machine(
 
     input [1:0] terminal_color,
     input flashing_cursor,
+    input full_screen,
 
     input write_protect,
     input sound_enable,
@@ -58,12 +59,19 @@ module machine(
 
     /////////////////  KEYBOARD  /////////////////
 
-    // Control-F1 gives it to the panel or the terminal, Control-F2 swaps their places
+    // Control-F1 gives it to the panel or the terminal, Control-F2 swaps their places,
+    // Control-F3 or the OSD show only the terminal, with doubled lines
     reg terminal_active;
     reg swapped;
+    reg full_terminal = 1'b0;
+    reg full_screen_last = 1'b0;
     reg ctrl;
 
-    always @(posedge clk)
+    always @(posedge clk) begin
+        full_screen_last <= full_screen;
+        if (full_screen_last != full_screen)
+            full_terminal <= full_screen;
+
         if (reset) begin
             terminal_active <= 1'b0;
             ctrl <= 1'b0;
@@ -74,7 +82,13 @@ module machine(
                 terminal_active <= ~terminal_active;
             if (ctrl & key_pressed & key_code == 8'h06)
                 swapped <= ~swapped;
+            if (ctrl & key_pressed & key_code == 8'h04)
+                full_terminal <= ~full_terminal;
         end
+    end
+
+    // In full screen the keyboard goes to the terminal
+    wire keys_terminal = terminal_active | full_terminal;
 
     /////////////////  BUS  /////////////////
 
@@ -264,7 +278,7 @@ module machine(
 
         .key_pressed(key_pressed),
         .key_code(key_code),
-        .key_strobe(key_strobe & ~key_extended & ~terminal_active),
+        .key_strobe(key_strobe & ~key_extended & ~keys_terminal),
 
         .audio(panel_audio)
     );
@@ -277,13 +291,14 @@ module machine(
         .reset(reset),
 
         .xpos(col),
-        .ypos(swapped ? row : row - PANEL_HEIGHT),
+        .ypos(full_terminal ? {1'b0, row[9:1]} : swapped ? row : row - PANEL_HEIGHT),
+        .advance(~full_terminal | row[0]),
         .hblank(hblank),
         .vblank(vblank),
 
         .key_pressed(key_pressed),
         .key_code(key_code),
-        .key_strobe(key_strobe & terminal_active),
+        .key_strobe(key_strobe & keys_terminal),
         .key_extended(key_extended),
 
         .bus_addr(bus_addr),
@@ -304,7 +319,7 @@ module machine(
     // grey while the keyboard is for the panel
     reg [11:0] dot_color;
     always @(*)
-        if (~terminal_active)
+        if (~keys_terminal)
             dot_color = 12'h777;
         else
             case (terminal_color)
@@ -314,7 +329,7 @@ module machine(
                 2'd3: dot_color = 12'h7ee;
             endcase
 
-    assign rgb = (row < PANEL_HEIGHT) ^ swapped ? panel_rgb : terminal_dot ? dot_color : 12'h111;
+    assign rgb = ~full_terminal & ((row < PANEL_HEIGHT) ^ swapped) ? panel_rgb : terminal_dot ? dot_color : 12'h111;
 
     // Limited, all of them together can go over 16 bits
     wire signed [15:0] click = panel_audio;

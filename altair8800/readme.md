@@ -41,6 +41,9 @@ memory), D (dump) and J (jump), with addresses of six octal digits.
 # Keys
 Control-F1 gives the keyboard to the panel or to the terminal. Control-F2 swaps their places on the screen.
 
+Control-F3, or `Display` in the OSD, shows only the terminal, on the whole screen with characters twice as tall. The
+keyboard goes to the terminal while the panel is hidden.
+
 With the panel, the upper row of keys moves the switches up and the lower one moves them down:
 
 | Key | Switch |
@@ -69,5 +72,6 @@ To leave a HLT instruction hold STOP and press RESET. CLR, PROTECT, AUX and OFF 
 - LED1: on while a disk image is read or written
 
 # Changelog
+- 0.3. The terminal on the whole screen
 - 0.2. Add floppy drives, with their sounds
 - 0.1. Initial release

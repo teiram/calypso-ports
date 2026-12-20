@@ -126,6 +126,7 @@ localparam CONF_STR = {
     `SEP
     "O12,Terminal Color,White,Green,Amber,Cyan;",
     "O3,Flashing Cursor,No,Yes;",
+    "O7,Display,Panel and terminal,Terminal;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -312,6 +313,7 @@ machine machine(
 
     .terminal_color(status[2:1]),
     .flashing_cursor(status[3]),
+    .full_screen(status[7]),
 
     .write_protect(status[4]),
     .sound_enable(~status[6]),

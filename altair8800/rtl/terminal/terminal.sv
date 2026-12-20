@@ -4,6 +4,7 @@ module terminal(
 
     input [10:0] xpos,
     input [9:0] ypos,
+    input advance,      // ypos changes after this line (low on the first line of a doubled pair)
     input hblank,
     input vblank,
     
@@ -91,6 +92,10 @@ always @(posedge clk) begin
     if (&cnt) cursor_timer <= ~cursor_timer;
 end
 
+// Font line and text row of the next pixel line
+wire [4:0] next_y = ~advance ? y : y < 5'd11 ? y + 1'd1 : 5'd0;
+wire [4:0] next_row = ~advance || y < 5'd11 ? row : row + 1'd1;
+
 wire cursor_enable = cursor_on == 1'b1 &&
     row == cursor_row &&
     col == cursor_col &&
@@ -102,6 +107,8 @@ always @(posedge clk) begin
     
     last_ypos <= ypos;
     
+    // Also at the start of a repeated line, when ypos does not change
+    if (xpos == 11'd0) col <= 7'd0;
     if (last_ypos != ypos) begin
         col <= 7'd0;
         if (y < 5'd11) y <= y + 1'd1;
@@ -113,9 +120,9 @@ always @(posedge clk) begin
     if (ypos >= 10'd0 && ypos < V_SIZE) begin
         if (xpos > H_SIZE) begin
             //Prepare for next line
-            raster_addr <= {y < 5'd11 ? row : row + 1, 7'd0};
+            raster_addr <= {next_row, 7'd0};
             if (xpos[2:0] == 3'd1) begin
-                char_addr <= char_addr_base + (y < 5'd11 ? y + 1'd1 : 5'd0);
+                char_addr <= char_addr_base + next_y;
             end else if (xpos[2:0] == 3'd7) begin
                 pixels <= char_code[7] ? ~video_val : video_val;
             end
