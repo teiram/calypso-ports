@@ -25,7 +25,10 @@ The io controller is the disk drive. It needs the firmware 0.27 or newer, the di
 With the firmware 0.28 or newer it is a fast drive, like the 1571 and the 1581. LOAD is about 10 times faster in the C128
 mode, and CP/M uses it too. The C64 mode has the normal speed.
 
-D64, D71 and D81 images can be used, in any of the two drives. The disks are read only for now.
+D64, D71 and D81 images can be used, in any of the two drives. With the firmware 0.28 or newer they can be written too:
+saving, the disk commands of BASIC (SCRATCH, RENAME, COPY, HEADER, COLLECT...) and CP/M. Relative files can only be read.
+
+Wait until the light of the drive goes off before switching off or changing the card.
 
 The directory, loading programs, reading files and the direct access commands that CP/M uses work. There is no 1541
 processor, so programs with their own fast loader or with copy protection do not load.
@@ -53,5 +56,5 @@ Only with the disks that have a boot sector, others go to BASIC.
 - LED 7: the Z80 is running
 
 # Changelog
-- 0.2. Fast serial bus and burst mode, with the firmware 0.28
+- 0.2. Fast serial bus, burst mode and writing to the disks, with the firmware 0.28
 - 0.1. Initial release
