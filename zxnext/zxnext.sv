@@ -111,7 +111,8 @@ wire TAPE_SOUND=UART_RX;
 `include "build_id.v"
 localparam CONF_STR = {
     "ZXNEXT;;",
-    "F,TZX,Load;",
+    "S0U,VHDIMG,Mount SD;",
+    "F1,TZX,Load;",
     "T1,Start/Stop TZX;",
     `SEP
     "O34,Scanlines,Off,25%,50%,75%;",
@@ -247,7 +248,8 @@ wire  [7:0] sd_din;
 wire  [8:0] sd_buff_addr;
 wire        sd_ack_conf;
 wire  [1:0] img_mounted;
-wire [31:0] img_size;
+wire [63:0] img_size;
+wire [63:0] rtc;
 
 
 user_io #(
@@ -297,6 +299,8 @@ user_io(
 
     .img_mounted(img_mounted),
     .img_size(img_size),
+
+    .rtc(rtc),
 
     .joystick_0(joy0),
     .joystick_1(joy1)
@@ -886,7 +890,7 @@ i2cSlaveTop DS1307 (
     .addr           (  ),
     .din            (  ),
     .dout           (  ),
-    .RTC            (/* rtc */            )
+    .RTC            ( rtc             )
 );
 
 // Userport

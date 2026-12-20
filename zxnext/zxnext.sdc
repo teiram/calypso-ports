@@ -59,13 +59,40 @@ foreach clk {clk_3m5 cpu_3m5} {
     set_multicycle_path -from [get_clocks $clk] -to [get_clocks $clk_28] -hold 1
 }
 
-# The Z80 takes the data in the middle of T3 and these registers change before T1. The
-# ones that change after T2 do it in an opcode fetch, when that byte is not used. The DMA
-# takes the data with the Z80 stopped
-set z80_state [get_registers {*|T80N:z80n|MCycle[*] *|T80N:z80n|IR[*] *|T80N:z80n|ISet[*] *|T80N:z80n|BusAck *|T80N:z80n|A[*]}]
-set bus_data [get_registers {*|T80Na:cpu_mod|DI_Reg[*] *|z80dma:dma_mod|dma_d_n_s[*] *|z80dma:dma_mod|dma_d_p_s[*]}]
-set_multicycle_path -from $z80_state -to $bus_data -setup 2
-set_multicycle_path -from $z80_state -to $bus_data -hold 1
+# The Z80 takes the data in the middle of T3. Its registers, except TState, change before T2,
+# or after it only in an opcode fetch, when that byte is not used. The speed changes between
+# bus cycles and the interrupt decoder in T4
+set z80 [remove_from_collection \
+    [get_registers {*|T80Na:cpu_mod|*}] \
+    [get_registers {*|T80Na:cpu_mod|DI_Reg[*] *|T80N:z80n|TState[*]}]]
+set between_cycles [get_registers {*:zxnext_instance|cpu_speed[*] *:zxnext_instance|expbus_eff_* *|im2_control:im2ctl_mod|state.*}]
+set z80_data [get_registers {*|T80Na:cpu_mod|DI_Reg[*]}]
+set dma_data [get_registers {*|z80dma:dma_mod|dma_d_n_s[*] *|z80dma:dma_mod|dma_d_p_s[*]}]
+foreach regs [list $z80 $between_cycles] {
+    set_multicycle_path -from $regs -to $z80_data -setup 2
+    set_multicycle_path -from $regs -to $z80_data -hold 1
+    # The DMA takes the data with the Z80 stopped
+    set_multicycle_path -from $regs -to $dma_data -setup 2
+    set_multicycle_path -from $regs -to $dma_data -hold 1
+}
+
+# These change in the middle of T1, or after T2, and the opcode is taken at the end of T2,
+# by the Z80 and by the interrupt decoder
+set opcode [get_registers {*|T80N:z80n|IR[*] *|im2_control:im2ctl_mod|cpu_opcode[*]}]
+set z80_strobes [get_registers {*|T80Na:cpu_mod|IORQ_t1 *|T80Na:cpu_mod|MREQ *|T80Na:cpu_mod|RD}]
+set_multicycle_path -from $z80_strobes -to $opcode -setup 2
+set_multicycle_path -from $z80_strobes -to $opcode -hold 1
+
+# The Z80 does not see the DMA when it has the bus. The DMA has its address from the start
+# of a read, with 2 cycles at least, and takes the data in the middle of the last one. Its
+# states only change the signals at 14 MHz
+set_false_path -from [get_registers {*|z80dma:dma_mod|*}] -to $z80_data
+set_false_path -from [get_registers {*|z80dma:dma_mod|*}] -to $opcode
+set dma_start [get_registers {*|z80dma:dma_mod|dma_a_s[*] *|z80dma:dma_mod|dma_*_cycle}]
+set_multicycle_path -from $dma_start -to $dma_data -setup 2
+set_multicycle_path -from $dma_start -to $dma_data -hold 1
+set_multicycle_path -from [get_clocks {cpu_28}] -through [get_pins -compatibility_mode {*|dma_mod|dma_seq_s.*|q}] -to $dma_data -setup 2
+set_multicycle_path -from [get_clocks {cpu_28}] -through [get_pins -compatibility_mode {*|dma_mod|dma_seq_s.*|q}] -to $dma_data -hold 1
 
 # This clock comes late, from logic: some more margin when placing
 if {$::quartus(nameofexecutable) == "quartus_fit"} {
