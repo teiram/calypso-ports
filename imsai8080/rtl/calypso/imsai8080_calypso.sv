@@ -124,6 +124,7 @@ parameter CONF_STR = {
     "O4,Votrax,Disabled,Enabled;",
     "O5,Votrax Input,Console,Port B;",
     "O78,Drive Sounds,On,No Motor,Off;",
+    "O9,Display,Panel and terminal,Terminal;",
     `SEP
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
@@ -362,11 +363,17 @@ vga vga(
 // Keyboard will be routed to panel or console based on this flag
 // Control + F1 to toggle
 // Control + F2 to swap terminal and panel positions
+// Control + F3 or the OSD to show only the terminal, with doubled lines
 
 reg terminal_active = 1'b0;
 reg swapped_panels = 1'b0;
+reg full_terminal = 1'b0;
 always @(posedge clk36m) begin
     reg ctrl = 1'b0;
+    reg display_last = 1'b0;
+
+    display_last <= status[9];
+    if (display_last != status[9]) full_terminal <= status[9];
 
     if (reset == 1'b1) begin
         terminal_active <= 1'b0;
@@ -376,6 +383,7 @@ always @(posedge clk36m) begin
         casez ({ctrl, key_code})
             {1'b1, 8'h05}: if (key_pressed == 1'b1) terminal_active <= ~terminal_active;
             {1'b1, 8'h06}: if (key_pressed == 1'b1) swapped_panels <= ~swapped_panels;
+            {1'b1, 8'h04}: if (key_pressed == 1'b1) full_terminal <= ~full_terminal;
             {1'b?, 8'h14}: ctrl <= key_pressed;
         endcase
     end
@@ -384,6 +392,9 @@ end
 localparam [9:0] PANEL_WIDTH = 10'd800;
 localparam [8:0] PANEL_HEIGHT = 9'd280;
 localparam [8:0] TERMINAL_HEIGHT = 9'd300;
+
+// In full screen the keyboard goes to the terminal
+wire keys_terminal = terminal_active | full_terminal;
 
 wire [3:0] r_panel;
 wire [3:0] g_panel;
@@ -441,7 +452,7 @@ panel panel(
 
     .key_pressed(key_pressed),
     .key_code(key_code),
-    .key_strobe(key_strobe & ~terminal_active),
+    .key_strobe(key_strobe & ~keys_terminal),
     .key_extended(key_extended),
 
     .r(r_panel),
@@ -465,13 +476,14 @@ terminal #(
     .reset(reset),
     
     .xpos(col),
-    .ypos(swapped_panels ? row : row - PANEL_HEIGHT),
+    .ypos(full_terminal ? {1'b0, row[9:1]} : swapped_panels ? row : row - PANEL_HEIGHT),
+    .advance(~full_terminal | row[0]),
     .hblank(hblank),
     .vblank(vblank),
     
     .key_pressed(key_pressed),
     .key_code(key_code),
-    .key_strobe(key_strobe & terminal_active),
+    .key_strobe(key_strobe & keys_terminal),
     .key_extended(key_extended),
     
     .bus_addr(bus_addr),
@@ -639,20 +651,20 @@ wire [11:0] rgb_t_cyan = pixel_terminal == 1'b1 ? 12'h7ee : 12'h111;
 wire [11:0] rgb_t_amber = pixel_terminal == 1'b1 ? 12'hfb0 : 12'h111;
 wire [11:0] rgb_t_disabled = pixel_terminal == 1'b1 ? 12'h444 : 12'h111;
 
-wire [12:0] rgb_terminal = terminal_active ? 
+wire [11:0] rgb_terminal = keys_terminal ?
     status[2:1] == 2'b00 ? rgb_t_cyan :
     status[2:1] == 2'b01 ? rgb_t_white :
     status[2:1] == 2'b10 ? rgb_t_green :
     rgb_t_amber :
     rgb_t_disabled;
 
-assign R = swapped_panels ?
+assign R = full_terminal ? rgb_terminal[11:8] : swapped_panels ?
     (row < TERMINAL_HEIGHT ? rgb_terminal[11:8] : r_panel) :
     (row < PANEL_HEIGHT ? r_panel : rgb_terminal[11:8]);
-assign G = swapped_panels ?
+assign G = full_terminal ? rgb_terminal[7:4] : swapped_panels ?
     (row < TERMINAL_HEIGHT ? rgb_terminal[7:4] : g_panel) :
     (row < PANEL_HEIGHT ? g_panel : rgb_terminal[7:4]);
-assign B = swapped_panels ?
+assign B = full_terminal ? rgb_terminal[3:0] : swapped_panels ?
     (row < TERMINAL_HEIGHT ? rgb_terminal[3:0] : b_panel) :
     (row < PANEL_HEIGHT ? b_panel : rgb_terminal[3:0]);
 

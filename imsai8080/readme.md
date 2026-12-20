@@ -34,6 +34,9 @@ Control-F1 can be used to assign the keyboard to the panel or to the console
 
 Control-F2 can be used to swap the location of panel and console on the screen.
 
+Control-F3, or `Display` in the OSD, shows only the console, on the whole screen with characters twice as tall. The
+keyboard goes to the console while the panel is hidden.
+
 Typical usage sesion:
 - Set the address switches to the address F800 (pressing 1,2,3,4,5)
 - Press EXAMINE to jump to that address (key A). You should see the value F3 on the data bus.
@@ -53,6 +56,7 @@ access. The motor is heard while there is a disk in any drive.
 - A, Z, S, X, D, C, F, V. Momentary switches (EXAMINE, EXAMINE NEXT), (DEPOSIT, DEPOSIT NEXT), (RESET, EXT CLR), (RUN,STOP), (SINGLE STEP)
 - Control-F1. Toggles keyboard assignment between panel and console
 - Control-F2. Swaps position of panel and console
+- Control-F3. Shows only the console, on the whole screen, or the panel and console again
 
 # Known issues
 The monitor ROM is currently loaded at F800, but it can be overwritten, for instance if you start CP/M afterwards. So you cannot go back to the monitor unless you:
@@ -70,5 +74,6 @@ The monitor ROM is currently loaded at F800, but it can be overwritten, for inst
 - 0.6. STOP halts at the start of an instruction. RESET works after a HLT, holding STOP. A deposited byte is
   seen and executed at once
 - 0.7. Sounds of the 8 inch drives
+- 0.8. The console on the whole screen
 
 
