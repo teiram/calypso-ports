@@ -94,8 +94,9 @@ module tape #(
     wire run = motor & ~ended & ~download;
     wire pulses = state != S_FETCH;
 
-    // the whole leader of a new tape, 22000 pulses, would take 11 seconds
-    wire [13:0] gap = body ? 14'd3000 : 14'd4000;
+    // The whole leader of a new tape, 22000 pulses, would take 11 seconds. The Japanese monitor listens
+    // 2 seconds after the start of the motor
+    wire [13:0] gap = body ? 14'd3000 : 14'd5000;
     wire [13:0] mark = body ? 14'd20 : 14'd40;
     wire [15:0] block_len = body ? len : 16'd128;
     wire [3:0] ones = {3'd0, mem_dout[0]} + {3'd0, mem_dout[1]} + {3'd0, mem_dout[2]} + {3'd0, mem_dout[3]} +

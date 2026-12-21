@@ -1,4 +1,4 @@
-// Sharp MZ-700, the European model
+// Sharp MZ-700, European and Japanese, and MZ-1500
 
 module machine #(
     parameter QD_LEAD_MS = 1940 // from the start of the motor of the Quick Disk to the data
@@ -6,6 +6,7 @@ module machine #(
     input clk, // 35.47 MHz, 10 times the CPU and 4 times the dot clock
     input reset,
     input pause,
+    input [1:0] model, // 0 MZ-700, 1 Japanese MZ-700, 2 MZ-1500
 
     // SDRAM, through the arbiter
     output mem_rd,
@@ -42,6 +43,8 @@ module machine #(
     input sd_buff_wr,
 
     output sound,
+    output [13:0] psg_l,
+    output [13:0] psg_r,
 
     output hs,
     output vs,
@@ -54,15 +57,29 @@ module machine #(
 
     /////////////////  CPU  /////////////////
 
+    wire japan = model != 2'd0;
+    wire mz1500 = model == 2'd2;
+
+    // The Japanese models have 3.5795 MHz: two of each 21 cycles are a clock shorter
     reg [3:0] div;
+    reg [4:0] cycle;
+    wire short_cycle = japan & (cycle == 5'd0 | cycle == 5'd10);
+    wire div_last = div == (short_cycle ? 4'd8 : 4'd9);
     wire cen_p = div == 4'd0 & ~pause;
     wire cen_n = div == 4'd5 & ~pause;
 
-    initial div = 4'd0;
+    initial begin
+        div = 4'd0;
+        cycle = 5'd0;
+    end
 
-    always @(posedge clk)
-        if (~pause)
-            div <= div == 4'd9 ? 4'd0 : div + 4'd1;
+    always @(posedge clk) begin
+        if (~pause) begin
+            div <= div_last ? 4'd0 : div + 4'd1;
+            if (div_last)
+                cycle <= cycle == 5'd20 ? 5'd0 : cycle + 5'd1;
+        end
+    end
 
     wire m1_n;
     wire mreq_n;
@@ -122,19 +139,33 @@ module machine #(
     reg low_rom;
     reg high_io;
     reg high_on;
+    reg pcg_bank_on; // MZ-1500: the memory of the PCG, or the character ROM
+    reg [1:0] pcg_bank;
 
     always @(posedge clk) begin
         if (reset) begin
             {low_rom, high_io, high_on} <= 3'b111;
+            pcg_bank_on <= 1'b0;
+            pcg_bank <= 2'd0;
         end else if (out_stb & addr[7:3] == 5'b11100) begin
             case (addr[2:0])
                 3'd0: low_rom <= 1'b0;
                 3'd1: high_io <= 1'b0;
                 3'd2: low_rom <= 1'b1;
                 3'd3: high_io <= 1'b1;
-                3'd4: {low_rom, high_io, high_on} <= 3'b111;
-                3'd5: high_on <= 1'b0;
-                3'd6: high_on <= 1'b1;
+                3'd4: begin
+                    {low_rom, high_io, high_on} <= 3'b111;
+                    pcg_bank_on <= 1'b0;
+                end
+                3'd5: begin
+                    high_on <= mz1500;
+                    pcg_bank_on <= mz1500;
+                    pcg_bank <= dout[1:0];
+                end
+                3'd6: begin
+                    high_on <= 1'b1;
+                    pcg_bank_on <= 1'b0;
+                end
                 default: ;
             endcase
         end
@@ -143,26 +174,49 @@ module machine #(
     wire low = addr[15:12] == 4'h0;
     wire high = addr[15:12] >= 4'hd;
     wire rom_sel = low & low_rom;
-    wire vram_sel = addr[15:12] == 4'hd & high_io & high_on;
-    wire io_sel = addr[15:5] == 11'b11100000000 & high_io & high_on;
-    wire ram_sel = high ? ~high_io & high_on : 1'b1;
+    wire high_free = high_on & ~pcg_bank_on;
+    wire vram_sel = addr[15:12] == 4'hd & high_io & high_free;
+    wire io_sel = addr[15:5] == 11'b11100000000 & high_io & high_free;
+    wire ram_sel = high ? ~high_io & high_free : 1'b1;
+    wire pcg_win = pcg_bank_on & (addr[15:12] == 4'hd | addr[15:12] == 4'he);
+    wire ext_sel = mz1500 & addr[15:11] >= 5'b11101 & high_io & high_free; // E800 - FFFF
 
     /////////////////  MEMORY  /////////////////
 
     reg [7:0] rom[4096];
-    reg [7:0] rom_q;
+    reg [7:0] rom_e_q;
+    reg [7:0] rom_j[4096];
+    reg [7:0] rom_j_q;
+    reg [7:0] ext_rom[6144];
+    reg [7:0] ext_rom_q;
+    reg [1:0] rom_start;
+    wire [7:0] rom_q;
     reg [7:0] chars[2048];
     reg [7:0] chars_q;
     reg [7:0] char;
     reg [7:0] attrs[2048];
     reg [7:0] attrs_q;
     reg [7:0] attr;
-    wire [9:0] char_addr;
+    wire [10:0] char_addr;
+    wire [1:0] ext_page = addr[12:11] - 2'd1;
 
-    initial $readmemh("rom/monitor.hex", rom);
+    initial begin
+        $readmemh("rom/monitor.hex", rom);
+        $readmemh("rom/monitor_j.hex", rom_j);
+        $readmemh("rom/mz1500.hex", ext_rom);
+    end
 
-    always @(posedge clk)
-        rom_q <= rom[addr[11:0]];
+    always @(posedge clk) begin
+        rom_e_q <= rom[addr[11:0]];
+        rom_j_q <= rom_j[addr[11:0]];
+        ext_rom_q <= ext_rom[{ext_page, addr[10:0]}];
+        rom_start <= {addr[11:0] == 12'd2, addr[11:0] == 12'd1};
+    end
+
+    // the monitor of the MZ-1500 is the Japanese one, but it starts with JP E800
+    assign rom_q = ~japan ? rom_e_q :
+                   mz1500 & rom_start[0] ? 8'h00 :
+                   mz1500 & rom_start[1] ? 8'he8 : rom_j_q;
 
     always @(posedge clk) begin
         if (wr_stb & vram_sel & ~addr[11])
@@ -171,7 +225,7 @@ module machine #(
     end
 
     always @(posedge clk)
-        char <= chars[{1'b0, char_addr}];
+        char <= chars[char_addr];
 
     always @(posedge clk) begin
         if (wr_stb & vram_sel & addr[11])
@@ -180,7 +234,7 @@ module machine #(
     end
 
     always @(posedge clk)
-        attr <= attrs[{1'b0, char_addr}];
+        attr <= attrs[char_addr];
 
     // the RAM is under the ROM, also for the writes
     assign mem_rd = (~m1_n & old_m1_n) | (rd & ~old_rd & m1_n & ram_sel);
@@ -191,6 +245,7 @@ module machine #(
     /////////////////  WAIT  /////////////////
 
     wire blnk;
+    wire blnk_pcg;
     reg waited;
 
     // a cycle for the ROM, until the next blanking for the video RAM
@@ -201,17 +256,24 @@ module machine #(
             waited <= 1'b1;
     end
 
-    assign wait_n = ~(rd & rom_sel & ~waited) & ~(~mreq_n & rfsh_n & vram_sel & ~blnk);
+    assign wait_n = ~(rd & rom_sel & ~waited) & ~(~mreq_n & rfsh_n & vram_sel & ~blnk)
+                    & ~(~mreq_n & rfsh_n & pcg_win & ~blnk_pcg);
 
     /////////////////  I/O  /////////////////
 
-    wire qd_rom_sel = addr[15:11] == 5'b11101 & high_io & high_on & qd_on; // E800 - EFFF
-    wire qd_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111101 & qd_on; // ports F4 - F7
+    wire qd_rom_sel = addr[15:11] == 5'b11101 & high_io & high_on & qd_on & ~mz1500; // E800 - EFFF
+    wire qd_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111101 & (qd_on | mz1500); // ports F4 - F7
+    wire pio_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111111 & mz1500; // ports FC - FF
     wire ppi_cs = io_sel & addr[4:2] == 3'd0;
     wire pit_cs = io_sel & addr[4:2] == 3'd1;
     wire joy_cs = io_sel & addr[4:2] == 3'd2;
-    wire pcg_cs = io_sel & addr[4:2] == 3'd4 & pcg_on;
+    wire pcg_cs = io_sel & addr[4:2] == 3'd4 & pcg_on & ~mz1500;
     reg [7:0] qd_rom_q;
+    wire [7:0] pio_dout;
+    wire [7:0] pio_vector;
+    wire pio_vector_on;
+    wire pio_int_n;
+    wire [7:0] pcg_cpu_q;
     wire [7:0] qd_dout;
     wire [7:0] ppi_dout;
     wire [7:0] pit_dout;
@@ -226,9 +288,15 @@ module machine #(
 
     always @(*) begin
         if (mreq_n)
-            din = qd_cs & ~rd_n ? qd_dout : 8'hff;
+            din = pio_vector_on ? pio_vector :
+                  qd_cs & ~rd_n ? qd_dout :
+                  pio_cs & ~rd_n ? pio_dout : 8'hff;
         else if (rom_sel)
             din = rom_q;
+        else if (pcg_win)
+            din = pcg_cpu_q;
+        else if (ext_sel)
+            din = ext_rom_q;
         else if (vram_sel)
             din = addr[11] ? attrs_q : chars_q;
         else if (qd_rom_sel)
@@ -388,8 +456,52 @@ module machine #(
         .out(pit_out)
     );
 
-    assign sound = ~pit_out[0];
-    assign int_n = ~(pit_out[2] & pc[2]);
+    assign sound = ~pit_out[0] & (pc[0] | ~mz1500);
+    assign int_n = ~(pit_out[2] & pc[2]) & (pio_int_n | ~mz1500);
+
+    // only the timers, there is no printer
+    z80pio pio(
+        .clk(clk),
+        .reset(reset | ~mz1500),
+        .cs(pio_cs),
+        .wr(out_stb),
+        .port_b(addr[0]),
+        .control(~addr[1]),
+        .din(dout),
+        .dout(pio_dout),
+        .m1_n(m1_n),
+        .iorq_n(iorq_n),
+        .rd(rd),
+        .bus(din),
+        .int_n(pio_int_n),
+        .vector_on(pio_vector_on),
+        .vector(pio_vector),
+        .pa_in({2'b11, pit_out[1], pit_out[0], 4'b0010}),
+        .pb_in(8'hff)
+    );
+
+    /////////////////  SOUND CHIPS  /////////////////
+
+    // port E9 writes to both
+    wire psg_wr = out_stb & mz1500;
+
+    sn76489 left(
+        .clk(clk),
+        .cen(cen_p),
+        .reset(reset | ~mz1500),
+        .wr(psg_wr & (addr[7:0] == 8'hf2 | addr[7:0] == 8'he9)),
+        .din(dout),
+        .sound(psg_l)
+    );
+
+    sn76489 right(
+        .clk(clk),
+        .cen(cen_p),
+        .reset(reset | ~mz1500),
+        .wr(psg_wr & (addr[7:0] == 8'hf3 | addr[7:0] == 8'he9)),
+        .din(dout),
+        .sound(psg_r)
+    );
 
     /////////////////  RECORDER  /////////////////
 
@@ -415,8 +527,14 @@ module machine #(
 
     // RAM for the dots of the characters 80 to FF of both sets
     reg [7:0] cgrom[4096];
-    reg [7:0] cgrom_q;
-    reg [7:0] cgrom_copy;
+    reg [7:0] cgrom_e_q;
+    reg [7:0] cgrom_e_copy;
+    reg [7:0] cgrom_j[4096];
+    reg [7:0] cgrom_j_q;
+    reg [7:0] cgrom_j_copy;
+    wire [7:0] cgrom_q = japan ? cgrom_j_q : cgrom_e_q;
+    wire [7:0] cgrom_copy = japan ? cgrom_j_copy : cgrom_e_copy;
+    wire [11:0] copy_addr;
     reg [7:0] pcg[2048];
     reg [7:0] pcg_q;
     reg [7:0] pcg_data;
@@ -426,7 +544,10 @@ module machine #(
     reg pcg_char;
     wire [2:0] row;
 
-    initial $readmemh("rom/cgrom.hex", cgrom);
+    initial begin
+        $readmemh("rom/cgrom.hex", cgrom);
+        $readmemh("rom/cgrom_j.hex", cgrom_j);
+    end
 
     always @(posedge clk) begin
         pcg_wr <= {pcg_wr[0], 1'b0};
@@ -446,11 +567,18 @@ module machine #(
         end
     end
 
-    always @(posedge clk)
-        cgrom_q <= cgrom[{attr[7], char, row}];
+    always @(posedge clk) begin
+        cgrom_e_q <= cgrom[{attr[7], char, row}];
+        cgrom_j_q <= cgrom_j[{attr[7], char, row}];
+    end
 
-    always @(posedge clk)
-        cgrom_copy <= cgrom[{pcg_addr[10], 1'b1, pcg_addr[9:0]}];
+    // the CPU of the MZ-1500 can read it
+    assign copy_addr = mz1500 ? addr[11:0] : {pcg_addr[10], 1'b1, pcg_addr[9:0]};
+
+    always @(posedge clk) begin
+        cgrom_e_copy <= cgrom[copy_addr];
+        cgrom_j_copy <= cgrom_j[copy_addr];
+    end
 
     always @(posedge clk) begin
         if (pcg_wr[1])
@@ -459,20 +587,68 @@ module machine #(
 
     always @(posedge clk) begin
         pcg_q <= pcg[{attr[7], char[6:0], row}];
-        pcg_char <= char[7] & pcg_on & ~pcg_control[3];
+        pcg_char <= char[7] & pcg_on & ~pcg_control[3] & ~mz1500;
+    end
+
+    /////////////////  PCG OF THE MZ-1500  /////////////////
+
+    // 1024 characters in three planes: blue, red and green
+    wire [7:0] plane_cpu_q[3];
+    wire [7:0] plane_q[3];
+    wire [12:0] plane_addr = {~addr[12], addr[11:0]};
+
+    assign pcg_cpu_q = pcg_bank == 2'd0 ? cgrom_copy : plane_cpu_q[pcg_bank - 2'd1];
+
+    genvar i;
+    generate
+        for (i = 0; i < 3; i = i + 1) begin : planes
+            pcg_plane plane(
+                .clk(clk),
+                .cpu_wr(wr_stb & pcg_win & pcg_bank == i + 1),
+                .cpu_addr(plane_addr),
+                .cpu_din(dout),
+                .cpu_dout(plane_cpu_q[i]),
+                .addr({attr[7:6], char, row}),
+                .dout(plane_q[i])
+            );
+        end
+    endgenerate
+
+    // the palette is also for the characters
+    reg [1:0] priority_reg;
+    reg [2:0] palette[8];
+    wire [2:0] code;
+    integer j;
+
+    always @(posedge clk) begin
+        if (reset | ~mz1500) begin
+            priority_reg <= 2'd0;
+            for (j = 0; j < 8; j = j + 1)
+                palette[j] <= j[2:0];
+        end else if (out_stb & addr[7:0] == 8'hf0) begin
+            priority_reg <= dout[1:0];
+        end else if (out_stb & addr[7:0] == 8'hf1) begin
+            palette[dout[6:4]] <= dout[2:0];
+        end
     end
 
     /////////////////  VIDEO  /////////////////
 
     video video(
         .clk(clk),
+        .ntsc(japan),
         .char_addr(char_addr),
-        .char(char),
         .attr(attr),
         .row(row),
         .font(pcg_char ? pcg_q : cgrom_q),
+        .pcg_on(priority_reg[0]),
+        .pcg_first(priority_reg[1]),
+        .pcg({plane_q[2], plane_q[1], plane_q[0]}),
+        .code(code),
+        .color(palette[code]),
         .char_clk(char_clk),
         .blnk(blnk),
+        .blnk_pcg(blnk_pcg),
         .hblk(hblk),
         .vblk(vblk),
         .hs(hs),
@@ -483,5 +659,30 @@ module machine #(
         .g(g),
         .b(b)
     );
+
+endmodule
+
+module pcg_plane(
+    input clk,
+
+    input cpu_wr,
+    input [12:0] cpu_addr,
+    input [7:0] cpu_din,
+    output reg [7:0] cpu_dout,
+
+    input [12:0] addr,
+    output reg [7:0] dout
+);
+
+    reg [7:0] mem[8192];
+
+    always @(posedge clk) begin
+        if (cpu_wr)
+            mem[cpu_addr] <= cpu_din;
+        cpu_dout <= mem[cpu_addr];
+    end
+
+    always @(posedge clk)
+        dout <= mem[addr];
 
 endmodule

@@ -22,6 +22,7 @@ module tb(
     input line_on,
     input line_in,
     input pcg_on,
+    input [1:0] model,
     input [5:0] joy_a,
 
     input qd_on,
@@ -39,6 +40,8 @@ module tb(
     output [7:0] text,
 
     output sound,
+    output [13:0] psg_l,
+    output [13:0] psg_r,
     output motor,
     output playing,
     output tape_level,
@@ -109,6 +112,7 @@ module tb(
         .clk(clk),
         .reset(reset),
         .pause(load_tape),
+        .model(model),
         .mem_rd(mem_rd),
         .mem_wr(mem_wr),
         .addr(cpu_addr),
@@ -136,6 +140,8 @@ module tb(
         .sd_buff_din(sd_buff_din),
         .sd_buff_wr(sd_buff_wr),
         .sound(sound),
+        .psg_l(psg_l),
+        .psg_r(psg_r),
         .hs(hs),
         .vs(vs),
         .hb(),
@@ -151,6 +157,7 @@ module tb(
     keyboard keyboard(
         .clk(clk),
         .reset(reset),
+        .japan(|model),
         .key_strobe(key_strobe),
         .key_pressed(key_pressed),
         .key_extended(key_extended),

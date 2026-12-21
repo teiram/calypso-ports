@@ -3,8 +3,8 @@
 // TAPE=file loads a MZF, LINE=file the levels of another run (its .lvl), PCG=1 adds the PCG-700,
 // JOY=bits moves the first joystick (button 2, button 1, up, down, left, right),
 // QD=file connects the Quick Disk with that disk, QDOUT=file saves it at the end, ` waits for the
-// motor of the drive to stop, Ctrl-E is F5 and Ctrl-F F1. TEXT=1 prints the screen. A tab changes the disk for the one in QD2.
-// TRACE=file lists the fetches. Writes prefix.ppm, the last frame, prefix.snd, the sound at
+// motor of the drive to stop, Ctrl-E is F5, Ctrl-F F1, Ctrl-R F6, Ctrl-P F7 and Ctrl-Q F8. TEXT=1 prints the screen. A tab changes the disk for the one in QD2.
+// MODEL=1 is the Japanese MZ-700 and 2 the MZ-1500. TRACE=file lists the fetches. Writes prefix.ppm, the last frame, prefix.snd, the sound at
 // 48 kHz, and prefix.lvl, the level of the tape output every 64 clocks.
 #include "Vtb.h"
 #include "verilated.h"
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     double seconds = atof(argv[1]);
     std::string out = argv[2], keys = argv[3];
     std::vector<unsigned char> tape = load("TAPE"), line = load("LINE");
-    std::map<char, int> scan = {{'\x01',0x76},{'\x05',0x03},{'\x06',0x05},{'a',0x1c},{'b',0x32},{'c',0x21},{'d',0x23},{'e',0x24},{'f',0x2b},{'g',0x34},{'h',0x33},{'i',0x43},{'j',0x3b},
+    std::map<char, int> scan = {{'\x01',0x76},{'\x05',0x03},{'\x06',0x05},{'\x10',0x83},{'\x11',0x0a},{'\x12',0x0b},{'a',0x1c},{'b',0x32},{'c',0x21},{'d',0x23},{'e',0x24},{'f',0x2b},{'g',0x34},{'h',0x33},{'i',0x43},{'j',0x3b},
         {'k',0x42},{'l',0x4b},{'m',0x3a},{'n',0x31},{'o',0x44},{'p',0x4d},{'q',0x15},{'r',0x2d},{'s',0x1b},{'t',0x2c},{'u',0x3c},{'v',0x2a},
         {'w',0x1d},{'x',0x22},{'y',0x35},{'z',0x1a},{'0',0x45},{'1',0x16},{'2',0x1e},{'3',0x26},{'4',0x25},{'5',0x2e},{'6',0x36},{'7',0x3d},
         {'8',0x3e},{'9',0x46},{' ',0x29},{'|',0x5a},{'-',0x4e},{'=',0x55},{';',0x4c},{'\'',0x52},{',',0x41},{'.',0x49},{'/',0x4a},{'[',0x54},{']',0x5b},{'\\',0x5d}};
@@ -40,6 +40,7 @@ int main(int argc, char **argv) {
     t->reset = 1;
     t->line_on = !line.empty();
     t->pcg_on = getenv("PCG") != nullptr;
+    t->model = getenv("MODEL") ? atoi(getenv("MODEL")) : 0; const int dot = t->model ? 5 : 4;
     std::vector<unsigned char> qd = load("QD"); t->qd_on = !qd.empty(); qd.resize(81920);
     std::vector<unsigned char> qd2 = load("QD2"); qd2.resize(81920); long change = 0;
     t->sd_ack = 0; int st = 0, sc = 0, bi = 0; long reads = 0, writes = 0, stopped = 0;
@@ -88,7 +89,7 @@ int main(int argc, char **argv) {
         }
         if (!line.empty()) t->line_in = (size_t)(n / 64) < line.size() ? line[n / 64] : 0;
         t->clk = 0; t->eval();
-        if (++px == 4) {
+        if (++px == dot) {
             px = 0;
             if (x < W && y < H) { unsigned char *p = &fb[(y * W + x) * 3]; p[0] = t->r ? 255 : 0; p[1] = t->g ? 255 : 0; p[2] = t->b ? 255 : 0; }
             x++;
@@ -99,7 +100,7 @@ int main(int argc, char **argv) {
         if (t->late) late++;
         if (trace && t->fetch) fprintf(trace, "%ld %04x\n", n, t->addr);
         t->clk = 1; t->eval();
-        if (n % 739 == 0) fputc(t->sound ? 160 : 96, snd);
+        if (n % 739 == 0) fputc(96 + (t->sound ? 48 : 0) + (t->psg_l + t->psg_r) / 300, snd);
         if (n % 64 == 0) fputc(t->tape_out, lvl);
         if (t->sound != ob) { ob = t->sound; beeps++; }
         if (t->playing != play) { play = t->playing; printf("%.3f tape %d\n", n / (double)CLK, play); }

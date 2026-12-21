@@ -3,6 +3,8 @@ set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ppi.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/pit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sn76489.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/z80pio.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/joystick.sv

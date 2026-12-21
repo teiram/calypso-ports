@@ -1,9 +1,11 @@
 // Matrix of 10 rows of 8 keys. Symbols are in the places of a US keyboard; those that need the
-// other shift in the MZ-700 change it while they are pressed.
+// other shift in the MZ-700 change it while they are pressed. The Japanese keyboard, also of the
+// MZ-1500, has some symbols in other places.
 
 module keyboard(
     input clk,
     input reset,
+    input japan,
 
     input key_strobe,
     input key_pressed,
@@ -41,8 +43,8 @@ module keyboard(
             9'h05a, 9'h15a: key = {4'd0, 3'd0}; // Enter
             9'h00d: key = {4'd0, 3'd4}; // Tab = ALPHA
             9'h00b: key = {4'd0, 3'd4}; // F6 = ALPHA
-            9'h011: key = {4'd0, 3'd6}; // left Alt = GRAPH
-            9'h083: key = {4'd0, 3'd6}; // F7 = GRAPH
+            9'h011, 9'h083: key = {4'd0, japan ? 3'd7 : 3'd6}; // left Alt, F7 = GRAPH or kana
+            9'h00a: key = {4'd0, japan ? 3'd6 : 3'd3}; // F8 = graphics of the Japanese one
             9'h169: key = {4'd0, 3'd5}; // End = pound
             9'h014, 9'h114: key = {4'd8, 3'd6}; // CTRL
             9'h076: key = {4'd8, 3'd7}; // Esc = BREAK
@@ -135,6 +137,25 @@ module keyboard(
                 is_symbol = 1'b0;
             end
         endcase
+
+        if (japan) begin
+            // row 0, bit 3 is not a key
+            case (code)
+                9'h036: shifted = {1'b1, 4'd1, 3'd4}; // up arrow
+                9'h03e: shifted = {1'b0, 4'd6, 3'd7}; // *
+                9'h046: shifted = {1'b0, 4'd1, 3'd4}; // (
+                9'h045: shifted = {1'b0, 4'd1, 3'd3}; // )
+                9'h04e: shifted = {1'b0, 4'd0, 3'd3};
+                9'h055: {plain, shifted} = {1'b0, 4'd0, 3'd5, 1'b0, 4'd6, 3'd6}; // = +
+                9'h00e: {plain, shifted} = {1'b0, 4'd0, 3'd3, 1'b1, 4'd1, 3'd3}; // down arrow
+                9'h054: {plain, shifted} = {1'b1, 4'd5, 3'd0, 1'b0, 4'd0, 3'd3}; // [
+                9'h05b: {plain, shifted} = {1'b1, 4'd6, 3'd2, 1'b0, 4'd0, 3'd3}; // ]
+                9'h05d: {plain, shifted} = {1'b1, 4'd6, 3'd5, 1'b1, 4'd6, 3'd7}; // yen
+                9'h07c: {plain, shifted} = {2{1'b0, 4'd6, 3'd7}}; // *
+                9'h079: {plain, shifted} = {2{1'b0, 4'd6, 3'd6}}; // +
+                default: ;
+            endcase
+        end
     end
 
     integer i;

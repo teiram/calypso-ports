@@ -120,6 +120,8 @@ localparam CONF_STR = {
     "O23,Tape Input,File,Line,Line Inverted;",
     "O4,Tape Audio,Off,On;",
     `SEP
+    "OBC,Model,MZ-700,MZ-700 Japan,MZ-1500;",
+    `SEP
     "OA,Quick Disk,Off,On;",
     "S0U,QD,Mount Quick Disk;",
     `SEP
@@ -243,19 +245,22 @@ data_io data_io(
 
 /////////////////  RESET  /////////////////////////
 
-// The computer starts again when the interface of the Quick Disk is connected
-reg qd_on = 1'b0;
-reg [7:0] qd_change = 8'd0;
+// The computer starts again with another model or when the interface of the Quick Disk is connected
+reg [2:0] config_now = 3'd0;
+reg [7:0] config_change = 8'd0;
+wire [1:0] model = config_now[2:1];
+wire qd_on = config_now[0];
+wire ntsc = |model;
 
 always @(posedge clk_sys) begin
-    qd_on <= status[10];
-    if (qd_on != status[10])
-        qd_change <= 8'hff;
-    else if (|qd_change)
-        qd_change <= qd_change - 8'd1;
+    config_now <= {&status[12:11] ? 2'd0 : status[12:11], status[10]};
+    if (config_now != {&status[12:11] ? 2'd0 : status[12:11], status[10]})
+        config_change <= 8'hff;
+    else if (|config_change)
+        config_change <= config_change - 8'd1;
 end
 
-wire reset = status[0] | buttons[1] | ~pll_locked | |qd_change;
+wire reset = status[0] | buttons[1] | ~pll_locked | |config_change;
 
 /////////////////  MEMORY  ////////////////////////
 
@@ -380,6 +385,7 @@ wire [7:0] kb_keys;
 keyboard keyboard(
     .clk(clk_sys),
     .reset(~pll_locked),
+    .japan(ntsc),
 
     .key_strobe(key_strobe),
     .key_pressed(key_pressed),
@@ -397,6 +403,8 @@ wire [7:0] joy_keys = ~status[9] ? 8'd0 :
                       kb_row == 4'd6 ? {3'd0, |pads[5:4], 4'd0} : 8'd0;
 
 wire sound;
+wire [13:0] psg_l;
+wire [13:0] psg_r;
 wire hsync;
 wire vsync;
 wire hblank;
@@ -409,6 +417,7 @@ machine machine(
     .clk(clk_sys),
     .reset(reset),
     .pause(tape_load),
+    .model(model),
 
     .mem_rd(mem_rd),
     .mem_wr(mem_wr),
@@ -443,6 +452,8 @@ machine machine(
     .sd_buff_wr(sd_buff_wr),
 
     .sound(sound),
+    .psg_l(psg_l),
+    .psg_r(psg_r),
 
     .hs(hsync),
     .vs(vsync),
@@ -455,6 +466,8 @@ machine machine(
 
 ///////////////////   VIDEO   ///////////////////
 
+// At twice the clock, for the dots of 5 clocks of the NTSC models: two samples of each dot, one in PAL
+
 mist_video #(
     .COLOR_DEPTH(1),
     .SD_HCNT_WIDTH(10),
@@ -463,7 +476,7 @@ mist_video #(
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
 mist_video(
-    .clk_sys(clk_sys),
+    .clk_sys(clk_sdram),
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
@@ -482,7 +495,7 @@ mist_video(
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
 
-    .ce_divider(3'd0),
+    .ce_divider(ntsc ? 3'd4 : 3'd7),
     .scandoubler_disable(scandoubler_disable),
     .no_csync(no_csync),
     .scanlines(status[6:5]),
@@ -493,7 +506,7 @@ mist_video(
 
 `ifdef I2S_AUDIO
 wire tape_sound = status[4] & motor & (tape_out ^ (tape_playing & tape_data));
-wire [15:0] audio = {2'b00, sound, 13'd0} + {3'b000, tape_sound, 12'd0};
+wire [15:0] beeper = {2'b00, sound & ~model[1], sound & model[1], 12'd0} + {3'b000, tape_sound, 12'd0};
 
 i2s i2s(
     .reset(1'b0),
@@ -504,8 +517,8 @@ i2s i2s(
     .lrclk(I2S_LRCK),
     .sdata(I2S_DATA),
 
-    .left_chan(audio),
-    .right_chan(audio)
+    .left_chan(beeper + {2'b00, psg_l}),
+    .right_chan(beeper + {2'b00, psg_r})
 );
 `endif
 

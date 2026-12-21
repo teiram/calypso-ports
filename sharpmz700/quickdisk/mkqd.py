@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quick Disks for the Sharp MZ-700: 81920 bytes, the bytes of the track of one side.
+"""Quick Disks for the Sharp MZ-700 and MZ-1500: 81920 bytes, the bytes of the track of one side.
 
   mkqd.py disk.qd [files.mzf...]     disk with these files, the first one starts by itself
   mkqd.py -m disk.qd files.mzf...    the same, starting with a menu to choose the program
@@ -17,8 +17,9 @@ FIRST = 4796            # number of blocks, the head needs time to get there
 GAP_FIRST = 2794        # 220 ms
 GAP = 254               # 20 ms
 
-# Routines of the ROM of the MZ-1E14, 9Z-503M
-IOFRS, QDRCK, HDPCL, FILESH = 0xEBD1, 0xEC0C, 0xED08, 0xEB6F
+# Routines to find and load a file, in the ROM of the MZ-1E14, 9Z-503M, and of the MZ-1500, 9Z-502M
+MZ1E14 = 0xEBD1, 0xEC0C, 0xED08, 0xEB6F
+MZ1500 = 0xEF7A, 0xEFB5, 0xF318, 0xEF18
 
 
 def crc16(data):
@@ -99,7 +100,7 @@ def to_mzf(header, data):
 
 
 def menu(files):
-    """Program that shows the names and loads one of them, with the ROM of the interface"""
+    """Program that shows the names and loads one of them, with the ROM of the drive"""
     load = 0x1200
     title = b'QUICK DISK\r'
     names = [h[1:18].split(b'\r')[0].ljust(1) + b'\r' for h, d in files]
@@ -107,6 +108,11 @@ def menu(files):
 
     def code(title_at, table_at):
         w = lambda x: x.to_bytes(2, 'little')
+
+        def find(iofrs, qdrck, hdpcl, filesh):
+            # new line, find and load it
+            return b'\xcd' + w(iofrs) + b'\xcd' + w(qdrck) + b'\xcd' + w(hdpcl) + b'\xcd\x09\x00\xc3' + w(filesh)
+
         return b''.join((
             b'\x31\xf0\x10',                          # LD SP,10F0
             b'\x3e\xc6\xcd\xdc\x0d',                  # clear the screen
@@ -122,8 +128,8 @@ def menu(files):
             b'\xcd\x1b\x00\xd6\x41\xfe' + bytes([len(files)]) + b'\x30\xf7',  # key
             b'\x21' + w(table_at) + b'\x11\x12\x00\xb7\x28\x04\x47\x19\x10\xfd',  # its name
             b'\x11\xa3\x11\x01\x12\x00\xed\xb0',      # to the buffer of the monitor
-            b'\xcd' + w(IOFRS) + b'\xcd' + w(QDRCK) + b'\xcd' + w(HDPCL),
-            b'\xcd\x09\x00\xc3' + w(FILESH)))        # new line, find and load it
+            b'\x3a\x02\xe8\xfe\x10\x28\x0f',          # which ROM: LD A,(E802), CP 10, JR Z
+            find(*MZ1E14), find(*MZ1500)))
 
     size = len(code(0, 0))
     data = code(load + size, load + size + len(title)) + title + table
