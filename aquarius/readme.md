@@ -5,6 +5,8 @@ Mattel Aquarius port adapted from the [MiSTer version](https://github.com/MiSTer
 AQUARIUS.ROM file must be provided in the SD card root folder (or core folder)
 
 # CP/M
+When Mattel presented the Aquarius, it announced that the computer would run CP/M with a disk drive and a disk controller card ([COMPUTE!, January 1983](https://www.atarimagazines.com/compute/issue32/019_1_MATTELS_NEW_HOME_COMPUTER.php)), and the computer has a memory mode for it. As far as we know, that expansion was never sold. The one in this core is our own idea of what it could have been, not a copy of the original.
+
 The `CP/M Cartridge` option of the menu adds an expansion with memory, an 80 column screen and a WD1793 disk controller with two drives, to run CP/M 2.2. Changing the option resets the computer.
 
 - `CP/M Disk A` and `CP/M Disk B` take DSK images of 400 KB: 40 tracks, two sides, 10 sectors of 512 bytes. A disk with the system has to be in drive A to start.
