@@ -117,6 +117,8 @@ localparam CONF_STR = {
     "F2,CAQ,Load Tape;",
     "S0U,DSK,CP/M Disk A;",
     "S1U,DSK,CP/M Disk B;",
+    "S2U,QD,Quick Disk 1;",
+    "S3U,QD,Quick Disk 2;",
     "O4,Tape Input,File,Audio;",
     "O5,Tape Sound,Yes,No;",
     `SEP
@@ -186,19 +188,19 @@ wire key_strobe;
 wire key_extended;
 
 wire [31:0] sd_lba;
-wire [1:0] sd_rd;
-wire [1:0] sd_wr;
+wire [3:0] sd_rd;
+wire [3:0] sd_wr;
 wire sd_ack;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
 wire [7:0] sd_buff_din;
 wire sd_buff_wr;
-wire [1:0] img_mounted;
+wire [3:0] img_mounted;
 wire [63:0] img_size;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(2),
+    .SD_IMAGES(4),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -347,6 +349,8 @@ wire keyboard_sel;
 wire [7:0] keyboard_dout;
 wire floppy_sel;
 wire [7:0] floppy_dout;
+wire quickdisk_sel;
+wire [7:0] quickdisk_dout;
 
 wire ce_3m5_gated = (mainrom_download | tape_download) ? 1'b0 : ce_3m5;
 
@@ -361,7 +365,7 @@ T80s T80s(
     .RD_n(cpu_rd_n), 
     .WR_n(cpu_wr_n),
     .A(cpu_addr),
-    .DI(io_rd & floppy_sel ? floppy_dout : io_rd & keyboard_sel ? keyboard_dout : cpu_din),
+    .DI(io_rd & quickdisk_sel ? quickdisk_dout : io_rd & floppy_sel ? floppy_dout : io_rd & keyboard_sel ? keyboard_dout : cpu_din),
     .DO(cpu_dout)
 );
 
@@ -501,6 +505,12 @@ cpm_keyboard cpm_keyboard(
 
 assign floppy_sel = cpm_enable & (cpu_addr[7:3] == 5'b00010); // ports 10 - 17
 
+wire [31:0] floppy_lba;
+wire [1:0] floppy_rd, floppy_wr;
+wire floppy_ack, floppy_buff_wr;
+wire [8:0] floppy_buff_addr;
+wire [7:0] floppy_buff_din;
+
 cpm_floppy cpm_floppy(
     .clk(clk_sys),
     .cen(ce_3m5),
@@ -513,17 +523,86 @@ cpm_floppy cpm_floppy(
     .din(cpu_dout),
     .dout(floppy_dout),
 
-    .img_mounted(img_mounted),
+    .img_mounted(img_mounted[1:0]),
     .img_size(img_size),
 
-    .sd_lba(sd_lba),
-    .sd_rd(sd_rd),
-    .sd_wr(sd_wr),
-    .sd_ack(sd_ack),
-    .sd_buff_addr(sd_buff_addr),
+    .sd_lba(floppy_lba),
+    .sd_rd(floppy_rd),
+    .sd_wr(floppy_wr),
+    .sd_ack(floppy_ack),
+    .sd_buff_addr(floppy_buff_addr),
     .sd_buff_dout(sd_buff_dout),
-    .sd_buff_din(sd_buff_din),
-    .sd_buff_wr(sd_buff_wr)
+    .sd_buff_din(floppy_buff_din),
+    .sd_buff_wr(floppy_buff_wr)
+);
+
+// Quick Disk, for the cartridge with its DOS
+assign quickdisk_sel = ~cpm_enable & (cpu_addr[7:2] == 6'b111001 | cpu_addr[7:2] == 6'b111010); // ports E4 - EB
+
+wire [31:0] quickdisk_lba;
+wire [1:0] quickdisk_rd, quickdisk_wr;
+wire quickdisk_ack, quickdisk_buff_wr;
+wire [8:0] quickdisk_buff_addr;
+wire [7:0] quickdisk_buff_din;
+
+quickdisk quickdisk(
+    .clk(clk_sys),
+    .cen(ce_3m5),
+    .reset(cpu_reset),
+
+    .sel(quickdisk_sel),
+    .addr(cpu_addr[3:0]),
+    .rd(io_rd),
+    .wr(io_wr),
+    .din(cpu_dout),
+    .dout(quickdisk_dout),
+
+    .img_mounted(img_mounted[3:2]),
+    .img_size(img_size),
+
+    .sd_lba(quickdisk_lba),
+    .sd_rd(quickdisk_rd),
+    .sd_wr(quickdisk_wr),
+    .sd_ack(quickdisk_ack),
+    .sd_buff_addr(quickdisk_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(quickdisk_buff_din),
+    .sd_buff_wr(quickdisk_buff_wr)
+);
+
+// The two kinds of disk share the SD card
+wire [1:0] mux_rd, mux_wr;
+
+assign sd_rd = {{2{mux_rd[1]}} & quickdisk_rd, {2{mux_rd[0]}} & floppy_rd};
+assign sd_wr = {{2{mux_wr[1]}} & quickdisk_wr, {2{mux_wr[0]}} & floppy_wr};
+
+sd_mux sd_mux(
+    .clk(clk_sys),
+    .reset(1'b0),
+
+    .lba0(floppy_lba),
+    .rd0(|floppy_rd),
+    .wr0(|floppy_wr),
+    .din0(floppy_buff_din),
+    .ack0(floppy_ack),
+    .strobe0(floppy_buff_wr),
+    .addr0(floppy_buff_addr),
+
+    .lba1(quickdisk_lba),
+    .rd1(|quickdisk_rd),
+    .wr1(|quickdisk_wr),
+    .din1(quickdisk_buff_din),
+    .ack1(quickdisk_ack),
+    .strobe1(quickdisk_buff_wr),
+    .addr1(quickdisk_buff_addr),
+
+    .sd_lba(sd_lba),
+    .sd_rd(mux_rd),
+    .sd_wr(mux_wr),
+    .sd_din(sd_buff_din),
+    .sd_ack(sd_ack),
+    .sd_dout_strobe(sd_buff_wr),
+    .sd_buff_addr(sd_buff_addr)
 );
 
 wire video_we;
