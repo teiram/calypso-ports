@@ -115,7 +115,6 @@ localparam CONF_STR = {
     `SEP
     "F1,BIN,Load Cartridge;",
     "F2,CAQ,Load Tape;",
-//    "O9,Fast loading,No,Yes;",
     "O4,Tape Input,File,Audio;",
     "O5,Tape Sound,Yes,No;",
     `SEP
@@ -131,11 +130,13 @@ localparam CONF_STR = {
 
 /////////////////  CLOCKS  ////////////////////////
 wire clk_sys;
+wire clk_sdram; // clk_sys, 2 ns earlier
 wire pll_locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
+    .c1(clk_sdram),
     .locked(pll_locked)
 );
 
@@ -143,25 +144,16 @@ reg ce_3m5;
 reg ce_1m7;
 reg ce_3k33;
 
-wire fast_tape = tape_req && {status[9],status[6:5]};
-
 always @(negedge clk_sys) begin 
     reg  [4:0] clk_div;
     reg [14:0] clk_div2;
 
     clk_div <= clk_div + 1'd1;
     ce_1m7 <= !clk_div[4:0];
-    
-    casex({fast_tape, status[6:5]}) 
-        'b1XX: ce_3m5 <= 1;
-        'b000: ce_3m5 <= !clk_div[3:0];
-        'b001: ce_3m5 <= !clk_div[2:0];
-        'b010: ce_3m5 <= !clk_div[1:0];
-        'b011: ce_3m5 <= !clk_div[0:0];
-    endcase
+    ce_3m5 <= !clk_div[3:0];
     
     clk_div2 <= clk_div2 + 1'd1;
-    if(clk_div2 >= (fast_tape ? 1073 : 17187)) clk_div2 <= 0;
+    if(clk_div2 >= 17187) clk_div2 <= 0;
     ce_3k33 <= !clk_div2;
 end
 
@@ -240,12 +232,36 @@ data_io data_io(
 
 /////////////////  RESET  /////////////////////////
 wire reset = status[0] | buttons[1];
-wire cpu_reset = reset || (ioctl_download && (ioctl_index == 1));
+reg ram_clear = 0;
+reg cpu_reset = 1;
+always @(posedge clk_sys) cpu_reset <= reset || ram_clear || (ioctl_download && (ioctl_index == 1));
 
 reg rom_loaded = 0;
 always @(posedge clk_sys) begin
     if(ioctl_download && (ioctl_index == 1)) rom_loaded <= 1;
     if(reset) rom_loaded <= 0;
+end
+
+// The ROM expects the RAM at 0 in the BOOT screen: with garbage in $380C it
+// does not read the keyboard. Clear 3000-BFFF after loading the ROM.
+reg [15:0] clear_addr;
+reg [4:0] clear_cnt;
+wire clear_we = ram_clear & ~ioctl_download & (clear_cnt[4:3] == 2'b01);
+
+always @(posedge clk_sys) begin
+    if (mainrom_download) begin
+        ram_clear <= 1;
+        clear_addr <= 16'h3000;
+        clear_cnt <= 0;
+    end else if (ioctl_download) begin
+        clear_cnt <= 0;
+    end else if (ram_clear) begin
+        clear_cnt <= clear_cnt + 1'd1;
+        if (&clear_cnt) begin
+            clear_addr <= clear_addr + 1'd1;
+            if (clear_addr == 16'hBFFF) ram_clear <= 0;
+        end
+    end
 end
 
 // CPU control signals
@@ -280,7 +296,7 @@ wire ram_we, ext_we;
 wire [7:0] ram_dout;
 wire [7:0] ram_din;
 
-wire [22:0] sdram_addr;
+reg [22:0] sdram_addr;
 wire [15:0] sdram_din;
 wire [15:0] sdram_dout;
 wire sdram_rd;
@@ -294,23 +310,27 @@ wire tape_download = ioctl_download && ioctl_index[1:0] == 2'b10;
 wire cpu_memrq = ~cpu_mreq_n & (~cpu_rd_n | ~cpu_wr_n);
 
 always @(*) begin
-    casex ({mainrom_download, extrom_download, tape_download, cpu_memrq, tape_req})
-        'b1xxxx:  sdram_addr = {10'd0, ioctl_addr[12:0]};              //main rom       @ 00000 - 01FFF -  8Kb
-        'b01xxx:  sdram_addr = {7'd0, 2'b11, ioctl_addr[13:0]};        //ext rom        @ 0C000 - 0FFFF -  16Kb
-        'b001xx:  sdram_addr = {6'd0, 1'b1, ioctl_addr[15:0]};         //tape write     @ 10000 -       
-        'b0001x:  sdram_addr = {7'd0, cpu_addr[15:0]};                 //cpu access     @ 00000 - 0FFFF   64Kb
-        'b00001:  sdram_addr = {6'd0, 1'b1, tape_addr[15:0]};          //tape read      @ 10000 -
-        default: sdram_addr = sdram_addr;
-    endcase
+    if (mainrom_download)
+        sdram_addr = {10'd0, ioctl_addr[12:0]};        // main ROM    @ 00000 - 01FFF
+    else if (extrom_download)
+        sdram_addr = {7'd0, 2'b11, ioctl_addr[13:0]};  // cartridge   @ 0C000 - 0FFFF
+    else if (tape_download)
+        sdram_addr = {6'd0, 1'b1, ioctl_addr[15:0]};   // tape write  @ 10000 - 1FFFF
+    else if (ram_clear)
+        sdram_addr = {7'd0, clear_addr};               // clear RAM   @ 03000 - 0BFFF
+    else if (tape_req & ~cpu_memrq)
+        sdram_addr = {6'd0, 1'b1, tape_addr[15:0]};    // tape read   @ 10000 - 1FFFF
+    else
+        sdram_addr = {7'd0, cpu_addr[15:0]};           // CPU         @ 00000 - 0FFFF
 end
 
 assign sdram_rd = ~(cpu_rd_n | cpu_mreq_n) | tape_req;
-assign sdram_we = ioctl_wr | ~(cpu_wr_n | cpu_mreq_n); 
-assign sdram_din = ioctl_wr ? ioctl_dout : ram_din;
+assign sdram_we = ioctl_wr | clear_we | ~(cpu_wr_n | cpu_mreq_n);
+assign sdram_din = ioctl_wr ? ioctl_dout : ram_clear ? 8'd0 : ram_din;
 assign ram_dout = (cpu_rd_n | cpu_mreq_n) ? 8'hff : sdram_dout;
 assign tape_data = sdram_dout;
 
-assign SDRAM_CLK = clk_sys;
+assign SDRAM_CLK = clk_sdram;
 
 sdram sdram(
     .SDRAM_DQ(SDRAM_DQ),
@@ -365,7 +385,8 @@ gen_dpram #(16,8) main_ram(
 wire video_we;
 wire cass_in, cass_out;
 Pla1 Pla1(
-    .CLK(clk_sys & ce_3m5),
+    .CLK(clk_sys),
+    .CEN(ce_3m5),
     .RST(cpu_reset),
 
     .CFG(status[8:7] + 2'd2),
