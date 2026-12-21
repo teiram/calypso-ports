@@ -15,6 +15,7 @@ port
 
     CFG            : in  std_logic_vector(1 downto 0);
     CPM_EN         : in  std_logic;
+    ROM2_EN        : in  std_logic;
 
 -- CPU interface
 
@@ -67,7 +68,7 @@ signal swlock : std_logic_vector(7 downto 0) := (others => '0');
 signal old_wr : std_logic := '0';
 
 begin
-	rom_selected        <=  ADDR(15 downto 13) = "000";
+	rom_selected        <= (ADDR(15 downto 13) = "000") or ((ADDR(15 downto 12) = X"2") and (ROM2_EN = '1'));
 	video_selected      <=  ADDR(15 downto 11) = "00110"; -- 2KB RAM
 	ram_selected        <=  ADDR(15 downto 12) = X"3";    -- 2KB + 2KB RAM
 	rompack_selected    <= (ADDR(15 downto 14) = "11") and (ROM_EN = '1') and (CPM_EN = '0');

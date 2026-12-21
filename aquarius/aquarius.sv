@@ -122,6 +122,7 @@ localparam CONF_STR = {
     `SEP
     "O23,Scanlines,Off,25%,50%,75%;",
     `SEP
+    "OC,Model,Aquarius,Aquarius II;",
     "O78,RAM expansion,16KB,32KB,None,4KB;",
     "O9,CP/M Cartridge,Off,On;",
     "OAB,Screen,Auto,40 columns,80 columns;",
@@ -260,18 +261,20 @@ data_io data_io(
 );
 
 /////////////////  RESET  /////////////////////////
-// The computer starts again when the CP/M cartridge changes
+// The computer starts again when the model or the CP/M cartridge change
 reg cpm_enable = 0;
-reg [7:0] cpm_reset = 0;
-wire cpm_change = |cpm_reset;
+reg model2 = 0;
+reg [7:0] change_cnt = 0;
+wire change = |change_cnt;
 
 always @(posedge clk_sys) begin
     cpm_enable <= status[9];
-    if (cpm_enable != status[9]) cpm_reset <= 8'hFF;
-    else if (cpm_change) cpm_reset <= cpm_reset - 1'd1;
+    model2 <= status[12];
+    if (cpm_enable != status[9] || model2 != status[12]) change_cnt <= 8'hFF;
+    else if (change) change_cnt <= change_cnt - 1'd1;
 end
 
-wire reset = status[0] | buttons[1] | cpm_change;
+wire reset = status[0] | buttons[1] | change;
 reg ram_clear = 0;
 reg cpu_reset = 1;
 always @(posedge clk_sys) cpu_reset <= reset || ram_clear || (ioctl_download && (ioctl_index == 1));
@@ -281,6 +284,19 @@ always @(posedge clk_sys) begin
     if(ioctl_download && (ioctl_index == 1)) rom_loaded <= 1;
     if(reset) rom_loaded <= 0;
 end
+
+// Extended BASIC of the Aquarius II at 2000 - 2FFF, the last 4 KB of a ROM file of 12 KB.
+// The CP/M cartridge has RAM there.
+reg ext_loaded = 0;
+reg mainrom_last = 0;
+
+always @(posedge clk_sys) begin
+    mainrom_last <= mainrom_download;
+    if (mainrom_download & ~mainrom_last) ext_loaded <= 0;
+    else if (mainrom_download & ioctl_wr & ioctl_addr[13]) ext_loaded <= 1;
+end
+
+wire ext_enable = model2 & ext_loaded & ~cpm_enable;
 
 // The ROM expects the RAM at 0 in the BOOT screen: with garbage in $380C it
 // does not read the keyboard. Clear 3000-BFFF after loading the ROM.
@@ -369,7 +385,7 @@ wire cpu_memrq = ~cpu_mreq_n & (~cpu_rd_n | ~cpu_wr_n);
 
 always @(*) begin
     if (mainrom_download)
-        sdram_addr = {10'd0, ioctl_addr[12:0]};        // main ROM    @ 00000 - 01FFF
+        sdram_addr = {5'd0, ioctl_addr[13], 3'd0, ioctl_addr[13:0]}; // main ROM @ 00000 - 01FFF, extended BASIC @ 22000 - 22FFF
     else if (extrom_download)
         sdram_addr = {7'd0, 2'b11, ioctl_addr[13:0]};  // cartridge   @ 0C000 - 0FFFF
     else if (tape_download)
@@ -379,14 +395,15 @@ always @(*) begin
     else if (tape_req & ~cpu_memrq)
         sdram_addr = {6'd0, 1'b1, tape_addr[15:0]};    // tape read   @ 10000 - 1FFFF
     else
-        sdram_addr = {5'd0, cart_bank, 1'b0, mem_addr}; // CPU         @ 00000 - 0FFFF, video bank @ 28000
+        sdram_addr = {5'd0, cart_bank | ext_sel, 1'b0, mem_addr}; // CPU         @ 00000 - 0FFFF, video bank @ 28000
 end
 
 // BASIC and the cartridges can not be written
+wire ext_sel = ext_enable & (mem_addr[15:12] == 4'h2);
 wire mem_ram = cpm_enable ? |mem_addr[15:13] : |mem_addr[15:13] & ~&mem_addr[15:14];
 
 assign sdram_rd = ~(cpu_rd_n | cpu_mreq_n) | tape_req;
-assign sdram_we = ioctl_wr | clear_we | (mem_wr & mem_ram);
+assign sdram_we = ioctl_wr | clear_we | (mem_wr & mem_ram & ~ext_sel);
 assign sdram_din = ioctl_wr ? ioctl_dout : ram_clear ? 8'd0 : ram_din;
 assign ram_dout = (cpu_rd_n | cpu_mreq_n) ? 8'hff : sdram_dout;
 assign tape_data = sdram_dout;
@@ -518,6 +535,7 @@ Pla1 Pla1(
 
     .CFG(status[8:7] + 2'd2),
     .CPM_EN(cpm_enable),
+    .ROM2_EN(ext_enable),
 
     .ADDR(mem_addr),
     .CPU_IN(cpu_dout),
