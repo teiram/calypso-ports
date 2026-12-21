@@ -14,6 +14,7 @@ port
     RST            : in  std_logic;
 
     CFG            : in  std_logic_vector(1 downto 0);
+    CPM_EN         : in  std_logic;
 
 -- CPU interface
 
@@ -69,9 +70,10 @@ begin
 	rom_selected        <=  ADDR(15 downto 13) = "000";
 	video_selected      <=  ADDR(15 downto 11) = "00110"; -- 2KB RAM
 	ram_selected        <=  ADDR(15 downto 12) = X"3";    -- 2KB + 2KB RAM
-	rompack_selected    <= (ADDR(15 downto 14) = "11") and (ROM_EN = '1');
+	rompack_selected    <= (ADDR(15 downto 14) = "11") and (ROM_EN = '1') and (CPM_EN = '0');
 
-	ext_selected        <=  ADDR(15 downto 12) = X"4"    when CFG="01" -- 4KB
+	ext_selected        <= (ADDR(15 downto 12) = X"2") or (ADDR(15 downto 14) /= "00") when CPM_EN='1' -- 4KB + 48KB
+                     else  ADDR(15 downto 12) = X"4"    when CFG="01" -- 4KB
                      else  ADDR(15 downto 14) = "01"    when CFG="10" -- 16KB
                      else (ADDR(15) xor ADDR(14)) = '1' when CFG="11" -- 32KB
                      else  false;

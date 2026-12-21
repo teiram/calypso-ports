@@ -115,12 +115,16 @@ localparam CONF_STR = {
     `SEP
     "F1,BIN,Load Cartridge;",
     "F2,CAQ,Load Tape;",
+    "S0U,DSK,CP/M Disk A;",
+    "S1U,DSK,CP/M Disk B;",
     "O4,Tape Input,File,Audio;",
     "O5,Tape Sound,Yes,No;",
     `SEP
     "O23,Scanlines,Off,25%,50%,75%;",
     `SEP
     "O78,RAM expansion,16KB,32KB,None,4KB;",
+    "O9,CP/M Cartridge,Off,On;",
+    "OAB,Screen,Auto,40 columns,80 columns;",
     `SEP
     "T0,Reset;",
     `SEP
@@ -180,9 +184,20 @@ wire [7:0] key_code;
 wire key_strobe;
 wire key_extended;
 
+wire [31:0] sd_lba;
+wire [1:0] sd_rd;
+wire [1:0] sd_wr;
+wire sd_ack;
+wire [8:0] sd_buff_addr;
+wire [7:0] sd_buff_dout;
+wire [7:0] sd_buff_din;
+wire sd_buff_wr;
+wire [1:0] img_mounted;
+wire [63:0] img_size;
+
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(1'b0),
+    .SD_IMAGES(2),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -203,6 +218,20 @@ user_io(
     .key_code(key_code),
     .key_pressed(key_pressed),
     .key_extended(key_extended),
+
+    .sd_conf(1'b0),
+    .sd_sdhc(1'b1),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_dout(sd_buff_dout),
+    .sd_din(sd_buff_din),
+    .sd_dout_strobe(sd_buff_wr),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
 
     .joystick_0(joy0),
     .joystick_1(joy1)
@@ -231,7 +260,18 @@ data_io data_io(
 );
 
 /////////////////  RESET  /////////////////////////
-wire reset = status[0] | buttons[1];
+// The computer starts again when the CP/M cartridge changes
+reg cpm_enable = 0;
+reg [7:0] cpm_reset = 0;
+wire cpm_change = |cpm_reset;
+
+always @(posedge clk_sys) begin
+    cpm_enable <= status[9];
+    if (cpm_enable != status[9]) cpm_reset <= 8'hFF;
+    else if (cpm_change) cpm_reset <= cpm_reset - 1'd1;
+end
+
+wire reset = status[0] | buttons[1] | cpm_change;
 reg ram_clear = 0;
 reg cpu_reset = 1;
 always @(posedge clk_sys) cpu_reset <= reset || ram_clear || (ioctl_download && (ioctl_index == 1));
@@ -274,6 +314,21 @@ wire cpu_mreq_n;
 wire cpu_rfsh_n;
 wire cpu_m1_n;
 wire cpu_iorq_n;
+wire mem_wr = ~cpu_mreq_n & ~cpu_wr_n;
+wire io_wr = ~cpu_iorq_n & cpu_m1_n & ~cpu_wr_n;
+wire io_rd = ~cpu_iorq_n & cpu_m1_n & ~cpu_rd_n;
+
+// CP/M cartridge
+wire [15:0] mem_addr;
+wire cart_bank;
+wire cart_rom_sel;
+wire [7:0] cart_rom_data;
+wire cpm_mode;
+wire [11:0] cart_vram_addr;
+wire [7:0] cart_vram_data;
+wire floppy_sel;
+wire [7:0] floppy_dout;
+
 wire ce_3m5_gated = (mainrom_download | tape_download) ? 1'b0 : ce_3m5;
 
 T80s T80s(
@@ -287,7 +342,7 @@ T80s T80s(
     .RD_n(cpu_rd_n), 
     .WR_n(cpu_wr_n),
     .A(cpu_addr),
-    .DI(cpu_din),
+    .DI(floppy_sel & io_rd ? floppy_dout : cpu_din),
     .DO(cpu_dout)
 );
 
@@ -321,11 +376,14 @@ always @(*) begin
     else if (tape_req & ~cpu_memrq)
         sdram_addr = {6'd0, 1'b1, tape_addr[15:0]};    // tape read   @ 10000 - 1FFFF
     else
-        sdram_addr = {7'd0, cpu_addr[15:0]};           // CPU         @ 00000 - 0FFFF
+        sdram_addr = {5'd0, cart_bank, 1'b0, mem_addr}; // CPU         @ 00000 - 0FFFF, video bank @ 28000
 end
 
+// BASIC and the cartridges can not be written
+wire mem_ram = cpm_enable ? |mem_addr[15:13] : |mem_addr[15:13] & ~&mem_addr[15:14];
+
 assign sdram_rd = ~(cpu_rd_n | cpu_mreq_n) | tape_req;
-assign sdram_we = ioctl_wr | clear_we | ~(cpu_wr_n | cpu_mreq_n);
+assign sdram_we = ioctl_wr | clear_we | (mem_wr & mem_ram);
 assign sdram_din = ioctl_wr ? ioctl_dout : ram_clear ? 8'd0 : ram_din;
 assign ram_dout = (cpu_rd_n | cpu_mreq_n) ? 8'hff : sdram_dout;
 assign tape_data = sdram_dout;
@@ -382,6 +440,55 @@ gen_dpram #(16,8) main_ram(
 );
 */
 
+cpm_cart cpm_cart(
+    .clk(clk_sys),
+    .cen(ce_3m5),
+    .reset(cpu_reset),
+    .enable(cpm_enable),
+
+    .cpu_addr(cpu_addr),
+    .cpu_dout(cpu_dout),
+    .mem_rd(~cpu_mreq_n & ~cpu_rd_n),
+    .mem_wr(mem_wr),
+    .io_wr(io_wr),
+
+    .addr(mem_addr),
+    .bank(cart_bank),
+    .rom_sel(cart_rom_sel),
+    .rom_data(cart_rom_data),
+    .cpm_mode(cpm_mode),
+
+    .vram_addr(cart_vram_addr),
+    .vram_data(cart_vram_data)
+);
+
+assign floppy_sel = cpm_enable & (cpu_addr[7:3] == 5'b00010); // ports 10 - 17
+
+cpm_floppy cpm_floppy(
+    .clk(clk_sys),
+    .cen(ce_3m5),
+    .reset(cpu_reset),
+
+    .sel(floppy_sel),
+    .addr(cpu_addr[2:0]),
+    .rd(io_rd),
+    .wr(io_wr),
+    .din(cpu_dout),
+    .dout(floppy_dout),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
+
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_buff_wr(sd_buff_wr)
+);
+
 wire video_we;
 wire cass_in, cass_out;
 Pla1 Pla1(
@@ -390,13 +497,14 @@ Pla1 Pla1(
     .RST(cpu_reset),
 
     .CFG(status[8:7] + 2'd2),
+    .CPM_EN(cpm_enable),
 
-    .ADDR(cpu_addr),
+    .ADDR(mem_addr),
     .CPU_IN(cpu_dout),
     .CPU_OUT(cpu_din),
-    .MEMWR(~cpu_mreq_n & ~cpu_wr_n), 
-    .IOWR((~cpu_iorq_n && cpu_m1_n) && ~cpu_wr_n),
-    .IORD((~cpu_iorq_n && cpu_m1_n) && ~cpu_rd_n),
+    .MEMWR(mem_wr),
+    .IOWR(io_wr),
+    .IORD(io_rd),
 
     .VIDEO_WE(video_we),
 
@@ -406,7 +514,7 @@ Pla1 Pla1(
 
     .EXT_WE(ext_we),
     .RAM_WE(ram_we),
-    .RAM_IN(ram_dout),
+    .RAM_IN(cart_rom_sel ? cart_rom_data : ram_dout),
     .RAM_OUT(ram_din),
 
     .KEY_VALUE(key_value),
@@ -451,6 +559,8 @@ wire vf;
 wire [7:0] R,G,B;
 wire HBlank,VBlank,HSync,VSync;
 wire ce_pix;
+wire ce_cnt;
+wire [8:0] hcnt, vcnt;
 
 video video(
     .clk_sys(clk_sys),
@@ -459,6 +569,9 @@ video video(
     .video_data(vd_data),
     .video_color(vd_color),
     .ce_pix(ce_pix),
+    .ce_cnt(ce_cnt),
+    .hcnt(hcnt),
+    .vcnt(vcnt),
     .R(R),
     .G(G),
     .B(B),
@@ -467,6 +580,22 @@ video video(
     .HSync(HSync),
     .VSync(VSync)
 );
+
+wire cpm_pixel;
+
+cpm_video cpm_video(
+    .clk(clk_sys),
+    .ce_pix(ce_cnt),
+    .hc(hcnt),
+    .vc(vcnt),
+
+    .vram_addr(cart_vram_addr),
+    .vram_data(cart_vram_data),
+
+    .pixel(cpm_pixel)
+);
+
+wire screen80 = status[10] ? 1'b0 : status[11] | (cpm_mode & cpm_enable);
 
 
 ////////////////////////////////////////////////////////
@@ -604,9 +733,9 @@ mist_video(
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
-    .R(R),
-    .G(G),
-    .B(B),
+    .R(screen80 ? {8{cpm_pixel}} : R),
+    .G(screen80 ? {8{cpm_pixel}} : G),
+    .B(screen80 ? {8{cpm_pixel}} : B),
     .HBlank(HBlank),
     .VBlank(VBlank),
     .HSync(~HSync),
@@ -616,7 +745,7 @@ mist_video(
     .VGA_B(VGA_B),
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
-    .ce_divider(3'd7),
+    .ce_divider(3'd3),
     .scandoubler_disable(scandoubler_disable),
     .no_csync(no_csync),
     .scanlines(status[3:2]),
