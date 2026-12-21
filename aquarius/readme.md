@@ -13,11 +13,13 @@ The `CP/M Cartridge` option of the menu adds an expansion with memory, an 80 col
 - These disks come with the core, all of them start the system: `CPM.DSK` (CP/M tools, MBASIC and Zork), `WORDSTAR.DSK`, `SCALC2.DSK` (SuperCalc 2), `ZORKS.DSK` (Zork I, II and III) and `BLANK.DSK`, an empty one.
 - Press Ctrl+C in the CP/M prompt after changing a disk.
 - The terminal is a Heathkit H19. Choose it (or Zenith Z19) when installing programs.
+- In CP/M the keyboard is a PC one with US layout. The keys repeat, and the arrows give the control codes of WordStar.
 - The `Screen` option selects the 40 column screen of the computer or the 80 column one. In Auto it changes when CP/M starts.
 
 The sources of the system are in the `cpm` folder, with `mkdisk.py` to make disks and to add or extract files.
 
 # Changelog
+- 0.5. CP/M: cursor, PC keyboard with repeat, beep, more functions of the H19 terminal. WordStar and SuperCalc are set up for it. The disks of 0.4 have an error that could change the memory of big programs, use the new ones. To keep your files, copy them to a new disk with `PIP`.
 - 0.4. CP/M cartridge with 80 columns and two disk drives. Programs can not write over the BASIC ROM and the cartridges.
 - 0.3. The Enter key works at the first press on the splash screen. The Tape Sound option does not change the speed of the computer. More reliable memory access.
 - 0.2. Reverse syncs for a more compatible video signal.

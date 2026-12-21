@@ -192,12 +192,15 @@ diskok:
 ; Returns console status in A; 0 if no character is ready, 0FFh if one is.
 ;
 const:
+    ld a, (reply_len)                           ; Answer of the terminal to a program
+    or a
+    jr nz, char_ready
     ld a, (charb)                               ; Check first if we have got a char in a previous call
     or a                                        ; Zero means no char
     jr nz, char_ready                           ; If char ready return FF
-    call read_kbd                               ; Otherwise try to get char using I/O
-    ld (charb), a                               ; Load inch charb (will be zero if no char available)
-    or a                                        ; return zero if no char
+    in a, (getkey)                              ; Next key, zero if there is none
+    ld (charb), a
+    or a
     ret z
 char_ready:
     ld a, $ff                                   ; Return FF is a char is ready
@@ -209,89 +212,27 @@ char_ready:
 ; and return it in A
 ;
 conin:
-    ld a, (charb)                               ;Try first with buffered
-checkc:
+    call const
     or a
-    jr z, get_char                              ; If nothing buffered, try with I/O
-    push af                                     ; If buffered already, return that one
-    xor a
-    ld (charb), a                               ; Clear the buffer
-    pop af                                      ; Restore char
-    ret                                         ; Return
-get_char:
-    call read_kbd                               ;get from IO
-    jr z, get_char                              ;Loop until char ready
+    jr z, conin
+    push hl
+    ld hl, reply_len
+    ld a, (hl)
+    or a
+    jr nz, .reply
+    ld hl, charb
+    ld a, (hl)
+    ld (hl), 0                                  ; Clear the buffer
+    pop hl
     ret
-
-read_kbd:
-    xor a
-    ld (shift_flag), a
-    ld (ctrl_flag), a
-    ld hl, kbd_map
-    ld d, 8                                     ; Rows to check
-    ld c, kbdport                               ; Keyboard port
-.process_row:
-    ld b, (hl)                                  ; Address from table
-    inc hl                                      ; List of keys
-    in a, (c)                                   ; Read the row
-    and $3f                                     ; 6 relevant bits
-    ld e, 6                                     ; Keys per row
-    rla
-    rla
-.scan_row:
-    rla                                         ; Bit 7 to carry
-    jr nc, .keyfound                            ; Bit is zero, key pressed
-.resume_scan:
-    inc hl                                      ; Next row entry
-    inc hl                                      ; Two entries per code
-    dec e                                       ; Decrement key loop counter
-    jr nz, .scan_row                            ; Loop over row
-    dec d                                       ; Decrement row
-    jr nz, .process_row                         ; Process next row
-    ld b, 0
-    jr .decidekeypress
-.keyfound:
-    push af                                     ; Preserve the current in value
-    ld a, (hl)                                  ; Load the detected key mapping (normal)
-    cp 1                                        ; Is it a shift?
-    jr nz, .test_ctrl                           ; If not check for control
-    ld (shift_flag), a                          ; Set the shift flag if shift was pressed
-    jr .restore_in                              ; Restore scan byte and keep scanning
-.test_ctrl:
-    cp 2                                        ; Is it a control
-    jr nz, .normal_key                          ; If not proceed with normal key
-    ld (ctrl_flag), a                           ; Set control flag if control was pressed
-.restore_in
-    pop af                                      ; Restore current in value
-    jr .resume_scan                             ; keep scanning for more keys
-.normal_key:
-    pop af                                      ; Adjust stack
-    ld b, (hl)                                  ; Put key into b
-    ld a, (ctrl_flag)                           ; Load the control flag into a
-    or a                                        ; Check if zeroed
-    jr z, .isshifted                            ; If not, check for shift
-    ld a, b                                     ; Put ASCII code into a
-    and $1f                                     ; Convert to control code
-    ld b, a                                     ; ASCII back to b
-    jr .decidekeypress                          ; Now decide if key press 
-.isshifted:
-    ld a, (shift_flag)                          ; Load shift flag
-    or a                                        ; Is shifted?
-    jr z, .decidekeypress                       ; If not decide if a new keypress
-    inc hl                                      ; If shifted, get the next ascii code in table
-    ld b, (hl)                                  ; Load ASCII code into B
-.decidekeypress:
-    ld a, (lastkey)                             ; Load the last emitted key
-    cp b                                        ; Compare with the current key
-    jr z, .skipkey                              ; Skip the key if it is the same
-    ld a, b                                     ; ASCII to A
-    ld (lastkey), a                             ; Store new lastkey
-    or a                                        ; Set flags
+.reply:                                         ; reply_len chars, the last one in reply
+    dec (hl)
+    add a, reply - reply_len - 1
+    add a, l
+    ld l, a
+    ld a, (hl)
+    pop hl
     ret
-.skipkey:
-    xor a                                       ; Clear A
-    ret                                         ; Done
-
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; CONOUT (function 4)
@@ -324,6 +265,9 @@ conout:
     cp esc
     jp z, enter_esc_mode                        ; Escape code handling
 
+    ld a, (crt_status)
+    and $10                                     ; Insert mode
+    call nz, x_insert
     call get_cursor_char_offset                 ; Calculate cursor offset in HL
     ld de, scraddr                              ; Screen address to DE
     add hl, de                                  ; Cursor address in HL
@@ -332,7 +276,7 @@ conout:
     ld (hl), a                                  ; Update cursor with char to print
 
     ld a, (crt_status)                          ; Attributes to apply (high nibble)
-    and $F0                                     ; Set mask to clear all existing attributes
+    and $E0                                     ; Set mask to clear all existing attributes
     call apply_attributes_to_cursor
 ;;;; Update cursor position after printing
     ld a, (col)                                 ; Load current column
@@ -343,6 +287,9 @@ conout:
     ret
 
 to_next_line:
+    ld a, (crt_status)
+    and $08
+    ret nz                                      ; Without wrap, stay in the last column
     xor a
     ld (col), a                                 ; Reset column 
 line_feed:
@@ -480,7 +427,7 @@ handle_esc_code:
                                                 ; Handle ESC codes here
     ld a, c                                     ; Code to handle to a
     cp cntrl_x                                  ; Aborts current escape sequence
-    jr z, exit_esc_mode
+    jp z, exit_esc_mode
     cp 'H'                                      ; Cursor home
     jp z, cursor_home_crt
     cp 'C'                                      ; Cursor forward
@@ -514,6 +461,18 @@ handle_esc_code:
     cp 'n'
     jp z, cursor_pos_report                     ; Sends a cursor position report to stdout as
                                                 ; ESC Y (row + 20) (col + 20), since our row and col are zero based
+    cp '@'                                      ; Insert mode
+    jp z, enter_insert_mode
+    cp 'O'                                      ; End of the insert mode
+    jp z, exit_insert_mode
+    cp 'v'                                      ; Wrap at the end of the line
+    jp z, enter_wrap_mode
+    cp 'w'                                      ; No wrap
+    jp z, exit_wrap_mode
+    cp 'z'                                      ; Reset
+    jp z, reset_terminal
+    cp 'Z'                                      ; Identify
+    jp z, identify
     cp 'j'                                      ; Saves cursor position
     jp z, save_cursor_pos
     cp 'k'                                      ; Restores cursor to saved position
@@ -538,8 +497,22 @@ exit_esc_mode:
     ld (esc_mode), a                            ; Clear value in esc_mode
     ret
 
-cursor_pos_report:                              ; Not yet implemented. Needs buffer for console. So far just exit escape mode
-    jr exit_esc_mode:
+cursor_pos_report:                              ; ESC Y row column
+    ld hl, reply
+    ld a, (col)
+    add a, space
+    ld (hl), a
+    inc hl
+    ld a, (row)
+    add a, space
+    ld (hl), a
+    inc hl
+    ld (hl), 'Y'
+    inc hl
+    ld (hl), esc
+    ld a, 4
+    ld (reply_len), a
+    jr exit_esc_mode
 
 direct_cursor_mode:
     ld a, 2                                     ; Prepare to extract the row from next character
@@ -571,40 +544,20 @@ exit_graphics_mode:
 
 show_cursor:
     ld a, (crt_status)                          ; Load crt_status into A
-    and 1                                       ; Cursor modes are the lowest two bits of crt_status
-    jr nz, .exit                                ; If not enabled, we are done
-    and 2
-    jr nz, .mask_block_cursor:
-    ld a, %01001111                             ; Underline attribute on
-    jr .apply
-.mask_block_cursor:
-    ld a, %10001111                             ; Reverse attribute on
-.apply
-    call apply_attributes_to_cursor
-.exit:
-    pop hl                                      ; Restore registers on exiting conout
-    pop de                                      ; This is expected to be called as an exit hook to conout always
-    pop bc
-    ret
+    rra
+    ret c                                       ; Cursor disabled
+    rra
+    ld a, %00101111                             ; Underline that blinks
+    jp nc, apply_attributes_to_cursor
+    ld a, %00011111                             ; Block that blinks
+    jp apply_attributes_to_cursor
 
 vram_in:
     ld a, 1
     out (rammode), a                            ; Bank VRAM in
 hide_cursor:
-    ld a, (crt_status)                          ; Load crt_status into A.
-                                                ; Bit 0 : 0 cursor enabled, 1 cursor disabled
-                                                ; Bit 1:  0 underscored cursor, 1 block cursor
-    and 1                                       ; Is cursor enabled?
-    ret nz                                      ; If not, we are done
-    and 2
-    jr nz, .mask_block_cursor
-    ld a, %00001011                             ; High nibble: value to or, low nibble: mask to apply
-    jr .apply
-.mask_block_cursor:
-    ld a, %00000111                             ; Just clear cursor attributes so far
-.apply:
-    call apply_attributes_to_cursor             ; We probably need to take into account the current attributes
-    ret
+    ld a, %00001100                             ; High nibble: value to or, low nibble: mask to apply
+    jp apply_attributes_to_cursor               ; Only the attributes of the cursor, bits 0 and 1
 
 set_terminal_mode:
     ld a, 4                                     ; Prepare to get the set terminal cfg value
@@ -617,11 +570,16 @@ reset_terminal_mode:
     ret
 
 
+; End of conout. The cursor goes first, it is in the video bank
 vram_out:
+    call show_cursor
     xor a
     out (rammode), a                            ; Bank TPA back in
     ld sp, (bdos_stack)                         ; Restore user stack
-    jr show_cursor
+    pop hl                                      ; Restore registers on exiting conout
+    pop de
+    pop bc
+    ret
 
 cursor_forward:
     ld a, (col)                                 ; Load current column into a
@@ -630,7 +588,7 @@ cursor_forward:
     inc a                                       ; Increment column
     ld (col), a                                 ; Store it
 .nochange:
-    jr exit_esc_mode
+    jp exit_esc_mode
 
 cursor_backward:
     ld a, (col)                                 ; Load current column into a
@@ -875,14 +833,47 @@ close_row_in_cursor:
     call clear_line
     jp exit_esc_mode                            ; Exit escape mode
 
-delete_cursor_pos:
-    call get_cursor_char_offset                 ; Get cursor offset in HL
-    ld de, scraddr                              ; Base address to DE
-    add hl, de                                  ; Add base address
-    ld (hl), space                              ; Clear cursor position
-    ld a, $0F                                   ; Clear A (attributes)
-    call apply_attributes_to_cursor             ; Load attributes into cursor position
+delete_cursor_pos:                              ; The rest of the line moves left
+    call x_delete
     jp exit_esc_mode                            ; Exit escape mode
+
+enter_insert_mode:
+    ld hl, crt_status
+    set 4, (hl)
+    jp exit_esc_mode
+
+exit_insert_mode:
+    ld hl, crt_status
+    res 4, (hl)
+    jp exit_esc_mode
+
+enter_wrap_mode:
+    ld hl, crt_status
+    res 3, (hl)
+    jp exit_esc_mode
+
+exit_wrap_mode:
+    ld hl, crt_status
+    set 3, (hl)
+    jp exit_esc_mode
+
+reset_terminal:
+    xor a
+    ld (crt_status), a
+    ld (char_offs), a
+    call cls
+    ld a, rows - 1
+    call clear_line
+    jp exit_esc_mode
+
+identify:                                       ; ESC / K, like a VT52
+    ld hl, '/' * 256 + 'K'
+    ld (reply), hl
+    ld a, esc
+    ld (reply + 2), a
+    ld a, 3
+    ld (reply_len), a
+    jp exit_esc_mode
 
 save_cursor_pos:
     ld a, (col)
@@ -1210,18 +1201,7 @@ write:
     jr diskcall
 
 bootmsg:
-    byte "AquaBIOS 0.2", 0
-kbd_map:
-    db $7f,    2,  2,      1,  1,     'q', 'Q',   '1', '!',   'w', 'W',   '2', '"'
-    db $fe,   '.', '>',   ';', '@',    cr , cr,   ':', '*',    bs, '\',   '=', '+'
-    db $fd,   ',', '<',   'l', 'L',   'p', 'P',   '0', '?',   '/', '^',   '-', '_'
-    db $fb,   'j', 'J',   'n', 'N',   'm', 'M',   'k', 'K',   'o', 'O',   '9', ')'
-    db $f7,   'b', 'B',   'h', 'H',   'u', 'U',   '7', "'",   'i', 'I',   '8', '('
-    db $ef,   'f', 'F',   'c', 'C',   'v', 'V',   'g', 'G',   'y', 'Y',   '6', '&'
-    db $df,   'x', 'X',   'd', 'D',   'r', 'R',   '4', '$',   't', 'T',   '5', '%'
-    db $bf,   'a', 'A',   ' ', ' ',   'z', 'Z',   's', 'S',   'e', 'E',   '3', '#'
-
-
+    byte "AquaBIOS 0.3", 0
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; BSS Area. Not included in BIOS image but
 ; initialized as part of cold boot sequence
@@ -1240,9 +1220,8 @@ chk01:    defs    32        ;check vector 1
 disk_sp:  defs    2         ;stack of the caller of the disk code
 ; Console state
 charb:      defs    1
-lastkey     defs    1
-shift_flag  defs    1
-ctrl_flag   defs    1
+reply_len:  defs    1       ;Answer of the terminal, from the last char to the first
+reply:      defs    4
 col:        defs    1
 row:        defs    1
 esc_mode:   defs    1
@@ -1250,9 +1229,9 @@ crt_status: defs    1       ;Crt status meaning
                             ;Bit 0: 0 cursor enabled, 1 cursor disabled
                             ;Bit 1: 0 underscore cursor, 1 block cursor
                             ;Bit 2: 1 enable 25th line, 0 disable 25th line
-                            ;Bit 3: Unused
-                            ;Bit 4, 7: Currently active attributes 
-                            ;       Bit 4: Unused
+                            ;Bit 3: 1 the cursor stays at the end of the line
+                            ;Bit 4: 1 insert characters
+                            ;Bit 5, 7: Currently active attributes 
                             ;       Bit 5: Unused
                             ;       Bit 6: Unused
                             ;       Bit 7: Reverse video
@@ -1261,7 +1240,7 @@ saved_row:      defs    1
 saved_char:     defs    1
 char_offs:      defs    1
 bdos_stack:     defs    2
-bios_stack_top: defs    16
+bios_stack_top: defs    40
 bios_stack:
 
 bssend:     equ     $
@@ -1274,3 +1253,5 @@ bssend:     equ     $
     export dmaad
     export buf_to_mem
     export mem_to_buf
+    export row
+    export col

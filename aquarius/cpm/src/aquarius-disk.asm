@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Aquarius CP/M, disk code
+; Aquarius CP/M, disk code and part of the terminal
 ;
 ; Runs in the video bank, called from the BIOS (diskcall). The disks have sectors
 ; of 512 bytes and CP/M wants records of 128, so there is a buffer with one sector:
@@ -17,6 +17,8 @@
     jp e_write
     jp e_login
     jp e_wboot
+    jp delete_char
+    jp insert_char
 
 ; Record of the BIOS to or from the memory. A: 0 right, 1 error
 e_read:
@@ -233,6 +235,121 @@ send_command:
     ld b, 10                                    ; Time to become busy
 .wait:
     djnz .wait
+    ret
+
+; Delete and insert characters, for the terminal. The BIOS has no room for them and
+; the screen is in the same bank.
+delete_char:                                    ; The rest of the line moves left
+    ld a, (col)
+.loop:
+    cp cols - 1
+    jr z, .last
+    ld e, a                                     ; Destination
+    inc a
+    ld d, a                                     ; Source
+    push af
+    call copy_char
+    pop af
+    jr .loop
+.last:
+    jr blank_char
+
+insert_char:                                    ; The rest of the line moves right
+    push bc                                     ; C has the new char
+    ld a, cols - 1
+.loop:
+    ld hl, col
+    cp (hl)
+    jr z, .end                                  ; The new char goes here
+    ld e, a
+    dec a
+    ld d, a
+    push af
+    call copy_char
+    pop af
+    jr .loop
+.end:
+    pop bc
+    ret
+
+copy_char:                                      ; Column D to column E, with its attributes
+    push de
+    ld a, d
+    call char_address
+    ld c, (hl)
+    ld a, e
+    call char_address
+    ld (hl), c
+    pop de
+    push de
+    ld a, d
+    call attr_address
+    ld a, (hl)
+    jr c, .low
+    rrca
+    rrca
+    rrca
+    rrca
+.low:
+    pop de
+    ld c, a
+    ld a, e
+    jr set_attr
+
+blank_char:                                     ; Column A
+    push af
+    call char_address
+    ld (hl), space
+    pop af
+    ld c, 0
+set_attr:                                       ; Attributes in the low half of C to column A
+    call attr_address
+    ld a, c
+    ld b, $F0                                   ; Half to keep
+    jr c, .low
+    rlca
+    rlca
+    rlca
+    rlca
+    ld b, $0F
+.low:
+    ld c, a
+    ld a, b
+    cpl
+    and c
+    ld c, a
+    ld a, (hl)
+    and b
+    or c
+    ld (hl), a
+    ret
+
+row_address:                                    ; HL: address of the row. Keeps A
+    push af
+    ld a, (row)
+    ld h, a
+    ld l, 0
+    srl h
+    rr l
+    set 7, h                                    ; scraddr
+    pop af
+    ret
+
+char_address:                                   ; Column A, keeps DE and BC
+    call row_address
+    add a, l
+    ld l, a
+    ret
+
+attr_address:                                   ; Column A. Carry: low half of the byte
+    call row_address
+    srl a
+    push af
+    cpl
+    and $7F
+    add a, l
+    ld l, a
+    pop af
     ret
 
 buf_disk:   defb    $FF                         ; Sector in the buffer, in this order

@@ -33,6 +33,7 @@ module cpm_cart(
     output rom_sel,
     output reg [7:0] rom_data,
     output reg cpm_mode,
+    output beep,
 
     // 80 column screen
     input [11:0] vram_addr,
@@ -73,6 +74,27 @@ reg [7:0] vram[0:4095];
 always @(posedge clk) begin
     if (cen & bank & mem_wr & ~addr[12]) vram[addr[11:0]] <= cpu_dout;
     vram_data <= vram[vram_addr];
+end
+
+// Beep, a write to port 6: 1 kHz, 0.2 s
+reg [14:0] tone_cnt;
+reg [8:0] tone_left = 0;            // half periods
+
+assign beep = tone_left[0];
+
+always @(posedge clk) begin
+    if (reset) begin
+        tone_left <= 0;
+    end else if (enable & io_wr & cpu_addr[7:0] == 8'h06) begin
+        tone_left <= 9'd400;
+        tone_cnt <= 0;
+    end else if (|tone_left) begin
+        tone_cnt <= tone_cnt + 1'd1;
+        if (tone_cnt == 28635) begin
+            tone_cnt <= 0;
+            tone_left <= tone_left - 1'd1;
+        end
+    end
 end
 
 endmodule

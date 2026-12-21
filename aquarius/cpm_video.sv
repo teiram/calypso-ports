@@ -6,7 +6,8 @@
 //
 // Each line has 128 bytes: 80 characters from the start and the attributes from
 // the end backwards, 4 bits per character, the even one in the high bits:
-// bit 3 reverse, bit 2 underline.
+// bit 3 reverse, bit 2 underline, bit 1 underline that blinks and bit 0 reverse that
+// blinks, for the cursor.
 //
 
 module cpm_video(
@@ -30,12 +31,21 @@ reg [7:0] font_data;
 reg [7:0] char_bits;
 reg [3:0] attr;
 reg [7:0] shift;
+reg [4:0] frames = 0;
+reg vc_last;
+
+wire on = ~frames[4];           // 16 frames on, 16 off
+wire underline = (attr[2] | (attr[1] & on)) & (&vc[2:0]);
+wire reverse = attr[3] ^ (attr[0] & on);
 
 assign vram_addr = {vc[7:3], cnt[2] ? 7'd127 - {1'b0, col[6:1]} : col};
 
 always @(posedge clk) begin
     cnt <= ce_pix ? 3'd0 : cnt + 1'd1;
     font_data <= font[{vram_data, vc[2:0]}];
+
+    vc_last <= vc[8];
+    if (vc_last & ~vc[8]) frames <= frames + 1'd1;
 
     // The character is read in the first of its four pixels
     if (hc[1:0] == 0) begin
@@ -44,7 +54,7 @@ always @(posedge clk) begin
     end
 
     if (ce_pix && hc[1:0] == 0)
-        {pixel, shift} <= {(char_bits | {8{attr[2] & (&vc[2:0])}}) ^ {8{attr[3]}}, 1'b0};
+        {pixel, shift} <= {(char_bits | {8{underline}}) ^ {8{reverse}}, 1'b0};
     else if (ce_pix || cnt == 3)
         {pixel, shift} <= {shift, 1'b0};
 end

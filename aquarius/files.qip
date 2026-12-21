@@ -11,6 +11,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE Aquarius_MISTer/rtl/ym2149.sv
 set_global_assignment -name SYSTEMVERILOG_FILE aquarius.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_cart.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE cpm_keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_floppy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE wd1793.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sd_mux.sv

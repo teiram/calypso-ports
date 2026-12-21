@@ -326,6 +326,9 @@ wire [7:0] cart_rom_data;
 wire cpm_mode;
 wire [11:0] cart_vram_addr;
 wire [7:0] cart_vram_data;
+wire cart_beep;
+wire keyboard_sel;
+wire [7:0] keyboard_dout;
 wire floppy_sel;
 wire [7:0] floppy_dout;
 
@@ -342,7 +345,7 @@ T80s T80s(
     .RD_n(cpu_rd_n), 
     .WR_n(cpu_wr_n),
     .A(cpu_addr),
-    .DI(floppy_sel & io_rd ? floppy_dout : cpu_din),
+    .DI(io_rd & floppy_sel ? floppy_dout : io_rd & keyboard_sel ? keyboard_dout : cpu_din),
     .DO(cpu_dout)
 );
 
@@ -457,9 +460,26 @@ cpm_cart cpm_cart(
     .rom_sel(cart_rom_sel),
     .rom_data(cart_rom_data),
     .cpm_mode(cpm_mode),
+    .beep(cart_beep),
 
     .vram_addr(cart_vram_addr),
     .vram_data(cart_vram_data)
+);
+
+assign keyboard_sel = cpm_enable & (cpu_addr[7:0] == 8'h08);
+
+cpm_keyboard cpm_keyboard(
+    .clk(clk_sys),
+    .reset(cpu_reset),
+    .enable(cpm_mode),
+
+    .key_strobe(key_strobe),
+    .key_pressed(key_pressed),
+    .key_extended(key_extended),
+    .key_code(key_code),
+
+    .rd(keyboard_sel & io_rd),
+    .dout(keyboard_dout)
 );
 
 assign floppy_sel = cpm_enable & (cpu_addr[7:3] == 5'b00010); // ports 10 - 17
@@ -627,7 +647,7 @@ ym2149 ym2149(
 
 assign {audio_a[9:8], audio_b[9:8], audio_c[9:8]} = 0;
 wire [1:0] cass_audio = status[5] ? 2'b00 : {cass_out, status[4] ? TAPE_SOUND : cass_in};
-wire [9:0] audio_data = audio_a + audio_b + audio_c + {2'b00, cass_audio, 6'd0};
+wire [9:0] audio_data = audio_a + audio_b + audio_c + {2'b00, cass_audio, 6'd0} + {3'd0, cart_beep, 6'd0};
 
 ////////////////////////////////////////////////////////
 
