@@ -3,7 +3,7 @@
 // TAPE=file loads a MZF, LINE=file the levels of another run (its .lvl), PCG=1 adds the PCG-700,
 // JOY=bits moves the first joystick (button 2, button 1, up, down, left, right),
 // QD=file connects the Quick Disk with that disk, QDOUT=file saves it at the end, ` waits for the
-// motor of the drive to stop. TEXT=1 prints the screen.
+// motor of the drive to stop, Ctrl-E is F5 and Ctrl-F F1. TEXT=1 prints the screen. A tab changes the disk for the one in QD2.
 // TRACE=file lists the fetches. Writes prefix.ppm, the last frame, prefix.snd, the sound at
 // 48 kHz, and prefix.lvl, the level of the tape output every 64 clocks.
 #include "Vtb.h"
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     double seconds = atof(argv[1]);
     std::string out = argv[2], keys = argv[3];
     std::vector<unsigned char> tape = load("TAPE"), line = load("LINE");
-    std::map<char, int> scan = {{'\x01',0x76},{'a',0x1c},{'b',0x32},{'c',0x21},{'d',0x23},{'e',0x24},{'f',0x2b},{'g',0x34},{'h',0x33},{'i',0x43},{'j',0x3b},
+    std::map<char, int> scan = {{'\x01',0x76},{'\x05',0x03},{'\x06',0x05},{'a',0x1c},{'b',0x32},{'c',0x21},{'d',0x23},{'e',0x24},{'f',0x2b},{'g',0x34},{'h',0x33},{'i',0x43},{'j',0x3b},
         {'k',0x42},{'l',0x4b},{'m',0x3a},{'n',0x31},{'o',0x44},{'p',0x4d},{'q',0x15},{'r',0x2d},{'s',0x1b},{'t',0x2c},{'u',0x3c},{'v',0x2a},
         {'w',0x1d},{'x',0x22},{'y',0x35},{'z',0x1a},{'0',0x45},{'1',0x16},{'2',0x1e},{'3',0x26},{'4',0x25},{'5',0x2e},{'6',0x36},{'7',0x3d},
         {'8',0x3e},{'9',0x46},{' ',0x29},{'|',0x5a},{'-',0x4e},{'=',0x55},{';',0x4c},{'\'',0x52},{',',0x41},{'.',0x49},{'/',0x4a},{'[',0x54},{']',0x5b},{'\\',0x5d}};
@@ -41,6 +41,7 @@ int main(int argc, char **argv) {
     t->line_on = !line.empty();
     t->pcg_on = getenv("PCG") != nullptr;
     std::vector<unsigned char> qd = load("QD"); t->qd_on = !qd.empty(); qd.resize(81920);
+    std::vector<unsigned char> qd2 = load("QD2"); qd2.resize(81920); long change = 0;
     t->sd_ack = 0; int st = 0, sc = 0, bi = 0; long reads = 0, writes = 0, stopped = 0;
     t->joy_a = getenv("JOY") ? strtol(getenv("JOY"), nullptr, 2) : 0;
     FILE *snd = fopen((out + ".snd").c_str(), "wb"), *lvl = fopen((out + ".lvl").c_str(), "wb");
@@ -60,7 +61,7 @@ int main(int argc, char **argv) {
         if (n > 5000) t->reset = 0;
         t->key_strobe = 0;
         // io controller: 3 ms, then a byte every 28 clocks
-        t->qd_mounted = t->qd_on && n > 1000 && n < 2000; t->sd_buff_wr = 0;
+        t->qd_mounted = t->qd_on && ((n > 1000 && n < 2000) || (change && n > change + 1000 && n < change + 2000)); t->sd_buff_wr = 0;
         switch (st) {
         case 0: if (t->sd_rd | t->sd_wr) { st = t->sd_rd ? 1 : 3; sc = CLK / 330; } break;
         case 1: if (--sc == 0) { t->sd_ack = 1; t->sd_buff_addr = 0; bi = 0; sc = 28; st = 2; reads++; } break;
@@ -74,6 +75,7 @@ int main(int argc, char **argv) {
         if (n >= key_t && key < keys.size()) {
             char c = keys[key];
             if (c == '~') { key++; key_t = n + CLK; }
+            else if (c == '\t') { key++; key_t = n + CLK / 2; qd = qd2; change = n; }
             else if (c == '`') { if (stopped && n > stopped + CLK / 4) { key++; } key_t = n + 1000; }
             else {
                 bool sh = shifted.count(c);

@@ -22,8 +22,16 @@ It has the commands of the tape too.
 
 A disk has up to 64 KB and is read at the original speed, 8 seconds at most. These come with the core:
 - `BASIC.QD`: BASIC MZ-5Z008, the one for the Quick Disk, with place for programs. `SAVE "NAME"`, `LOAD "NAME"` and `DIR`.
+  When it starts, BASIC runs the program called `AUTO RUN`. The one in this disk defines the function keys and shows some
+  help. Without an `AUTO RUN`, BASIC starts with `File not found error`, that is normal.
+- `TOOLS.QD`: a menu with the utilities of Sharp: `DELETE` removes files, `QDCOPY` formats and copies disks and `TRANS`
+  converts files.
 - `GAMES.QD`: a menu with some games.
 - `EMPTY.QD`: a disk without programs.
+
+BASIC can not delete or replace files in a Quick Disk, `DELETE` does it. Start it from `TOOLS.QD`, mount the disk with the
+files with `Mount Quick Disk` and press Space. In the list, Y marks a file to delete and N leaves it. F1 loads the files
+to keep, and F1 again, when it asks for the destination disk, writes the disk without the marked ones.
 
 `quickdisk/mkqd.py` makes disks from MZF files, with a menu if wanted, extracts them, and converts the QDF files of the
 emulators.
