@@ -8,6 +8,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/joystick.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/quickdisk/quickdisk.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sharpmz700_calypso.sv

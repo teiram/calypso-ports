@@ -13,7 +13,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE cpm_cart.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE cpm_floppy.sv
-set_global_assignment -name SYSTEMVERILOG_FILE quickdisk.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/quickdisk/quickdisk.sv
 set_global_assignment -name SYSTEMVERILOG_FILE wd1793.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sd_mux.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv

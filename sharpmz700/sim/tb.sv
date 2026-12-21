@@ -24,6 +24,20 @@ module tb(
     input pcg_on,
     input [5:0] joy_a,
 
+    input qd_on,
+    input qd_mounted,
+    output [31:0] sd_lba,
+    output sd_rd,
+    output sd_wr,
+    input sd_ack,
+    input [8:0] sd_buff_addr,
+    input [7:0] sd_buff_dout,
+    output [7:0] sd_buff_din,
+    input sd_buff_wr,
+    output qd_motor,
+    input [10:0] text_addr,
+    output [7:0] text,
+
     output sound,
     output motor,
     output playing,
@@ -88,7 +102,10 @@ module tb(
         .sdram_ready(mem_cnt == 0)
     );
 
-    machine machine(
+    // the head gets to the data sooner
+    machine #(
+        .QD_LEAD_MS(200))
+    machine(
         .clk(clk),
         .reset(reset),
         .pause(load_tape),
@@ -107,6 +124,17 @@ module tb(
         .joy_a(joy_a),
         .joy_b(6'd0),
         .pcg_on(pcg_on),
+        .qd_on(qd_on),
+        .qd_mounted(qd_mounted),
+        .qd_size(64'd81920),
+        .sd_lba(sd_lba),
+        .sd_rd(sd_rd),
+        .sd_wr(sd_wr),
+        .sd_ack(sd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr),
         .sound(sound),
         .hs(hs),
         .vs(vs),
@@ -116,6 +144,9 @@ module tb(
         .g(g),
         .b(b)
     );
+
+    assign qd_motor = machine.quickdisk.motor;
+    assign text = machine.chars[text_addr];
 
     keyboard keyboard(
         .clk(clk),

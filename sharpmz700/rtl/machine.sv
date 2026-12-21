@@ -1,6 +1,8 @@
 // Sharp MZ-700, the European model
 
-module machine(
+module machine #(
+    parameter QD_LEAD_MS = 1940 // from the start of the motor of the Quick Disk to the data
+) (
     input clk, // 35.47 MHz, 10 times the CPU and 4 times the dot clock
     input reset,
     input pause,
@@ -25,6 +27,19 @@ module machine(
     input [5:0] joy_b,
 
     input pcg_on,
+
+    // Quick Disk
+    input qd_on,
+    input qd_mounted,
+    input [63:0] qd_size,
+    output [31:0] sd_lba,
+    output sd_rd,
+    output sd_wr,
+    input sd_ack,
+    input [8:0] sd_buff_addr,
+    input [7:0] sd_buff_dout,
+    output [7:0] sd_buff_din,
+    input sd_buff_wr,
 
     output sound,
 
@@ -190,10 +205,14 @@ module machine(
 
     /////////////////  I/O  /////////////////
 
+    wire qd_rom_sel = addr[15:11] == 5'b11101 & high_io & high_on & qd_on; // E800 - EFFF
+    wire qd_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111101 & qd_on; // ports F4 - F7
     wire ppi_cs = io_sel & addr[4:2] == 3'd0;
     wire pit_cs = io_sel & addr[4:2] == 3'd1;
     wire joy_cs = io_sel & addr[4:2] == 3'd2;
     wire pcg_cs = io_sel & addr[4:2] == 3'd4 & pcg_on;
+    reg [7:0] qd_rom_q;
+    wire [7:0] qd_dout;
     wire [7:0] ppi_dout;
     wire [7:0] pit_dout;
     wire [7:0] pa;
@@ -207,11 +226,13 @@ module machine(
 
     always @(*) begin
         if (mreq_n)
-            din = 8'hff;
+            din = qd_cs & ~rd_n ? qd_dout : 8'hff;
         else if (rom_sel)
             din = rom_q;
         else if (vram_sel)
             din = addr[11] ? attrs_q : chars_q;
+        else if (qd_rom_sel)
+            din = qd_rom_q;
         else if (ppi_cs)
             din = ppi_dout;
         else if (pit_cs)
@@ -240,6 +261,46 @@ module machine(
 
     assign kb_row = pa[3:0];
     assign tape_out = pc[1];
+
+    /////////////////  QUICK DISK  /////////////////
+
+    // MZ-1E14: the ROM of the interface, 9Z-503M, and the SIO of the drive
+    reg [7:0] qd_rom[2048];
+    wire qd_drive2_rd;
+    wire qd_drive2_wr;
+
+    initial $readmemh("rom/mz1e14.hex", qd_rom);
+
+    always @(posedge clk)
+        qd_rom_q <= qd_rom[addr[10:0]];
+
+    quickdisk #(
+        .CLK_HZ(35_454_545),
+        .LEAD_MS(QD_LEAD_MS))
+    quickdisk(
+        .clk(clk),
+        .cen(1'b1),
+        .reset(reset),
+
+        .sel(qd_cs),
+        .addr({2'b01, addr[1:0]}),
+        .rd(~rd_n),
+        .wr(~wr_n),
+        .din(dout),
+        .dout(qd_dout),
+
+        .img_mounted({1'b0, qd_mounted}),
+        .img_size(qd_size),
+
+        .sd_lba(sd_lba),
+        .sd_rd({qd_drive2_rd, sd_rd}),
+        .sd_wr({qd_drive2_wr, sd_wr}),
+        .sd_ack(sd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr)
+    );
 
     /////////////////  JOYSTICKS  /////////////////
 

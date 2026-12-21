@@ -1,18 +1,19 @@
 //
 // quickdisk.sv
 //
-// Radofin Quick Disk for the Aquarius: Mitsumi drive of 2.8 inches with only one
-// spiral track, and the Z80 SIO that the DOS programs as a serial port.
+// Quick Disk: Mitsumi drive of 2.8 inches with only one spiral track, and the Z80 SIO
+// of its interface, that the software uses as a synchronous serial port.
 //
-//  E4 - E7  drive 1       +0  data            channel A
-//  E8 - EB  drive 2       +2  control         channel A
-//                         +3  control         channel B
+//  Sharp MZ-1E14 (MZ-700)          F4 - F7
+//  Radofin Quick Disk (Aquarius)   E4 - E7 drive 1, E8 - EB drive 2
 //
-//  Channel A: DCD disk in the drive, CTS not protected, RTS write
-//  Channel B: DCD head over the data, DTR motor
+//  addr  01xx drive 1, 10xx drive 2
+//        xx00 data, channel A
+//        xx10 control, channel A: DCD disk in the drive, CTS not protected, RTS write
+//        xx11 control, channel B: DCD head over the data, DTR motor
 //
-// Only what the DOS uses of the SIO: synchronous mode with two sync characters and
-// CRC-16, by polling. It uses one drive at a time, so there is one SIO for both.
+// Only what these programs use of the SIO: synchronous mode with two sync characters
+// and CRC-16, by polling. They use one drive at a time, so there is one SIO for both.
 // The image is the sequence of bytes of the track, 80 KB, always aligned.
 //
 
@@ -63,13 +64,13 @@ end
 
 ///////////////////   REGISTERS OF THE SIO   ///////////////////
 
-wire port_drive = addr[3];              // E4 - E7: 01xx, E8 - EB: 10xx
+wire port_drive = addr[3];
 wire ctl_a = sel & (addr[1:0] == 2'd2);
 wire ctl_b = sel & (addr[1:0] == 2'd3);
 wire data_a = sel & (addr[1:0] == 2'd0);
 
 reg [2:0] ptr_a, ptr_b;
-reg [7:0] wr3, wr5, wr5_b, sync1, sync2;
+reg [7:0] wr2_b, wr3, wr5, wr5_b, sync1, sync2;
 reg wr_last, rd_ctl_a_last, rd_ctl_b_last, rd_data_last;
 
 wire wr_start = wr & ~wr_last;
@@ -135,6 +136,7 @@ always @(posedge clk) begin
         if (wr_start & ctl_b) begin
             if (~motor) drive <= port_drive;
             ptr_b <= ptr_b == 0 ? din[2:0] : 3'd0;
+            if (ptr_b == 2) wr2_b <= din;
             if (ptr_b == 5) wr5_b <= din;
         end
     end
@@ -185,7 +187,8 @@ endfunction
 // Transmitter: break, sync characters in pairs, data, and the CRC when the data ends
 reg tx_full;
 reg [7:0] tx_buffer;
-reg tx_eom;                             // the CRC has gone, or there was no data
+reg tx_eom;                             // the CRC has gone, or it is not wanted
+reg tx_sent;                            // some data has gone: only then the CRC follows
 reg [15:0] tx_crc;
 reg tx_crc2;                            // second byte of the CRC pending
 reg tx_sync2;                           // second sync character pending
@@ -196,7 +199,7 @@ always @(*) begin
     else if (tx_crc2) tx_byte = tx_crc[15:8];
     else if (tx_sync2) tx_byte = sync2;
     else if (tx_full) tx_byte = tx_buffer;
-    else if (~tx_eom) tx_byte = tx_crc[7:0];
+    else if (~tx_eom & tx_sent) tx_byte = tx_crc[7:0];
     else tx_byte = sync1;
 end
 
@@ -204,6 +207,7 @@ always @(posedge clk) begin
     if (chan_reset) begin
         tx_full <= 0;
         tx_eom <= 1;
+        tx_sent <= 0;
         tx_crc2 <= 0;
         tx_sync2 <= 0;
     end else if (tick & wr5[3]) begin
@@ -212,9 +216,11 @@ always @(posedge clk) begin
         else if (tx_sync2) tx_sync2 <= 0;
         else if (tx_full) begin
             tx_full <= 0;
+            tx_sent <= 1;
             if (wr5[0]) tx_crc <= crc16(tx_crc, tx_buffer);
-        end else if (~tx_eom) begin
+        end else if (~tx_eom & tx_sent) begin
             tx_eom <= 1;
+            tx_sent <= 0;
             tx_crc2 <= 1;
         end else tx_sync2 <= 1;
     end
@@ -238,7 +244,7 @@ reg [15:0] rx_crc;                      // without the last byte, like the SIO
 reg [7:0] rx_late;
 reg rx_crc_error;                       // ready 16 bits after the CRC, until the next byte
 wire rx_on = tick & over_data & wr3[0] & ~write_gate;
-wire rx_push = rx_on & ~hunt;
+wire rx_push = rx_on & ~hunt & ~(wr3[1] & disk_byte == sync1); // without sync characters
 
 always @(posedge clk) begin
     // One byte can arrive while the CPU takes another one
@@ -258,7 +264,7 @@ always @(posedge clk) begin
     if (rx_on) begin
         rx_prev <= disk_byte;
         rx_late <= disk_byte;
-        rx_crc <= crc16(rx_crc, rx_late);
+        if (wr3[3]) rx_crc <= crc16(rx_crc, rx_late);
         rx_crc_error <= rx_crc != 0;
         if (hunt & rx_prev == sync1 & disk_byte == sync2) hunt <= 0;
     end
@@ -284,7 +290,7 @@ always @(*) begin
         dout = ptr_a == 1 ? {1'b0, rx_crc_error, rx_overrun, 5'd1} :
                {1'b0, tx_eom, mounted[port_drive], hunt, mounted[port_drive], ~tx_full, 1'b0, rx_count != 0};
     else if (addr[1:0] == 2'd3)
-        dout = {4'd0, over_data & (drive == port_drive), 3'b100};
+        dout = ptr_b == 2 ? wr2_b : {4'd0, over_data & (drive == port_drive), 3'b100};
     else
         dout = 8'hFF;
 end

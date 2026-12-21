@@ -120,6 +120,9 @@ localparam CONF_STR = {
     "O23,Tape Input,File,Line,Line Inverted;",
     "O4,Tape Audio,Off,On;",
     `SEP
+    "OA,Quick Disk,Off,On;",
+    "S0U,QD,Mount Quick Disk;",
+    `SEP
     "O56,Scanlines,Off,25%,50%,75%;",
     "O7,PCG-700,Off,On;",
     "O89,Joystick,None,MZ-1X03,Cursor Keys;",
@@ -132,12 +135,14 @@ localparam CONF_STR = {
 
 wire clk_sys; // 35.45 MHz, 10 times the CPU and 4 times the dot clock
 wire clk_sdram; // 70.91 MHz
+wire clk_sdram_pin; // the same, 2 ns earlier
 wire pll_locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
     .c1(clk_sdram),
+    .c2(clk_sdram_pin),
     .locked(pll_locked)
 );
 
@@ -162,6 +167,17 @@ wire [7:0] key_code;
 wire key_strobe;
 wire key_extended;
 
+wire [31:0] sd_lba;
+wire sd_rd;
+wire sd_wr;
+wire sd_ack;
+wire [8:0] sd_buff_addr;
+wire [7:0] sd_buff_dout;
+wire [7:0] sd_buff_din;
+wire sd_buff_wr;
+wire img_mounted;
+wire [63:0] img_size;
+
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
     .SD_IMAGES(1),
@@ -181,8 +197,19 @@ user_io(
     .no_csync(no_csync),
     .buttons(buttons),
 
-    .sd_rd(1'b0),
-    .sd_wr(1'b0),
+    .sd_conf(1'b0),
+    .sd_sdhc(1'b1),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_dout(sd_buff_dout),
+    .sd_din(sd_buff_din),
+    .sd_dout_strobe(sd_buff_wr),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
 
     .key_strobe(key_strobe),
     .key_code(key_code),
@@ -216,7 +243,19 @@ data_io data_io(
 
 /////////////////  RESET  /////////////////////////
 
-wire reset = status[0] | buttons[1] | ~pll_locked;
+// The computer starts again when the interface of the Quick Disk is connected
+reg qd_on = 1'b0;
+reg [7:0] qd_change = 8'd0;
+
+always @(posedge clk_sys) begin
+    qd_on <= status[10];
+    if (qd_on != status[10])
+        qd_change <= 8'hff;
+    else if (|qd_change)
+        qd_change <= qd_change - 8'd1;
+end
+
+wire reset = status[0] | buttons[1] | ~pll_locked | |qd_change;
 
 /////////////////  MEMORY  ////////////////////////
 
@@ -227,7 +266,7 @@ wire sdram_rd;
 wire sdram_we;
 wire sdram_ready;
 
-assign SDRAM_CLK = clk_sdram;
+assign SDRAM_CLK = clk_sdram_pin;
 
 sdram sdram(
     .SDRAM_DQ(SDRAM_DQ),
@@ -390,6 +429,19 @@ machine machine(
     .joy_b(joy1[5:0]),
 
     .pcg_on(status[7]),
+
+    .qd_on(qd_on),
+    .qd_mounted(img_mounted),
+    .qd_size(img_size),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(sd_buff_din),
+    .sd_buff_wr(sd_buff_wr),
+
     .sound(sound),
 
     .hs(hsync),

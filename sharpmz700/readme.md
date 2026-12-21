@@ -14,6 +14,20 @@ back to the start.
 With `Tape Input` in Line the tape is the audio input of the board. If nothing loads, try Line Inverted. With `Tape Audio`
 in On, what the computer saves can be recorded from the audio output.
 
+## Quick Disk
+The MZ-1F11 drive with its interface, the MZ-1E14. Turn it on with the `Quick Disk` option, that restarts the computer, and
+choose a QD file with `Mount Quick Disk`. The first program of the disk starts by itself. Without a disk, or keeping M pressed
+after the reset, the monitor of the interface appears, 9Z-503M: `QD` lists the disk and `QL` and the name loads a program.
+It has the commands of the tape too.
+
+A disk has up to 64 KB and is read at the original speed, 8 seconds at most. These come with the core:
+- `BASIC.QD`: BASIC MZ-5Z008, the one for the Quick Disk, with place for programs. `SAVE "NAME"`, `LOAD "NAME"` and `DIR`.
+- `GAMES.QD`: a menu with some games.
+- `EMPTY.QD`: a disk without programs.
+
+`quickdisk/mkqd.py` makes disks from MZF files, with a menu if wanted, extracts them, and converts the QDF files of the
+emulators.
+
 ## Keyboard
 The letters are capitals without Shift. The symbols are in the places of a US keyboard.
 
@@ -35,6 +49,8 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - Tape Input: the file, or the audio input of the board.
 - Tape Audio: plays the sound of the tape.
 - Scanlines: darkens alternate lines of the picture.
+- Quick Disk: connects the interface and the drive.
+- Mount Quick Disk: chooses the disk.
 - PCG-700: connects the programmable character generator.
 - Joystick: MZ-1X03 for the programs that use the joysticks of the computer, or Cursor Keys for the others, with the
   button as Space.
@@ -45,4 +61,5 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - LED1: on while the motor of the recorder is running
 
 # Changelog
+- 0.2. Quick Disk. More reliable memory access
 - 0.1. Initial release
