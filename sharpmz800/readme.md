@@ -40,6 +40,9 @@ Two MZ-1F02 drives with their interface, the MZ-1E05. Choose DSK images with `Fl
 then `Reset`: the computer starts the disk of drive 1. It runs CP/M, with 80 columns. Programs can write to the disks, but
 not format them: make a copy of an image instead.
 
+`CPM.DSK` comes with the core: P-CP/M80 V1.0A, the CP/M that Sharp sold for this computer. It starts in a menu, `Quit`
+goes to the prompt. Keep a copy of it before writing.
+
 The interface is only there when a disk has been chosen. With `Floppy Speed` in Fast the drives turn and move 8 times
 faster.
 
