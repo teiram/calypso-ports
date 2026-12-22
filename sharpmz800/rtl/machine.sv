@@ -3,7 +3,7 @@
 module machine #(
     parameter QD_LEAD_MS = 1940 // from the start of the motor of the Quick Disk to the data
 ) (
-    input clk, // 35.47 MHz, 10 times the CPU and 2 times the dot clock
+    input clk, // 35.5 MHz, 10 times the CPU and 2 times the dot clock
     input reset,
     input pause,
     input mode_switch, // at the back: 1 MZ-800, 0 MZ-700
@@ -59,13 +59,16 @@ module machine #(
     output vs,
     output hb,
     output vb,
-    output [3:0] color // I, G, R, B
+    output [3:0] color, // I, G, R, B
+    output [10:0] h, // the dot after the one of the color, from the left border
+    output [8:0] v,
+    output ce_dot
 );
 
     /////////////////  CPU  /////////////////
 
     reg [3:0] div;
-    wire ce_dot = ~div[0];
+    assign ce_dot = ~div[0];
     wire phase_p = div == 4'd0;
     wire cen_p = phase_p & ~pause;
     wire cen_n = div == 4'd5 & ~pause;
@@ -313,7 +316,7 @@ module machine #(
     wire qd_drive2_wr;
 
     quickdisk #(
-        .CLK_HZ(35_468_950),
+        .CLK_HZ(35_500_000),
         .LEAD_MS(QD_LEAD_MS))
     quickdisk(
         .clk(clk),
@@ -344,7 +347,7 @@ module machine #(
 
     // MZ-1E05, its software is in the ROM
     floppy #(
-        .CLK_HZ(35_468_950))
+        .CLK_HZ(35_500_000))
     floppy(
         .clk(clk),
         .reset(reset),
@@ -377,7 +380,7 @@ module machine #(
     // The cursor blinks with a 556: its capacitor charges with the output high, up to 2/3, and
     // discharges with it low, down to 1/3. PA7 low holds the output low. The short pulses of the
     // programs do not empty the capacitor, so the blink goes on.
-    localparam CLK_KHZ = 35_469;
+    localparam CLK_KHZ = 35_500;
     localparam CURSOR_LOW = CLK_KHZ*197;
     localparam CURSOR_HIGH = CLK_KHZ*533;
 
@@ -513,7 +516,9 @@ module machine #(
         .vs(vs),
         .hb(hb),
         .vb(vb),
-        .color(color)
+        .color(color),
+        .h(h),
+        .v(v)
     );
 
 endmodule

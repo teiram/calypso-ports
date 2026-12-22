@@ -1,8 +1,8 @@
 // The custom chip of the MZ-800: raster, video RAM of 32 KB in four planes, its write and read
-// formats, scroll, palette and the wait states of the CPU. The dot clock is 17.73 MHz.
+// formats, scroll, palette and the wait states of the CPU. The dot clock is 17.75 MHz.
 
 module gdg(
-    input clk, // 35.47 MHz
+    input clk, // 35.5 MHz
     input ce, // dot clock, it includes the rising edges of the clock of the CPU
     input cen_p, // rising edge of the clock of the CPU
     input reset,
@@ -35,7 +35,9 @@ module gdg(
     output reg vs,
     output reg hb,
     output reg vb,
-    output reg [3:0] color // I, G, R, B
+    output reg [3:0] color, // I, G, R, B
+    output reg [10:0] h, // from the left border
+    output reg [8:0] v
 );
 
     wire mode700 = dmd[3];
@@ -54,8 +56,6 @@ module gdg(
     localparam V_PICTURE = 9'd46;
     localparam V_BORDER = 9'd288;
 
-    reg [10:0] h;
-    reg [8:0] v;
     reg [10:0] pos; // from the sync
     reg [7:0] tempo_lines;
 

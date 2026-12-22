@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-static const long CLK = 35454545;
+static const long CLK = 35500000;
 
 static std::vector<unsigned char> load(const char *env) {
     std::vector<unsigned char> d;

@@ -6,6 +6,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/pit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sn76489.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/z80pio.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/gdg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga_lines.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
@@ -16,5 +17,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sharpmz800_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name VERILOG_FILE pll_video.v
 
 set_global_assignment -name SDC_FILE sharpmz800.sdc

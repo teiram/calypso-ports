@@ -69,6 +69,8 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - Mount Quick Disk: chooses the disk.
 - Floppy Drive 1, Floppy Drive 2: choose the floppy disks.
 - Floppy Speed: Original or Fast.
+- Picture: Original has the proportions of the computer. Wide is sharper, with a pixel of the monitor for each dot, but
+  28% wider: it is better for 80 columns.
 - Scanlines: darkens alternate lines of the picture.
 - Reset: restarts the computer and rewinds the tape.
 
@@ -78,5 +80,5 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - LED2: on while the motor of the floppy drives is running
 
 # Changelog
-- 0.2. Floppy drives, for CP/M.
+- 0.2. Floppy drives, for CP/M. Better picture, 720x576 at 50 Hz, with two proportions.
 - 0.1. Initial release

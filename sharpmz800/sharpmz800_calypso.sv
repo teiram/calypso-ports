@@ -129,6 +129,7 @@ localparam CONF_STR = {
     "S2U,DSK,Floppy Drive 2;",
     "OC,Floppy Speed,Original,Fast;",
     `SEP
+    "OD,Picture,Original,Wide;",
     "O56,Scanlines,Off,25%,50%,75%;",
     `SEP
     "T0,Reset;",
@@ -137,8 +138,8 @@ localparam CONF_STR = {
 
 /////////////////  CLOCKS  ////////////////////////
 
-wire clk_sys; // 35.45 MHz, 10 times the CPU and 2 times the dot clock
-wire clk_sdram; // 70.91 MHz
+wire clk_sys; // 35.5 MHz, 10 times the CPU and 2 times the dot clock
+wire clk_sdram; // 71 MHz
 wire clk_sdram_pin; // the same, 2 ns earlier
 wire pll_locked;
 
@@ -148,6 +149,14 @@ pll pll(
     .c1(clk_sdram),
     .c2(clk_sdram_pin),
     .locked(pll_locked)
+);
+
+wire clk_pixel; // 27 MHz
+
+pll_video pll_video(
+    .inclk0(CLK12M),
+    .c0(clk_pixel),
+    .locked()
 );
 
 /////////////////  IO  ///////////////////////////
@@ -444,6 +453,9 @@ wire vsync;
 wire hblank;
 wire vblank;
 wire [3:0] color; // I, G, R, B
+wire [10:0] h;
+wire [8:0] v;
+wire ce_dot;
 
 machine machine(
     .clk(clk_sys),
@@ -496,37 +508,60 @@ machine machine(
     .sound(sound),
     .psg(psg),
 
-    .hs(hsync),
-    .vs(vsync),
-    .hb(hblank),
-    .vb(vblank),
-    .color(color)
+    .hs(),
+    .vs(),
+    .hb(),
+    .vb(),
+    .color(color),
+    .h(h),
+    .v(v),
+    .ce_dot(ce_dot)
 );
 
 ///////////////////   VIDEO   ///////////////////
 
-// Off, dark gray in the color 8, normal and bright
-wire [1:0] on = {1'b1, color[3]};
-wire [1:0] off = {1'b0, color == 4'd8};
+// the monitor has its own clock, see vga_lines.sv
+wire [3:0] red;
+wire [3:0] green;
+wire [3:0] blue;
 
-// at twice the clock, for the scandoubler with dots of 17.7 MHz
+vga_lines vga_lines(
+    .clk(clk_sys),
+    .ce(ce_dot),
+    .h(h),
+    .v(v),
+    .color(color),
+
+    .clk_pixel(clk_pixel),
+    .tv(scandoubler_disable),
+    .wide(status[13]),
+    .scanlines(status[6:5]),
+
+    .hs(hsync),
+    .vs(vsync),
+    .hb(hblank),
+    .vb(vblank),
+    .r(red),
+    .g(green),
+    .b(blue)
+);
 
 mist_video #(
-    .COLOR_DEPTH(2),
-    .SD_HCNT_WIDTH(11),
+    .COLOR_DEPTH(4),
+    .SD_HCNT_WIDTH(10),
     .USE_BLANKS(1'b1),
     .OSD_COLOR(3'b001),
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
 mist_video(
-    .clk_sys(clk_sdram),
+    .clk_sys(clk_pixel),
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
 
-    .R(color[1] ? on : off),
-    .G(color[2] ? on : off),
-    .B(color[0] ? on : off),
+    .R(red),
+    .G(green),
+    .B(blue),
     .HBlank(hblank),
     .VBlank(vblank),
     .HSync(hsync),
@@ -538,10 +573,11 @@ mist_video(
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
 
-    .ce_divider(3'd3),
-    .scandoubler_disable(scandoubler_disable),
-    .no_csync(no_csync),
-    .scanlines(status[6:5]),
+    // the lines come already doubled
+    .ce_divider(3'd1),
+    .scandoubler_disable(1'b1),
+    .no_csync(no_csync | ~scandoubler_disable),
+    .scanlines(2'd0),
     .ypbpr(ypbpr)
 );
 
@@ -554,7 +590,7 @@ wire [15:0] mix = {3'b000, sound, 12'd0} + {3'b000, tape_sound, 12'd0} + {2'b00,
 i2s i2s(
     .reset(1'b0),
     .clk(clk_sys),
-    .clk_rate(32'd35_454_545),
+    .clk_rate(32'd35_500_000),
 
     .sclk(I2S_BCK),
     .lrclk(I2S_LRCK),

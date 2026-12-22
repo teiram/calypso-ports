@@ -7,7 +7,10 @@ derive_pll_clocks -create_base_clocks
 # Automatically calculate clock uncertainty to jitter and other effects.
 derive_clock_uncertainty
 
-set_clock_groups -asynchronous -group [get_clocks {SPI_SCK}] -group [get_clocks pll|altpll_component|auto_generated|pll1|clk[*]]
+set_clock_groups -asynchronous \
+    -group [get_clocks {SPI_SCK}] \
+    -group [get_clocks {pll|altpll_component|auto_generated|pll1|clk[*]}] \
+    -group [get_clocks {pll_video|altpll_component|auto_generated|pll1|clk[*]}]
 
 # SDRAM_CLK is clk[2], 2 ns earlier than clk[1], the clock of the controller
 set sdram_clk pll|altpll_component|auto_generated|pll1|clk[2]

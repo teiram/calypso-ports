@@ -2,7 +2,7 @@
 // Pulse width recording, with the tape marks and the second copy of each block.
 
 module tape #(
-    parameter CLK_HZ = 35_454_545
+    parameter CLK_HZ = 35_500_000
 ) (
     input clk,
     input reset,
