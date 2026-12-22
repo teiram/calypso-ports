@@ -1,4 +1,4 @@
-CORE_ID=plusToo
+CORE_ID=plustoo
 PROJECT_NAME=plusToo
 VERSION=0.2
 BITSTREAM_FILE=output_files/plusToo.rbf

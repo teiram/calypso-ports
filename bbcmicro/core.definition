@@ -1,4 +1,4 @@
-CORE_ID=BBC
+CORE_ID=bbc
 PROJECT_NAME=bbc_calypso
 VERSION=0.2
 BITSTREAM_FILE=output_files/bbc_calypso.rbf

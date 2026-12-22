@@ -1,4 +1,4 @@
-CORE_ID=MSX1
+CORE_ID=msx1
 PROJECT_NAME=msx1_calypso
 VERSION=0.4
 BITSTREAM_FILE=output_files/msx1_calypso.rbf
