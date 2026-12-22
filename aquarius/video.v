@@ -61,8 +61,8 @@ always @(posedge clk_sys) begin
 	if(ce_7mn) begin
 		if(hc == 362) begin
 			HSync <= 1;
-			if(vc == 225) VSync <= 1;
-			if(vc == 240) VSync <= 0;
+			if(vc == 224) VSync <= 1; // 3 lines, some monitors reject a longer one
+			if(vc == 227) VSync <= 0;
 		end
 		if(hc == 395) HSync <= 0;
 		if(vc == 201) vf    <= 0;

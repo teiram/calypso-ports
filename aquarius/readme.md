@@ -43,6 +43,7 @@ The `CP/M Cartridge` option of the menu adds an expansion with memory, an 80 col
 The sources of the system are in the `cpm` folder, with `mkdisk.py` to make disks and to add or extract files.
 
 # Changelog
+- 0.8. Standard length of the vertical sync, for monitors that did not show the picture. The picture is better centered.
 - 0.7. Quick Disk drives.
 - 0.6. Aquarius II. Use the new AQUARIUS.ROM file.
 - 0.5. CP/M: cursor, PC keyboard with repeat, beep, more functions of the H19 terminal. WordStar and SuperCalc are set up for it. The disks of 0.4 have an error that could change the memory of big programs, use the new ones. To keep your files, copy them to a new disk with `PIP`.
