@@ -1,6 +1,6 @@
 CORE_ID=sharpmz800
 PROJECT_NAME=sharpmz800
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=output_files/sharpmz800.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../common/T80 ../common/mist-modules

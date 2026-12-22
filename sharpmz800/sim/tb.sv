@@ -27,8 +27,12 @@ module tb(
     input qd_on,
     input qd_mounted,
     output [31:0] sd_lba,
-    output sd_rd,
-    output sd_wr,
+    output [2:0] sd_rd,
+    output [2:0] sd_wr,
+    input [1:0] fd_mounted,
+    input [63:0] fd_size,
+    input fd_fast,
+    output fd_motor,
     input sd_ack,
     input [8:0] sd_buff_addr,
     input [7:0] sd_buff_dout,
@@ -133,14 +137,24 @@ module tb(
         .qd_on(qd_on),
         .qd_mounted(qd_mounted),
         .qd_size(64'd81920),
-        .sd_lba(sd_lba),
-        .sd_rd(sd_rd),
-        .sd_wr(sd_wr),
-        .sd_ack(sd_ack),
+        .sd_lba(qd_lba),
+        .sd_rd(qd_rd),
+        .sd_wr(qd_wr),
+        .sd_ack(qd_ack),
         .sd_buff_addr(sd_buff_addr),
         .sd_buff_dout(sd_buff_dout),
-        .sd_buff_din(sd_buff_din),
+        .sd_buff_din(qd_din),
         .sd_buff_wr(sd_buff_wr),
+        .fd_on(|fd_in),
+        .fd_fast(fd_fast),
+        .fd_mounted(fd_mounted),
+        .fd_size(fd_size),
+        .fd_lba(fd_lba),
+        .fd_rd(fd_rd),
+        .fd_wr(fd_wr),
+        .fd_ack(fd_ack),
+        .fd_buff_din(fd_din),
+        .fd_motor(fd_motor),
         .sound(sound),
         .psg(psg),
         .hs(hs),
@@ -148,6 +162,40 @@ module tb(
         .hb(),
         .vb(),
         .color(color)
+    );
+
+    wire [31:0] qd_lba;
+    wire [31:0] fd_lba;
+    wire qd_rd;
+    wire qd_wr;
+    wire qd_ack;
+    wire [1:0] fd_rd;
+    wire [1:0] fd_wr;
+    wire fd_ack;
+    wire [7:0] qd_din;
+    wire [7:0] fd_din;
+    reg [1:0] fd_in = 2'd0;
+
+    always @(posedge clk)
+        fd_in <= fd_in | fd_mounted;
+
+    sd_mux sd_mux(
+        .clk(clk),
+        .qd_lba(qd_lba),
+        .qd_rd(qd_rd),
+        .qd_wr(qd_wr),
+        .qd_din(qd_din),
+        .qd_ack(qd_ack),
+        .fd_lba(fd_lba),
+        .fd_rd(fd_rd),
+        .fd_wr(fd_wr),
+        .fd_din(fd_din),
+        .fd_ack(fd_ack),
+        .sd_lba(sd_lba),
+        .sd_rd(sd_rd),
+        .sd_wr(sd_wr),
+        .sd_din(sd_buff_din),
+        .sd_ack(sd_ack)
     );
 
     assign qd_motor = machine.quickdisk.motor;

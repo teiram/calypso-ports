@@ -4,7 +4,8 @@
 // position of the mode switch, JOY=bits moves the first joystick (button 2, button 1, right,
 // left, down, up), QD=file connects the Quick Disk with that disk, QDOUT=file saves it at the end,
 // ` waits for the motor of the drive to stop, Ctrl-E is F5, Ctrl-F F1, Ctrl-P F7. A tab changes the
-// disk for the one in QD2. TRACE=file lists the fetches. VRAM=file saves the video RAM, a plane
+// disk for the one in QD2. FD=file and FD2=file are the floppy disks, FDOUT=file saves the first one,
+// SLOW=1 is their original speed. TRACE=file lists the fetches. VRAM=file saves the video RAM, a plane
 // after the other. TEXT=1 prints the screen of the MZ-700 mode. The memory starts with ram.hex.
 // Writes prefix.ppm, the last frame of 1136x312 dots, prefix.idx, the same with the colors 0 to
 // 15, prefix.snd, the sound at 48 kHz, and prefix.lvl, the level of the tape output every 64 clocks.
@@ -45,6 +46,8 @@ int main(int argc, char **argv) {
     if (!fopen("ram.hex", "r")) fclose(fopen("ram.hex", "w"));
     std::vector<unsigned char> qd = load("QD"); t->qd_on = !qd.empty(); qd.resize(81920);
     std::vector<unsigned char> qd2 = load("QD2"); qd2.resize(81920); long change = 0;
+    std::vector<unsigned char> fd[2] = {load("FD"), load("FD2")}; t->fd_fast = !getenv("SLOW"); int slot = 0;
+    auto image = [&](int k) -> std::vector<unsigned char> & { return k ? fd[k - 1] : qd; };
     t->sd_ack = 0; int st = 0, sc = 0, bi = 0; long reads = 0, writes = 0, stopped = 0;
     t->joy_a = getenv("JOY") ? strtol(getenv("JOY"), nullptr, 2) : 0;
     FILE *snd = fopen((out + ".snd").c_str(), "wb"), *lvl = fopen((out + ".lvl").c_str(), "wb");
@@ -65,13 +68,15 @@ int main(int argc, char **argv) {
         t->key_strobe = 0;
         // io controller: 3 ms, then a byte every 28 clocks
         t->qd_mounted = t->qd_on && ((n > 1000 && n < 2000) || (change && n > change + 1000 && n < change + 2000)); t->sd_buff_wr = 0;
+        t->fd_mounted = 0;
+        for (int k = 0; k < 2; k++) if (!fd[k].empty() && n > 2000 + k * 200000 && n < 3000 + k * 200000) { t->fd_mounted = 1 << k; t->fd_size = fd[k].size(); }
         switch (st) {
-        case 0: if (t->sd_rd | t->sd_wr) { st = t->sd_rd ? 1 : 3; sc = CLK / 330; } break;
+        case 0: if (t->sd_rd | t->sd_wr) { int b = t->sd_rd | t->sd_wr; slot = b == 1 ? 0 : b == 2 ? 1 : 2; st = t->sd_rd ? 1 : 3; sc = CLK / 330; } break;
         case 1: if (--sc == 0) { t->sd_ack = 1; t->sd_buff_addr = 0; bi = 0; sc = 28; st = 2; reads++; } break;
-        case 2: if (--sc == 14) { t->sd_buff_dout = qd[t->sd_lba * 512 + bi]; t->sd_buff_wr = 1; }
+        case 2: if (--sc == 14) { size_t a = t->sd_lba * 512 + bi; auto &im = image(slot); t->sd_buff_dout = a < im.size() ? im[a] : 0; t->sd_buff_wr = 1; }
                 else if (sc == 0) { if (++bi == 512) { t->sd_ack = 0; st = 5; sc = 500; } else { t->sd_buff_addr = bi; sc = 28; } } break;
         case 3: if (--sc == 0) { t->sd_ack = 1; t->sd_buff_addr = 0; bi = 0; sc = 28; st = 4; writes++; } break;
-        case 4: if (--sc == 0) { qd[t->sd_lba * 512 + bi] = t->sd_buff_din; if (++bi == 512) { t->sd_ack = 0; st = 5; sc = 500; } else { t->sd_buff_addr = bi; sc = 28; } } break;
+        case 4: if (--sc == 0) { { size_t a = t->sd_lba * 512 + bi; auto &im = image(slot); if (a < im.size()) im[a] = t->sd_buff_din; } if (++bi == 512) { t->sd_ack = 0; st = 5; sc = 500; } else { t->sd_buff_addr = bi; sc = 28; } } break;
         case 5: if (--sc == 0) st = 0; break;
         }
         if (t->qd_motor) stopped = n;
@@ -104,7 +109,8 @@ int main(int argc, char **argv) {
         if (t->playing != play) { play = t->playing; printf("%.3f tape %d\n", n / (double)CLK, play); }
     }
     printf("fields %ld lines %ld late %ld sound edges %ld\n", fields, lines, late, beeps);
-    if (t->qd_on) printf("quick disk: %ld blocks read, %ld written, motor %d\n", reads, writes, t->qd_motor);
+    if (getenv("FDOUT")) { FILE *o = fopen(getenv("FDOUT"), "wb"); fwrite(fd[0].data(), 1, fd[0].size(), o); fclose(o); }
+    if (t->qd_on || !fd[0].empty()) printf("disks: %ld blocks read, %ld written, motor %d\n", reads, writes, t->qd_motor);
     if (getenv("QDOUT")) { FILE *o = fopen(getenv("QDOUT"), "wb"); fwrite(qd.data(), 1, qd.size(), o); fclose(o); }
     if (getenv("TEXT")) for (int r = 0; r < 25; r++) {
         std::string l;

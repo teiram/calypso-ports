@@ -40,6 +40,18 @@ module machine #(
     output [7:0] sd_buff_din,
     input sd_buff_wr,
 
+    // floppy drives, the interface is there with a disk in any of them
+    input fd_on,
+    input fd_fast,
+    input [1:0] fd_mounted,
+    input [63:0] fd_size,
+    output [31:0] fd_lba,
+    output [1:0] fd_rd,
+    output [1:0] fd_wr,
+    input fd_ack,
+    output [7:0] fd_buff_din,
+    output fd_motor,
+
     output sound,
     output [13:0] psg,
 
@@ -188,6 +200,7 @@ module machine #(
     wire joy_b_cs = io & addr[7:0] == 8'hf1;
     wire psg_cs = io & addr[7:0] == 8'hf2;
     wire qd_cs = io & addr[7:2] == 6'b111101 & qd_on; // F4 - F7
+    wire fd_cs = io & addr[7:3] == 5'b11011 & fd_on; // D8 - DF
     wire pio_cs = io & addr[7:2] == 6'b111111; // FC - FF
     wire ppi_cs = io_d & ~addr[2] | io_sel & addr[3:2] == 2'd0;
     wire pit_cs = io_d & addr[2] | io_sel & addr[3:2] == 2'd1;
@@ -202,6 +215,8 @@ module machine #(
     wire pio_vector_on;
     wire pio_int_n;
     wire [7:0] qd_dout;
+    wire [7:0] fd_dout;
+    wire fd_int_n;
     wire [7:0] ppi_dout;
     wire [7:0] pit_dout;
     wire [7:0] pa;
@@ -221,6 +236,7 @@ module machine #(
                   joy_a_cs ? {2'b11, pa[4] ? 6'h3f : ~joy_a} :
                   joy_b_cs ? {2'b11, pa[5] ? 6'h3f : ~joy_b} :
                   qd_cs ? qd_dout :
+                  fd_cs ? fd_dout :
                   pio_cs ? pio_dout :
                   ppi_cs ? ppi_dout :
                   pit_cs ? pit_dout : 8'hff;
@@ -324,6 +340,38 @@ module machine #(
         .sd_buff_wr(sd_buff_wr)
     );
 
+    /////////////////  FLOPPY DRIVES  /////////////////
+
+    // MZ-1E05, its software is in the ROM
+    floppy #(
+        .CLK_HZ(35_468_950))
+    floppy(
+        .clk(clk),
+        .reset(reset),
+        .fast(fd_fast),
+
+        .sel(fd_cs),
+        .addr(addr[2:0]),
+        .rd(~rd_n),
+        .wr(~wr_n),
+        .din(dout),
+        .dout(fd_dout),
+        .int_n(fd_int_n),
+        .motor(fd_motor),
+
+        .img_mounted(fd_mounted),
+        .img_size(fd_size),
+
+        .sd_lba(fd_lba),
+        .sd_rd(fd_rd),
+        .sd_wr(fd_wr),
+        .sd_ack(fd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(fd_buff_din),
+        .sd_buff_wr(sd_buff_wr)
+    );
+
     /////////////////  TIMERS  /////////////////
 
     // The cursor blinks with a 556: its capacitor charges with the output high, up to 2/3, and
@@ -378,7 +426,7 @@ module machine #(
     );
 
     assign sound = pit_out[0] & pc[0];
-    assign int_n = ~(pit_out[2] & pc[2]) & pio_int_n;
+    assign int_n = ~(pit_out[2] & pc[2]) & pio_int_n & fd_int_n;
 
     // the timer and the vertical blanking, there is no printer
     z80pio pio(

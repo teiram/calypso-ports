@@ -109,7 +109,8 @@ wire TAPE_SOUND=UART_RX;
 
 assign LED[0] = ~ioctl_download;
 assign LED[1] = motor;
-assign LED[7:2] = 6'd0;
+assign LED[2] = floppy_motor;
+assign LED[7:3] = 5'd0;
 
 `include "build_id.v"
 localparam CONF_STR = {
@@ -124,6 +125,9 @@ localparam CONF_STR = {
     `SEP
     "OA,Quick Disk,Off,On;",
     "S0U,QD,Mount Quick Disk;",
+    "S1U,DSK,Floppy Drive 1;",
+    "S2U,DSK,Floppy Drive 2;",
+    "OC,Floppy Speed,Original,Fast;",
     `SEP
     "O56,Scanlines,Off,25%,50%,75%;",
     `SEP
@@ -168,19 +172,19 @@ wire key_strobe;
 wire key_extended;
 
 wire [31:0] sd_lba;
-wire sd_rd;
-wire sd_wr;
+wire [2:0] sd_rd;
+wire [2:0] sd_wr;
 wire sd_ack;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
 wire [7:0] sd_buff_din;
 wire sd_buff_wr;
-wire img_mounted;
+wire [2:0] img_mounted;
 wire [63:0] img_size;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(1),
+    .SD_IMAGES(3),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -239,6 +243,47 @@ data_io data_io(
     .ioctl_index(ioctl_index),
     .ioctl_wr(ioctl_wr),
     .ioctl_dout(ioctl_dout)
+);
+
+/////////////////  DISKS  /////////////////////////
+
+wire [31:0] qd_lba;
+wire [31:0] fd_lba;
+wire qd_rd;
+wire qd_wr;
+wire qd_ack;
+wire [1:0] fd_rd;
+wire [1:0] fd_wr;
+wire fd_ack;
+wire [7:0] qd_din;
+wire [7:0] fd_din;
+wire floppy_motor;
+reg [1:0] floppy_in = 2'd0;
+
+always @(posedge clk_sys) begin
+    if (img_mounted[1])
+        floppy_in[0] <= |img_size;
+    if (img_mounted[2])
+        floppy_in[1] <= |img_size;
+end
+
+sd_mux sd_mux(
+    .clk(clk_sys),
+    .qd_lba(qd_lba),
+    .qd_rd(qd_rd),
+    .qd_wr(qd_wr),
+    .qd_din(qd_din),
+    .qd_ack(qd_ack),
+    .fd_lba(fd_lba),
+    .fd_rd(fd_rd),
+    .fd_wr(fd_wr),
+    .fd_din(fd_din),
+    .fd_ack(fd_ack),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_din(sd_buff_din),
+    .sd_ack(sd_ack)
 );
 
 /////////////////  RESET  /////////////////////////
@@ -426,16 +471,27 @@ machine machine(
     .joy_b({joy1[5:4], joy1[0], joy1[1], joy1[2], joy1[3]}),
 
     .qd_on(qd_on),
-    .qd_mounted(img_mounted),
+    .qd_mounted(img_mounted[0]),
     .qd_size(img_size),
-    .sd_lba(sd_lba),
-    .sd_rd(sd_rd),
-    .sd_wr(sd_wr),
-    .sd_ack(sd_ack),
+    .sd_lba(qd_lba),
+    .sd_rd(qd_rd),
+    .sd_wr(qd_wr),
+    .sd_ack(qd_ack),
     .sd_buff_addr(sd_buff_addr),
     .sd_buff_dout(sd_buff_dout),
-    .sd_buff_din(sd_buff_din),
+    .sd_buff_din(qd_din),
     .sd_buff_wr(sd_buff_wr),
+
+    .fd_on(|floppy_in),
+    .fd_fast(status[12]),
+    .fd_mounted(img_mounted[2:1]),
+    .fd_size(img_size),
+    .fd_lba(fd_lba),
+    .fd_rd(fd_rd),
+    .fd_wr(fd_wr),
+    .fd_ack(fd_ack),
+    .fd_buff_din(fd_din),
+    .fd_motor(floppy_motor),
 
     .sound(sound),
     .psg(psg),

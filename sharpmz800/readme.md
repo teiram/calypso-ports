@@ -1,6 +1,6 @@
 # Information
 Sharp MZ-800, sold in Europe since 1985, with 64 KB of RAM, 32 KB of video RAM (the MZ-1R25 expansion is included), the
-sound chip, the tape recorder, two joysticks and the Quick Disk. It also runs the programs of the MZ-700.
+sound chip, the tape recorder, two joysticks, the Quick Disk and two floppy drives. It also runs the programs of the MZ-700.
 
 # How to run
 No additional ROM file is needed. The computer starts with a menu: C loads a tape and M goes to the monitor.
@@ -35,6 +35,14 @@ These come with the core:
 `mkqd.py`, in the `quickdisk` folder of the MZ-700 core, makes disks from MZF files. Use its option `-8` for a disk with a
 menu for this computer: the ones with a menu for the MZ-700 do not load their programs here.
 
+## Floppy disks
+Two MZ-1F02 drives with their interface, the MZ-1E05. Choose DSK images with `Floppy Drive 1` and `Floppy Drive 2`, and
+then `Reset`: the computer starts the disk of drive 1. It runs CP/M, with 80 columns. Programs can write to the disks, but
+not format them: make a copy of an image instead.
+
+The interface is only there when a disk has been chosen. With `Floppy Speed` in Fast the drives turn and move 8 times
+faster.
+
 ## Keyboard
 The letters are capitals without Shift. The symbols are in the places of a US keyboard.
 
@@ -59,12 +67,16 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - Start Screen: the screen that programs find when they start, MZ-700 or MZ-800.
 - Quick Disk: connects the interface and the drive.
 - Mount Quick Disk: chooses the disk.
+- Floppy Drive 1, Floppy Drive 2: choose the floppy disks.
+- Floppy Speed: Original or Fast.
 - Scanlines: darkens alternate lines of the picture.
 - Reset: restarts the computer and rewinds the tape.
 
 # LEDs
 - LED0: off while a file is being loaded
 - LED1: on while the motor of the recorder is running
+- LED2: on while the motor of the floppy drives is running
 
 # Changelog
+- 0.2. Floppy drives, for CP/M.
 - 0.1. Initial release
