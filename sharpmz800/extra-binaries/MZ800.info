@@ -1,0 +1,18 @@
+Sharp MZ-800
+Manufacturer: Sharp
+Year:    1985
+Country: Japan
+CPU:     Z80A@3.5Mhz
+Memory:  64Kb + 32Kb video
+Video:   320x200 16 colors
+         640x200 4 colors
+----------------------------
+C         : Load a tape
+M         : Monitor
+Esc       : Break
+F6        : Alpha
+L. Alt, F7: Graph
+If a program fails, change
+Start Screen in the OSD
+
+
