@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Quick Disks for the Sharp MZ-700 and MZ-1500: 81920 bytes, the bytes of the track of one side.
+"""Quick Disks for the Sharp MZ-700, MZ-800 and MZ-1500: 81920 bytes, the bytes of the track of one side.
 
   mkqd.py disk.qd [files.mzf...]     disk with these files, the first one starts by itself
   mkqd.py -m disk.qd files.mzf...    the same, starting with a menu to choose the program
+  mkqd.py -8 disk.qd files.mzf...    the same menu for the MZ-800
   mkqd.py -l disk.qd                 directory
   mkqd.py -x folder disk.qd          extracts the files as MZF
   mkqd.py -c old.qdf disk.qd         converts an image of an emulator (QDF)
@@ -20,6 +21,8 @@ GAP = 254               # 20 ms
 # Routines to find and load a file, in the ROM of the MZ-1E14, 9Z-503M, and of the MZ-1500, 9Z-502M
 MZ1E14 = 0xEBD1, 0xEC0C, 0xED08, 0xEB6F
 MZ1500 = 0xEF7A, 0xEFB5, 0xF318, 0xEF18
+# In the one of the MZ-800: is the drive ready, and the QL command after it asks for the name
+MZ800 = 0xEF27, 0xEEAF
 
 
 def crc16(data):
@@ -99,7 +102,7 @@ def to_mzf(header, data):
     return (header[:18] + header[20:26] + header[26:64]).ljust(128, b'\0') + data
 
 
-def menu(files):
+def menu(files, mz800=False):
     """Program that shows the names and loads one of them, with the ROM of the drive"""
     load = 0x1200
     title = b'QUICK DISK\r'
@@ -113,8 +116,14 @@ def menu(files):
             # new line, find and load it
             return b'\xcd' + w(iofrs) + b'\xcd' + w(qdrck) + b'\xcd' + w(hdpcl) + b'\xcd\x09\x00\xc3' + w(filesh)
 
+        # QL starts the program in the mode of the switch
+        load_it = b'\xcd' + w(MZ800[0]) + b'\xc3' + w(MZ800[1]) if mz800 else b''.join((
+            b'\x3a\x02\xe8\xfe\x10\x28\x0f',          # which ROM: LD A,(E802), CP 10, JR Z
+            find(*MZ1E14), find(*MZ1500)))
+
         return b''.join((
             b'\x31\xf0\x10',                          # LD SP,10F0
+            b'\x3e\x08\xd3\xce' if mz800 else b'',   # OUT (CE),8: the screen of the MZ-700
             b'\x3e\xc6\xcd\xdc\x0d',                  # clear the screen
             b'\x11' + w(title_at) + b'\xdf',          # title
             b'\xcd\x09\x00\xcd\x09\x00',              # two new lines
@@ -128,8 +137,7 @@ def menu(files):
             b'\xcd\x1b\x00\xd6\x41\xfe' + bytes([len(files)]) + b'\x30\xf7',  # key
             b'\x21' + w(table_at) + b'\x11\x12\x00\xb7\x28\x04\x47\x19\x10\xfd',  # its name
             b'\x11\xa3\x11\x01\x12\x00\xed\xb0',      # to the buffer of the monitor
-            b'\x3a\x02\xe8\xfe\x10\x28\x0f',          # which ROM: LD A,(E802), CP 10, JR Z
-            find(*MZ1E14), find(*MZ1500)))
+            load_it))
 
     size = len(code(0, 0))
     data = code(load + size, load + size + len(title)) + title + table
@@ -149,6 +157,7 @@ def show(files, free):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('-m', '--menu', action='store_true')
+    p.add_argument('-8', '--mz800', action='store_true')
     p.add_argument('-l', '--list', action='store_true')
     p.add_argument('-x', '--extract', metavar='FOLDER')
     p.add_argument('-c', '--convert', metavar='QDF')
@@ -170,8 +179,8 @@ def main():
         files = read(open(a.convert, 'rb').read(), False)
     else:
         files = [from_mzf(open(f, 'rb').read()) for f in a.files]
-    if a.menu:
-        files.insert(0, menu(files))
+    if a.menu or a.mz800:
+        files.insert(0, menu(files, a.mz800))
     image, free = make(files)
     open(a.disk, 'wb').write(image)
     show(files, free)
