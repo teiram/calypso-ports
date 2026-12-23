@@ -1,0 +1,27 @@
+set_global_assignment -name VHDL_FILE Pasopia7_MiSTer/rtl/T80_v350/T80_MCode.vhd
+set_global_assignment -name VHDL_FILE Pasopia7_MiSTer/rtl/T80_v350/T80_ALU.vhd
+set_global_assignment -name VHDL_FILE Pasopia7_MiSTer/rtl/T80_v350/T80_Reg.vhd
+set_global_assignment -name VHDL_FILE Pasopia7_MiSTer/rtl/T80_v350/T80.vhd
+set_global_assignment -name VHDL_FILE Pasopia7_MiSTer/rtl/T80_v350/T80s.vhd
+set_global_assignment -name VERILOG_FILE Pasopia7_MiSTer/rtl/mc6845v/mc6845.v
+set_global_assignment -name VERILOG_FILE Pasopia7_MiSTer/rtl/sn76496/sn76496.v
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/i8255_m0.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/z80ctc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/z80pio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/p7_kbd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/upd765_lite.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/paso_video.sv
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE dpram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE p7_lcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE p7_fdd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE pasopia7.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga_lines.sv
+set_global_assignment -name SYSTEMVERILOG_FILE pasopia7_calypso.sv
+set_global_assignment -name VERILOG_FILE pll.v
+set_global_assignment -name VERILOG_FILE pll_video.v
+
+set_global_assignment -name SDC_FILE pasopia7.sdc

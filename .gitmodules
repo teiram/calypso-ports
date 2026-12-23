@@ -328,3 +328,6 @@
 [submodule "lynx128/lynx128"]
 	path = lynx128/lynx128
 	url = https://github.com/Kyp069/lynx128.git
+[submodule "pasopia7/Pasopia7_MiSTer"]
+	path = pasopia7/Pasopia7_MiSTer
+	url = https://github.com/MiSTer-devel/Pasopia7_MiSTer.git

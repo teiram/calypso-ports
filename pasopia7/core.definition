@@ -1,0 +1,6 @@
+CORE_ID=pasopia7
+PROJECT_NAME=pasopia7
+VERSION=0.1
+BITSTREAM_FILE=output_files/pasopia7.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules

@@ -1,0 +1,18 @@
+Toshiba Pasopia 7
+Manufacturer: Toshiba
+Year:    1983
+Country: Japan
+CPU:     Z80A@4Mhz
+Memory:  64Kb + 56Kb video
+Video:   640x200 8 colors
+----------------------------
+Start: 0 and Enter to the
+questions, Ok is the BASIC
+SAVE "NAME", LOAD "NAME":
+ RAM PAC, lost at power off
+F11        : LABEL
+Scroll Lock: KANJI
+L. Alt     : GRAPH
+R. Alt     : KANA
+
+
