@@ -46,7 +46,7 @@ emulators.
 
 ## Floppy disks
 Two drives with their interface, the MZ-1E05, for the two models of the MZ-700. The interface is connected while there is
-a disk in any of the drives. Choose a DSK file with `Floppy Drive 1` and type `F` and Enter in the monitor: the disk
+a disk in any of the drives. Choose a DSK, D88 or D77 file with `Floppy Drive 1` and type `F` and Enter in the monitor: the disk
 starts. With the Quick Disk connected too, it starts by itself after a reset. Programs can write to the disks, but not
 format them.
 

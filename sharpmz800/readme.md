@@ -36,7 +36,7 @@ These come with the core:
 menu for this computer: the ones with a menu for the MZ-700 do not load their programs here.
 
 ## Floppy disks
-Two MZ-1F02 drives with their interface, the MZ-1E05. Choose DSK images with `Floppy Drive 1` and `Floppy Drive 2`, and
+Two MZ-1F02 drives with their interface, the MZ-1E05. Choose DSK, D88 or D77 images with `Floppy Drive 1` and `Floppy Drive 2`, and
 then `Reset`: the computer starts the disk of drive 1. It runs CP/M, with 80 columns. Programs can write to the disks, but
 not format them: make a copy of an image instead.
 
@@ -83,5 +83,6 @@ The letters are capitals without Shift. The symbols are in the places of a US ke
 - LED2: on while the motor of the floppy drives is running
 
 # Changelog
+- 0.3. D88 and D77 floppy images
 - 0.2. Floppy drives, for CP/M. Better picture, 720x576 at 50 Hz, with two proportions.
 - 0.1. Initial release

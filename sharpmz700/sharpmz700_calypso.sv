@@ -125,8 +125,8 @@ localparam CONF_STR = {
     `SEP
     "OA,Quick Disk,Off,On;",
     "S0U,QD,Mount Quick Disk;",
-    "S1U,DSK,Floppy Drive 1;",
-    "S2U,DSK,Floppy Drive 2;",
+    "S1U,DSKD88D77,Floppy Drive 1;",
+    "S2U,DSKD88D77,Floppy Drive 2;",
     "OD,Floppy Speed,Original,Fast;",
     `SEP
     "O56,Scanlines,Off,25%,50%,75%;",
