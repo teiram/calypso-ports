@@ -4,14 +4,14 @@ set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/ppi.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/pit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga_lines.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/tape.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rtl/floppy.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/floppy/floppy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
-set_global_assignment -name VERILOG_FILE wd1793_dpram.v
-set_global_assignment -name SYSTEMVERILOG_FILE wd1793.sv
 set_global_assignment -name SYSTEMVERILOG_FILE sharpmz80b_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name VERILOG_FILE pll_video.v
 
 set_global_assignment -name SDC_FILE sharpmz80b.sdc

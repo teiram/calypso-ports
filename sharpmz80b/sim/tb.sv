@@ -3,6 +3,10 @@
 module tb(
     input clk,
     input clk_sdram, // twice clk
+    input clk_pixel, // 25 MHz
+    output vga_hs,
+    output vga_vs,
+    output [11:0] vga,
     input mz2000,
     input reset,
 
@@ -23,6 +27,7 @@ module tb(
     input line_on,
     input line_in,
 
+    input fd_fast,
     input [1:0] img_mounted,
     input [31:0] img_bytes,
     output [31:0] sd_lba,
@@ -175,10 +180,32 @@ module tb(
         .sound(sound),
         .hs(hs),
         .vs(vs),
+        .hb(hb),
+        .vb(vb),
+        .pixel(pixel),
+        .color(color),
+        .ce_dot(ce_dot)
+    );
+
+    wire hb, vb, ce_dot;
+
+    vga_lines vga_lines(
+        .clk(clk),
+        .ce(ce_dot),
+        .hblank(hb),
+        .vblank(vb),
+        .color(mz2000 ? color : {2'b00, pixel}),
+        .clk_pixel(clk_pixel),
+        .tv(1'b0),
+        .mono(mz2000 ? 24'd0 : 24'h33ff66),
+        .scanlines(2'd0),
+        .hs(vga_hs),
+        .vs(vga_vs),
         .hb(),
         .vb(),
-        .pixel(pixel),
-        .color(color)
+        .r(vga[11:8]),
+        .g(vga[7:4]),
+        .b(vga[3:0])
     );
 
     keyboard keyboard(
@@ -214,44 +241,34 @@ module tb(
         .data(tape_level)
     );
 
-    wire [31:0] lba[2];
-    wire [7:0] din[2];
     wire [1:0] rds, wrs;
-    reg busy, sel;
-    wire [1:0] req = rds | wrs;
-    always @(posedge clk)
-        if (~busy) begin
-            if (req != 0 & ~sd_ack) begin
-                busy <= 1'b1;
-                sel <= ~req[0];
-            end
-        end else if (~req[sel] & ~sd_ack)
-            busy <= 1'b0;
-    assign sd_sel = sel;
-    assign sd_lba = lba[sel];
-    assign sd_rd = busy & rds[sel];
-    assign sd_wr = busy & wrs[sel];
-    assign sd_buff_din = din[sel];
+    assign sd_sel = rds[1] | wrs[1];
+    assign sd_rd = |rds;
+    assign sd_wr = |wrs;
 
-    floppy floppy(
+    floppy #(
+        .CLK_HZ(32_000_000))
+    floppy(
         .clk(clk),
         .reset(fd_reset),
-        .cs(fd_cs),
+        .fast(fd_fast),
+        .sel(fd_cs),
         .rd(fd_rd),
         .wr(fd_wr),
         .addr(fd_addr),
         .din(fd_din),
         .dout(fd_dout),
+        .int_n(),
         .motor(),
         .img_mounted(img_mounted),
         .img_size({32'd0, img_bytes}),
-        .sd_lba(lba),
+        .sd_lba(sd_lba),
         .sd_rd(rds),
         .sd_wr(wrs),
-        .sd_ack(busy & sd_ack ? (sel ? 2'b10 : 2'b01) : 2'b00),
+        .sd_ack(sd_ack),
         .sd_buff_addr(sd_buff_addr),
         .sd_buff_dout(sd_buff_dout),
-        .sd_buff_din(din),
+        .sd_buff_din(sd_buff_din),
         .sd_buff_wr(sd_buff_wr)
     );
 

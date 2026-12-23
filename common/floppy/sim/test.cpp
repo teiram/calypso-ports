@@ -1,4 +1,4 @@
-// Test of floppy.sv: test disk1.dsk disk2.dsk [operations] [seed] [normal]
+// Test of floppy.sv: test disk1 disk2 [operations] [seed] [normal]
 // Reads and writes sectors as a program does, by polling, with an io controller of its own, and
 // compares with the images. "normal" is the original speed.
 #include "Vfloppy.h"
@@ -35,7 +35,15 @@ static int in(int a) { t->sel = 1; t->addr = a; t->rd = 1; for (int i = 0; i < 2
 
 struct Sector { int c, h, r, n, st2; size_t at; };
 static std::map<int, std::vector<Sector>> parse(const Bytes &d) {
-    std::map<int, std::vector<Sector>> m; bool ext = d[0] == 'E'; int T = d[0x30], S = d[0x31]; size_t at = 256;
+    std::map<int, std::vector<Sector>> m;
+    if (d[0x1f] == 0) { // D88
+        for (int k = 0; k < 164; k++) {
+            size_t p = d[0x20 + 4 * k] | d[0x21 + 4 * k] << 8 | d[0x22 + 4 * k] << 16; if (!p) continue;
+            for (int n = d[p + 4]; n--;) { const unsigned char *e = &d[p]; m[k].push_back({e[0], e[1], e[2], e[3], e[7] ? 0x40 : 0, p + 16}); p += 16 + (e[14] | e[15] << 8); }
+        }
+        return m;
+    }
+    bool ext = d[0] == 'E'; int T = d[0x30], S = d[0x31]; size_t at = 256;
     for (int k = 0; k < T * S; k++) {
         size_t size = ext ? d[0x34 + k] * 256 : d[0x32] | d[0x33] << 8; if (!size) continue;
         size_t p = at + 256; auto &v = m[S == 2 ? k : k * 2];
@@ -85,7 +93,7 @@ int main(int argc, char **argv) {
             out(2, lo); out(0, 0x94); int total = 0; long e = now + 6 * CLK;
             for (int r = lo; by.count(r) && now < e; r++) for (int i = 0; i < 128 << by[r]->n;) { v = in(0); if (!(v & 1)) { bad("end of the track", r, i); r = 999; break; } if (v & 2) { int b = in(3); if (b != want[u][by[r]->at + i]) bad("byte of the track", r, i); i++; total++; } if (now > e) break; }
             if (now >= e) bad("track without end", total);
-            out(0, 0xd8); wait_done(); v = in(0); if (v) bad("status after the interrupt", v); multi++;
+            out(0, 0xd8); wait_done(); v = in(0); if (v & ~0x20) bad("status after the interrupt", v); multi++;
         } else {
             out(0, 0xc0); int b[6], n = 0; while ((v = in(0)) & 1) if (v & 2) { int q = in(3); if (n < 6) b[n] = q; n++; }
             bool ok = false; for (auto &q : s) ok |= n == 6 && b[0] == q.c && b[1] == q.h && b[2] == q.r && b[3] == q.n; if (!ok) bad("address", n, b[2]); ids++;

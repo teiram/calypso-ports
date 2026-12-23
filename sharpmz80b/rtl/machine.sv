@@ -42,7 +42,8 @@ module machine(
     output hb,
     output vb,
     output pixel,
-    output [2:0] color
+    output [2:0] color,
+    output ce_dot
 );
 
     /////////////////  RESET  /////////////////
@@ -380,7 +381,8 @@ module machine(
         .hs(hs),
         .vs(vs),
         .pixel(pixel),
-        .color(color)
+        .color(color),
+        .ce_dot(ce_dot)
     );
 
     assign hb = hblk;

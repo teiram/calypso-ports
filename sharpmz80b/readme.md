@@ -6,7 +6,9 @@ No additional ROM file is needed. Choose the computer with `Model`. It looks for
 and `Drive 2`, and then `Reset`. Without a disk it asks for `F`, the floppy disk, or `C`, the tape.
 
 ## Disks
-DSK, D88 and D77 images. Programs can write to them.
+DSK, D88 and D77 images. Programs can write to them, but not format them: make a copy of an image instead.
+
+With `Floppy Speed` in Fast, the disks turn 8 times faster.
 
 ## Tapes
 Choose a MZF, M12 or MZT file with `Load Tape` and press `C`. Programs load at the original speed, 1800 baud, and the
@@ -34,6 +36,7 @@ The symbols are in the places of a US keyboard.
 ## OSD entries
 - Model: MZ-80B or MZ-2000. Changing it restarts the computer.
 - Drive 1, Drive 2: choose the disk images.
+- Floppy Speed: the original one, or 8 times faster.
 - Load Tape: chooses the tape file.
 - Rewind Tape: goes back to the start of the file.
 - Tape Input: the file, or the audio input of the board.
@@ -46,8 +49,9 @@ The symbols are in the places of a US keyboard.
 # LEDs
 - LED0: off while a file is being loaded
 - LED1: on while the motor of the recorder is running
-- LED2: on while a disk image is read or written
+- LED2: on while the motor of the disk drives is running
 
 # Changelog
+- 0.3. Sharper picture, with 80 columns of the same width. New floppy controller, at the original speed or faster
 - 0.2. Add the MZ-2000
 - 0.1. Initial release

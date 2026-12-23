@@ -28,7 +28,8 @@ module video(
     output hs,
     output vs,
     output pixel, // in the monitor of the computer
-    output [2:0] color
+    output [2:0] color,
+    output ce_dot
 );
 
     localparam V_TOTAL = 9'd260;
@@ -108,6 +109,7 @@ module video(
         end
     end
 
+    assign ce_dot = dot;
     assign divider = h[9:1];
     assign hblk = h >= 10'd640;
     assign vblk = v >= 9'd200;

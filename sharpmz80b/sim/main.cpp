@@ -2,10 +2,10 @@
 // Keys from the 1st second, as on a US keyboard: | = Enter, ~ = 1 s wait, ^ = Shift and Esc (BREAK),
 // U, D, L and R = cursor keys.
 // TAPE=file loads a MZF, LINE=file the levels of another run (its .lvl), DISK0=file and DISK1=file
-// mount an image, and OUT0=file and OUT1=file save it at the end.
+// mount an image, SLOW=1 is the original speed, and OUT0=file and OUT1=file save it at the end.
 // TRACE=file lists the fetches. Writes prefix.ppm, the last frame, prefix_N.ppm, the
 // one at each second, prefix.snd, the sound at
-// 48 kHz, and prefix.lvl, the level of the tape output every 64 clocks.
+// 48 kHz, prefix_vga.ppm, the frame for the monitor, and prefix.lvl, the level of the tape output every 64 clocks.
 #include "Vtb.h"
 #include "verilated.h"
 #include <cstdio>
@@ -51,6 +51,8 @@ int main(int argc, char **argv) {
     std::vector<unsigned char> fb(W * H * 3), done(W * H * 3);
     int x = 0, y = 0, px = 0; bool ohs = true, ovs = true, play = false, ob = false;
     size_t key = 0, p2 = 0; long key_t = CLK; int step = 0;
+    std::vector<unsigned short> vf(800 * 520), vd(800 * 520); int vx = 0, vy = 0, vw = 0, vh = 0, acc = 0; bool vhs = true, vvs = true;
+    t->fd_fast = !getenv("SLOW");
     long fields = 0, lines = 0, late = 0, beeps = 0;
     auto save = [&](std::string name) {
         FILE *f = fopen((name + ".ppm").c_str(), "wb");
@@ -97,7 +99,16 @@ int main(int argc, char **argv) {
                 if (k == 8 && sd_write && sd_base + b < (long)v.size()) v[sd_base + b] = t->sd_buff_din;
             } else if (b == 520) { t->sd_ack = 0; sd_state = 3; sd_t = n + 200; }
         } else if (sd_state == 3 && n >= sd_t) sd_state = 0;
-        t->clk_sdram = 1; t->clk = 0; t->eval(); t->clk_sdram = 0; t->eval();
+        bool pixel = (acc += 25) >= 32;
+        if (pixel) acc -= 32;
+        t->clk_sdram = 1; t->clk = 0; t->clk_pixel = pixel; t->eval(); t->clk_sdram = 0; t->clk_pixel = 0; t->eval();
+        if (pixel) {
+            if (!t->vga_hs && vhs) { vw = vx; vx = 0; vy++; }
+            if (!t->vga_vs && vvs) { vh = vy; vy = 0; vd = vf; }
+            vhs = t->vga_hs; vvs = t->vga_vs;
+            if (vx < 800 && vy < 520) vf[vy * 800 + vx] = t->vga;
+            vx++;
+        }
         if (++px == 2) {
             px = 0;
             if (x < W && y < H) { unsigned char *p = &fb[(y * W + x) * 3]; if (mono) p[0] = p[1] = p[2] = t->pixel ? 255 : 0; else { p[0] = t->color & 2 ? 255 : 0; p[1] = t->color & 4 ? 255 : 0; p[2] = t->color & 1 ? 255 : 0; } }
@@ -121,6 +132,11 @@ int main(int argc, char **argv) {
     printf("%s", t->broken ? "SDRAM TIMING BROKEN\n" : "");
     printf("fields %ld lines %ld late %ld sound edges %ld\n", fields, lines, late, beeps);
     save(out);
+    printf("monitor %d x %d\n", vw, vh);
+    FILE *vga = fopen((out + "_vga.ppm").c_str(), "wb");
+    fprintf(vga, "P6\n800 520\n255\n");
+    for (unsigned short c : vd) { fputc((c >> 8 & 15) * 17, vga); fputc((c >> 4 & 15) * 17, vga); fputc((c & 15) * 17, vga); }
+    fclose(vga);
     fclose(snd); fclose(lvl);
     if (trace) fclose(trace);
 }

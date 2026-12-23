@@ -109,7 +109,7 @@ wire TAPE_SOUND=UART_RX;
 
 assign LED[0] = ~ioctl_download;
 assign LED[1] = motor;
-assign LED[2] = |sd_ack;
+assign LED[2] = floppy_motor;
 assign LED[7:3] = 5'd0;
 
 `include "build_id.v"
@@ -120,6 +120,7 @@ localparam CONF_STR = {
     `SEP
     "S0U,DSKD88D77,Drive 1;",
     "S1U,DSKD88D77,Drive 2;",
+    "OA,Floppy Speed,Original,Fast;",
     `SEP
     "F1,MZFM12MZT,Load Tape;",
     "T1,Rewind Tape;",
@@ -137,13 +138,23 @@ localparam CONF_STR = {
 
 wire clk_sys; // 32 MHz, 8 times the CPU and twice the dot clock
 wire clk_sdram; // 64 MHz
+wire clk_sdram_pin; // the same, 2 ns earlier
 wire pll_locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
     .c1(clk_sdram),
+    .c2(clk_sdram_pin),
     .locked(pll_locked)
+);
+
+wire clk_pixel; // 25 MHz
+
+pll_video pll_video(
+    .inclk0(CLK12M),
+    .c0(clk_pixel),
+    .locked()
 );
 
 /////////////////  IO  ///////////////////////////
@@ -165,39 +176,16 @@ wire [7:0] key_code;
 wire key_strobe;
 wire key_extended;
 
-wire [31:0] sd_lba[2];
+wire [31:0] sd_lba;
 wire [1:0] sd_rd;
 wire [1:0] sd_wr;
-wire sd_ack_io;
+wire sd_ack;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
-wire [7:0] sd_buff_din[2];
+wire [7:0] sd_buff_din;
 wire sd_buff_wr;
 wire [1:0] img_mounted;
 wire [63:0] img_size;
-
-// one drive at a time
-reg sd_busy;
-reg sd_sel;
-wire [1:0] sd_req = sd_rd | sd_wr;
-wire [1:0] sd_grant = sd_busy ? (sd_sel ? 2'b10 : 2'b01) : 2'b00;
-wire [1:0] sd_ack = sd_ack_io ? sd_grant : 2'b00;
-
-always @(posedge clk_sys) begin
-    if (~sd_busy) begin
-        if (sd_req != 2'b00 & ~sd_ack_io) begin
-            sd_busy <= 1'b1;
-            sd_sel <= ~sd_req[0];
-        end
-    end else if (~sd_req[sd_sel] & ~sd_ack_io) begin
-        sd_busy <= 1'b0;
-    end
-end
-
-reg [7:0] sd_din;
-
-always @(posedge clk_sys)
-    sd_din <= sd_buff_din[sd_sel];
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
@@ -219,13 +207,13 @@ user_io(
     .buttons(buttons),
 
     .sd_sdhc(1'b1),
-    .sd_lba(sd_lba[sd_sel]),
-    .sd_rd(sd_rd & sd_grant),
-    .sd_wr(sd_wr & sd_grant),
-    .sd_ack(sd_ack_io),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
     .sd_buff_addr(sd_buff_addr),
     .sd_dout(sd_buff_dout),
-    .sd_din(sd_din),
+    .sd_din(sd_buff_din),
     .sd_dout_strobe(sd_buff_wr),
 
     .img_mounted(img_mounted),
@@ -288,7 +276,7 @@ wire [7:0] tape_din;
 wire [15:0] sdram_dq_o;
 wire sdram_dq_oe;
 
-assign SDRAM_CLK = clk_sdram;
+assign SDRAM_CLK = clk_sdram_pin;
 assign SDRAM_CKE = 1'b1;
 assign SDRAM_DQ = sdram_dq_oe ? sdram_dq_o : 16'hzzzz;
 assign {SDRAM_DQMH, SDRAM_DQML} = SDRAM_A[12:11];
@@ -398,17 +386,23 @@ wire [7:0] fd_din;
 wire [7:0] fd_dout;
 wire fd_reset;
 
-floppy floppy(
+wire floppy_motor;
+
+floppy #(
+    .CLK_HZ(32_000_000))
+floppy(
     .clk(clk_sys),
     .reset(fd_reset),
+    .fast(status[10]),
 
-    .cs(fd_cs),
+    .sel(fd_cs),
     .rd(fd_rd),
     .wr(fd_wr),
     .addr(fd_addr),
     .din(fd_din),
     .dout(fd_dout),
-    .motor(),
+    .int_n(),
+    .motor(floppy_motor),
 
     .img_mounted(img_mounted),
     .img_size(img_size),
@@ -423,10 +417,9 @@ floppy floppy(
 );
 
 wire sound;
-wire hsync;
-wire vsync;
-wire hblank;
-wire vblank;
+wire core_hblank;
+wire core_vblank;
+wire ce_dot;
 wire pixel;
 wire [2:0] dot_color; // green, red, blue
 
@@ -466,12 +459,13 @@ machine machine(
 
     .sound(sound),
 
-    .hs(hsync),
-    .vs(vsync),
-    .hb(hblank),
-    .vb(vblank),
+    .hs(),
+    .vs(),
+    .hb(core_hblank),
+    .vb(core_vblank),
     .pixel(pixel),
-    .color(dot_color)
+    .color(dot_color),
+    .ce_dot(ce_dot)
 );
 
 ///////////////////   VIDEO   ///////////////////
@@ -487,25 +481,54 @@ always @(*) begin
 end
 
 // by default the MZ-2000 is in its color monitor, and the others are the one it has inside
-wire [23:0] rgb = mz2000 & status[9:8] == 2'd0 ? {{8{dot_color[1]}}, {8{dot_color[2]}}, {8{dot_color[0]}}} :
-                  pixel ? color : 24'd0;
+wire color_monitor = mz2000 & status[9:8] == 2'd0;
+
+// the monitor has its own clock, see vga_lines.sv
+wire hsync;
+wire vsync;
+wire hblank;
+wire vblank;
+wire [3:0] red;
+wire [3:0] green;
+wire [3:0] blue;
+
+vga_lines vga_lines(
+    .clk(clk_sys),
+    .ce(ce_dot),
+    .hblank(core_hblank),
+    .vblank(core_vblank),
+    .color(color_monitor ? dot_color : {2'b00, pixel}),
+
+    .clk_pixel(clk_pixel),
+    .tv(scandoubler_disable),
+    .mono(color_monitor ? 24'd0 : color),
+    .scanlines(status[6:5]),
+
+    .hs(hsync),
+    .vs(vsync),
+    .hb(hblank),
+    .vb(vblank),
+    .r(red),
+    .g(green),
+    .b(blue)
+);
 
 mist_video #(
-    .COLOR_DEPTH(8),
+    .COLOR_DEPTH(4),
     .SD_HCNT_WIDTH(10),
     .USE_BLANKS(1'b1),
     .OSD_COLOR(3'b001),
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
 mist_video(
-    .clk_sys(clk_sys),
+    .clk_sys(clk_pixel),
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
 
-    .R(rgb[23:16]),
-    .G(rgb[15:8]),
-    .B(rgb[7:0]),
+    .R(red),
+    .G(green),
+    .B(blue),
     .HBlank(hblank),
     .VBlank(vblank),
     .HSync(hsync),
@@ -517,10 +540,11 @@ mist_video(
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
 
+    // the lines come already doubled
     .ce_divider(3'd1),
-    .scandoubler_disable(scandoubler_disable),
-    .no_csync(no_csync),
-    .scanlines(status[6:5]),
+    .scandoubler_disable(1'b1),
+    .no_csync(no_csync | ~scandoubler_disable),
+    .scanlines(2'd0),
     .ypbpr(ypbpr)
 );
 

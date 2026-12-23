@@ -10,11 +10,12 @@
 //   6    density, not used
 //   7    bit 0: interrupt for each byte
 //
-// The images are DSK and extended DSK, that can have a different format in each track. The
-// controller finds each sector when it passes under the head, in the order of the image, so the
+// The images are DSK, extended DSK and D88 (or D77), that can have a different format in each
+// track. The controller finds each sector when it passes under the head, in the order of the image, so the
 // interleave has its real effect. It keeps in memory the size of the tracks of each disk, the
 // table of the sectors of the track in use and one block of 512 bytes of the image: two M9K.
-// It does not format disks.
+// D88 has the data of each sector after its header: the table is made with all of them when the
+// head gets to the track. It does not format disks.
 //
 
 module floppy #(
@@ -90,6 +91,8 @@ module floppy #(
     reg [1:0] mounted; // with its table of tracks
     reg [1:0] new_disk;
     reg [1:0] extended;
+    reg [1:0] d88;
+    reg [1:0] read_only;
     reg [1:0] two_sides;
     reg [7:0] track_size[2]; // of the images that are not extended
     wire unit = drive[0];
@@ -212,6 +215,7 @@ module floppy #(
     localparam FINISH = 5'd17;
     localparam SD = 5'd18;
     localparam SD_END = 5'd19;
+    localparam D88_BYTE = 5'd20;
 
     reg [4:0] state;
     reg [4:0] after; // the state after the block or the SD card
@@ -242,7 +246,7 @@ module floppy #(
     reg track_unit;
     reg track_side;
     reg [6:0] track_cyl;
-    reg [15:0] track_base; // of 256 bytes
+    reg [23:0] track_base;
     reg [7:0] entry;
 
     // the block in memory
@@ -252,6 +256,9 @@ module floppy #(
     reg [14:0] block_lba;
 
     reg [5:0] item;
+    reg d88_list; // the position of the track, or the header of a sector
+    reg [3:0] d88_byte;
+    reg [4:0] d88_count;
     reg [3:0] step;
     reg [7:0] id_c;
     reg [7:0] id_h;
@@ -264,12 +271,12 @@ module floppy #(
     reg [10:0] left;
     reg taken;
     wire [6:0] cyl = cylinder[unit];
-    wire [7:0] track_entry = two_sides[unit] ? {cyl, side} : {1'b0, cyl};
+    wire [7:0] track_entry = two_sides[unit] | d88[unit] ? {cyl, side} : {1'b0, cyl};
     wire read = command[7:5] == 3'b100;
     wire write = command[7:5] == 3'b101;
     wire read_id = command[7:4] == 4'hc;
     wire [15:0] n_size = 16'd128 << id_n;
-    wire [15:0] item_size = extended[unit] ? {table_q, len_low} : n_size;
+    wire [15:0] item_size = d88[unit] ? {table_q, len_low} + 16'd16 : extended[unit] ? {table_q, len_low} : n_size;
 
     wire go_in = command[7:4] == 4'd0 ? 1'b0 : command[7:4] == 4'd1 ? data > track :
                  command[7:5] == 3'b010 ? 1'b1 : command[7:5] == 3'b011 ? 1'b0 : step_in;
@@ -337,6 +344,9 @@ module floppy #(
                         // read or format a track
                         protect <= command[4];
                         state <= FINISH;
+                    end else if (write & read_only[unit]) begin
+                        protect <= 1'b1;
+                        state <= FINISH;
                     end else begin
                         state <= TRACK;
                     end
@@ -359,9 +369,22 @@ module floppy #(
                         mounted[entry[0]] <= table_q == "E" | table_q == "M";
                         table_addr[7:0] <= 8'h33;
                     end
-                    4'd2: two_sides[entry[0]] <= table_q == 8'd2;
+                    4'd2: begin
+                        two_sides[entry[0]] <= table_q == 8'd2;
+                        table_addr[7:0] <= 8'h1f;
+                    end
                     4'd3: begin
                         track_size[entry[0]] <= table_q;
+                        table_addr[7:0] <= 8'h1a;
+                    end
+                    4'd4: begin
+                        // the high byte of the size in a D88, text in a DSK. The name of a D88 can be anything
+                        d88[entry[0]] <= table_q == 8'd0;
+                        if (table_q == 8'd0)
+                            mounted[entry[0]] <= 1'b1;
+                    end
+                    4'd5: begin
+                        read_only[entry[0]] <= d88[entry[0]] & table_q != 8'd0;
                         state <= IDLE;
                     end
                     default: ;
@@ -405,11 +428,24 @@ module floppy #(
                     track_unit <= unit;
                     track_side <= side;
                     track_cyl <= cyl;
-                    track_base <= 16'd1;
+                    track_base <= 24'h000100;
                     entry <= 8'd0;
+                    item <= 6'd0;
                     step <= 4'd0;
                     table_addr <= {1'b0, unit, 8'h34};
-                    state <= TRACK_SUM;
+                    d88_list <= 1'b1;
+                    d88_byte <= 4'd0;
+                    at <= 24'h20 + {14'd0, track_entry, 2'b00};
+                    if (~d88[unit]) begin
+                        state <= TRACK_SUM;
+                    end else if (track_entry >= 8'd164) begin
+                        track_ok <= 1'b1;
+                        turns <= 3'd0;
+                        state <= WAIT_SECTOR;
+                    end else begin
+                        after <= FETCH;
+                        state <= BLOCK;
+                    end
                 end
 
             TRACK_SUM: begin
@@ -423,14 +459,14 @@ module floppy #(
                             state <= WAIT_SECTOR;
                         end else begin
                             to_block <= 1'b0;
-                            sd_lba <= {17'd0, track_base[15:1]};
+                            sd_lba <= {17'd0, track_base[23:9]};
                             sd_rd <= unit ? 2'b10 : 2'b01;
                             to_track <= 1'b1;
                             after <= TRACK_READ;
                             state <= SD;
                         end
                     end else begin
-                        track_base <= track_base + {8'd0, extended[unit] ? table_q : track_size[unit]};
+                        track_base[23:8] <= track_base[23:8] + {8'd0, extended[unit] ? table_q : track_size[unit]};
                         entry <= entry + 8'd1;
                         table_addr[7:0] <= table_addr[7:0] + 8'd1;
                     end
@@ -460,6 +496,58 @@ module floppy #(
                 endcase
             end
 
+            D88_BYTE: begin
+                d88_byte <= d88_byte + 4'd1;
+                at <= at + 24'd1;
+                after <= FETCH;
+                state <= BLOCK;
+                if (d88_list) begin
+                    track_base <= {block_q, track_base[23:8]};
+                    if (d88_byte == 4'd2) begin
+                        d88_list <= 1'b0;
+                        d88_byte <= 4'd0;
+                        at <= {block_q, track_base[23:8]};
+                        if ({block_q, track_base[23:8]} == 24'd0) begin
+                            // it is not in the image
+                            track_ok <= 1'b1;
+                            turns <= 3'd0;
+                            state <= WAIT_SECTOR;
+                        end
+                    end
+                end else begin
+                    // the same places as in the table of a DSK
+                    table_waddr <= {2'b10, 8'h18 + {item[4:0], 3'd0} + {5'd0, d88_byte[2:0]}};
+                    table_din <= block_q;
+                    case (d88_byte)
+                        4'd0, 4'd1, 4'd2, 4'd3: table_wr <= 1'b1;
+                        4'd4:
+                            if (item == 6'd0)
+                                d88_count <= block_q > 8'd29 ? 5'd29 : block_q[4:0];
+                        4'd7: begin
+                            table_waddr[2:0] <= 3'd5;
+                            table_din <= {1'b0, |block_q, 6'd0}; // deleted
+                            table_wr <= 1'b1;
+                        end
+                        4'd14: begin
+                            len_low <= block_q;
+                            table_wr <= 1'b1;
+                        end
+                        4'd15: begin
+                            table_wr <= 1'b1;
+                            item <= item + 6'd1;
+                            at <= at + 24'd1 + {8'd0, block_q, len_low};
+                            if (item + 6'd1 >= {1'b0, d88_count}) begin
+                                sectors <= d88_count;
+                                track_ok <= 1'b1;
+                                turns <= 3'd0;
+                                state <= WAIT_SECTOR;
+                            end
+                        end
+                        default: ;
+                    endcase
+                end
+            end
+
             /////////////////  LOOK FOR THE SECTOR  /////////////////
 
             WAIT_SECTOR:
@@ -474,7 +562,7 @@ module floppy #(
                     if (slot_start & slot < sectors) begin
                         item <= 6'd0;
                         step <= 4'd0;
-                        sum <= 16'd256;
+                        sum <= d88[unit] ? 16'd16 : 16'd256;
                         table_addr <= 10'h218;
                         state <= SCAN;
                     end
@@ -504,7 +592,7 @@ module floppy #(
             end
 
             CHECK: begin
-                at <= {track_base, 8'd0} + {8'd0, sum};
+                at <= track_base + {8'd0, sum};
                 left <= n_size[10:0];
                 step <= 4'd0;
                 if (type_1) begin
@@ -572,7 +660,7 @@ module floppy #(
                 if (sd_buff_wr & ~to_block) begin
                     table_din <= sd_buff_dout;
                     table_waddr <= {to_track, ~to_track & entry[0], sd_buff_addr[7:0]};
-                    table_wr <= sd_buff_addr[8] == (to_track & track_base[0]);
+                    table_wr <= sd_buff_addr[8] == (to_track & track_base[8]);
                 end
                 if (~sd_ack) begin
                     state <= after;
@@ -586,7 +674,7 @@ module floppy #(
             FETCH: begin
                 step <= step + 4'd1;
                 if (step == 4'd2)
-                    state <= SEND;
+                    state <= track_ok ? SEND : D88_BYTE;
             end
 
             SEND: // to the computer, a byte in each turn of the byte clock
