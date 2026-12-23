@@ -289,7 +289,9 @@ sdram sdram(
 
 ///////////////////   CORE   ///////////////////
 
-// F12 opens the OSD: Scroll Lock is the KANJI key
+// F12 opens the OSD, and its release does not always come: Scroll Lock is the KANJI key
+wire key_osd = ~key_extended & key_code == 8'h07;
+wire key_valid = key_strobe & ~key_osd;
 // The keyboard sees the change of key_toggle when the code is stable, see the SDC
 reg [9:0] key_event = 10'd0;
 reg [3:0] key_new = 4'd0;
@@ -297,8 +299,8 @@ reg key_toggle = 1'b0;
 wire [10:0] ps2_key = {key_toggle, key_event};
 
 always @(posedge clk_sys) begin
-    key_new <= {key_new[2:0], key_strobe};
-    if (key_strobe)
+    key_new <= {key_new[2:0], key_valid};
+    if (key_valid)
         key_event <= {key_pressed, key_extended, key_code == 8'h7e ? 8'h07 : key_code};
     if (key_new[3])
         key_toggle <= ~key_toggle;
