@@ -1,0 +1,6 @@
+CORE_ID=cpcplus
+PROJECT_NAME=cpcplus
+VERSION=0.1
+BITSTREAM_FILE=output_files/cpcplus.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules

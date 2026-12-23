@@ -1,0 +1,18 @@
+Amstrad 6128/464 Plus,GX4000
+Manufacturer: Amstrad
+Year:    1990
+Country: United Kingdom
+CPU:     Z80A@4Mhz
+Memory:  128Kb, 64Kb 464,GX
+Video:   160x200 16 colors
+         320x200  4 colors
+         640x200  2 colors
+         16 sprites
+Sound:   AY-3-8912 with DMA
+----------------------------
+Needs CPCPLUS.ROM
+F1 BASIC, F2 Burnin' Rubber
+CAT lists the disk files
+RUN"NAME starts a program
+
+

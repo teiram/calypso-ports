@@ -331,3 +331,6 @@
 [submodule "ql/QL_MiST"]
 	path = ql/QL_MiST
 	url = https://github.com/rwmist-devel/QL_MiST
+[submodule "cpcplus/Amstrad_MiSTer"]
+	path = cpcplus/Amstrad_MiSTer
+	url = https://github.com/renaudguerin/Amstrad_MiSTer
