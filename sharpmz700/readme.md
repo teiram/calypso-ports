@@ -1,6 +1,6 @@
 # Information
-Sharp MZ-700, European and Japanese, and MZ-1500, with 64 KB of RAM, the tape recorder, the Quick Disk, the MZ-1X03
-joysticks and the PCG-700 character generator.
+Sharp MZ-700, European and Japanese, and MZ-1500, with 64 KB of RAM, the tape recorder, the Quick Disk, two floppy drives,
+the MZ-1X03 joysticks and the PCG-700 character generator.
 
 # How to run
 No additional ROM file is needed. Choose the computer with `Model`:
@@ -44,6 +44,14 @@ to keep, and F1 again, when it asks for the destination disk, writes the disk wi
 `quickdisk/mkqd.py` makes disks from MZF files, with a menu if wanted, extracts them, and converts the QDF files of the
 emulators.
 
+## Floppy disks
+Two drives with their interface, the MZ-1E05, for the two models of the MZ-700. The interface is connected while there is
+a disk in any of the drives. Choose a DSK file with `Floppy Drive 1` and type `F` and Enter in the monitor: the disk
+starts. With the Quick Disk connected too, it starts by itself after a reset. Programs can write to the disks, but not
+format them.
+
+With `Floppy Speed` in Fast, the disks turn 8 times faster.
+
 ## Keyboard
 The letters are capitals without Shift. The symbols are in the places of a US keyboard.
 
@@ -81,6 +89,8 @@ in the MZ-1500 use `BASIC1500.QD`.
 - Scanlines: darkens alternate lines of the picture.
 - Quick Disk: connects the interface and the drive.
 - Mount Quick Disk: chooses the disk.
+- Floppy Drive 1, Floppy Drive 2: choose the disks.
+- Floppy Speed: the original one, or 8 times faster.
 - PCG-700: connects the programmable character generator, only in the MZ-700.
 - Joystick: MZ-1X03 for the programs that use the joysticks of the computer, or Cursor Keys for the others, with the
   button as Space.
@@ -89,8 +99,10 @@ in the MZ-1500 use `BASIC1500.QD`.
 # LEDs
 - LED0: off while a file is being loaded
 - LED1: on while the motor of the recorder is running
+- LED2: on while the motor of the floppy drives is running
 
 # Changelog
+- 0.4. Floppy drives in the MZ-700
 - 0.3. MZ-1500 and Japanese MZ-700
 - 0.2. Quick Disk. More reliable memory access
 - 0.1. Initial release

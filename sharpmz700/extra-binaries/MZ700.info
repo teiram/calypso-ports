@@ -9,9 +9,9 @@ Video:   40x25 text
 ----------------------------
 L         : Load a tape
 QD, QL    : Quick Disk
+F         : Floppy disk
 Esc       : Break
 Tab, F6   : Alpha
 L. Alt, F7: Graph
-
 
 

@@ -42,6 +42,18 @@ module machine #(
     output [7:0] sd_buff_din,
     input sd_buff_wr,
 
+    // floppy drives, the interface is there with a disk in any of them
+    input fd_on,
+    input fd_fast,
+    input [1:0] fd_mounted,
+    input [63:0] fd_size,
+    output [31:0] fd_lba,
+    output [1:0] fd_rd,
+    output [1:0] fd_wr,
+    input fd_ack,
+    output [7:0] fd_buff_din,
+    output fd_motor,
+
     output sound,
     output [13:0] psg_l,
     output [13:0] psg_r,
@@ -262,6 +274,8 @@ module machine #(
     /////////////////  I/O  /////////////////
 
     wire qd_rom_sel = addr[15:11] == 5'b11101 & high_io & high_on & qd_on & ~mz1500; // E800 - EFFF
+    wire fd_rom_sel = addr[15:12] == 4'hf & high_io & high_on & fd_on & ~mz1500; // F000 - FFFF
+    wire fd_cs = ~iorq_n & m1_n & addr[7:3] == 5'b11011 & fd_on & ~mz1500; // ports D8 - DF
     wire qd_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111101 & (qd_on | mz1500); // ports F4 - F7
     wire pio_cs = ~iorq_n & m1_n & addr[7:2] == 6'b111111 & mz1500; // ports FC - FF
     wire ppi_cs = io_sel & addr[4:2] == 3'd0;
@@ -269,6 +283,9 @@ module machine #(
     wire joy_cs = io_sel & addr[4:2] == 3'd2;
     wire pcg_cs = io_sel & addr[4:2] == 3'd4 & pcg_on & ~mz1500;
     reg [7:0] qd_rom_q;
+    reg [7:0] fd_rom_q;
+    wire [7:0] fd_dout;
+    wire fd_int_n;
     wire [7:0] pio_dout;
     wire [7:0] pio_vector;
     wire pio_vector_on;
@@ -290,6 +307,7 @@ module machine #(
         if (mreq_n)
             din = pio_vector_on ? pio_vector :
                   qd_cs & ~rd_n ? qd_dout :
+                  fd_cs & ~rd_n ? fd_dout :
                   pio_cs & ~rd_n ? pio_dout : 8'hff;
         else if (rom_sel)
             din = rom_q;
@@ -301,6 +319,8 @@ module machine #(
             din = addr[11] ? attrs_q : chars_q;
         else if (qd_rom_sel)
             din = qd_rom_q;
+        else if (fd_rom_sel)
+            din = fd_rom_q;
         else if (ppi_cs)
             din = ppi_dout;
         else if (pit_cs)
@@ -333,7 +353,8 @@ module machine #(
     /////////////////  QUICK DISK  /////////////////
 
     // MZ-1E14: the ROM of the interface, 9Z-503M, and the SIO of the drive
-    reg [7:0] qd_rom[2048];
+    // It is made of logic, as the memory blocks are all in use
+    (* romstyle = "logic" *) reg [7:0] qd_rom[2048];
     wire qd_drive2_rd;
     wire qd_drive2_wr;
 
@@ -367,6 +388,45 @@ module machine #(
         .sd_buff_addr(sd_buff_addr),
         .sd_buff_dout(sd_buff_dout),
         .sd_buff_din(sd_buff_din),
+        .sd_buff_wr(sd_buff_wr)
+    );
+
+    /////////////////  FLOPPY DRIVES  /////////////////
+
+    // MZ-1E05, with its ROM, also of logic
+    (* romstyle = "logic" *) reg [7:0] fd_rom[4096];
+
+    initial $readmemh("rom/mz1e05.hex", fd_rom);
+
+    always @(posedge clk)
+        fd_rom_q <= fd_rom[addr[11:0]];
+
+    floppy #(
+        .CLK_HZ(35_454_545))
+    floppy(
+        .clk(clk),
+        .reset(reset),
+        .fast(fd_fast),
+
+        .sel(fd_cs),
+        .addr(addr[2:0]),
+        .rd(~rd_n),
+        .wr(~wr_n),
+        .din(dout),
+        .dout(fd_dout),
+        .int_n(fd_int_n),
+        .motor(fd_motor),
+
+        .img_mounted(fd_mounted),
+        .img_size(fd_size),
+
+        .sd_lba(fd_lba),
+        .sd_rd(fd_rd),
+        .sd_wr(fd_wr),
+        .sd_ack(fd_ack),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(fd_buff_din),
         .sd_buff_wr(sd_buff_wr)
     );
 
@@ -457,7 +517,7 @@ module machine #(
     );
 
     assign sound = ~pit_out[0] & (pc[0] | ~mz1500);
-    assign int_n = ~(pit_out[2] & pc[2]) & (pio_int_n | ~mz1500);
+    assign int_n = ~(pit_out[2] & pc[2]) & (pio_int_n | ~mz1500) & fd_int_n;
 
     // only the timers, there is no printer
     z80pio pio(
