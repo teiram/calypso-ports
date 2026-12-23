@@ -64,9 +64,6 @@
 [submodule "pcw/Amstrad_PCW"]
 	path = pcw/Amstrad_PCW
 	url = https://github.com/teiram/Amstrad_PCW.git
-[submodule "ql/ql"]
-	path = ql/ql
-	url = https://github.com/teiram/ql.git
 [submodule "msx/MSX_MiST"]
 	path = msx2/MSX_MiST
 	url = https://github.com/teiram/MSX_MiST.git
@@ -331,3 +328,6 @@
 [submodule "pasopia7/Pasopia7_MiSTer"]
 	path = pasopia7/Pasopia7_MiSTer
 	url = https://github.com/MiSTer-devel/Pasopia7_MiSTer.git
+[submodule "ql/QL_MiST"]
+	path = ql/QL_MiST
+	url = https://github.com/rwmist-devel/QL_MiST

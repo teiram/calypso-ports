@@ -2,16 +2,17 @@ Sinclair QL
 Manufacturer: Sinclair
 Year:    1984
 Country: United Kingdom
-CPU:     68008@7.5Mhz
-Memory:  128Kb, up to 640Kb
-Video:   256x256 8 colors
-         512x256 4 colors
-Tapes:   2 Microdrives
+CPU:     68008 at 7.5 MHz
+         16 and 21 MHz
+Memory:  128K to 896K, 4 MB
+Video:   512x256 4 colors
+         256x256 8 colors
+Sound:   Speaker, QSound
+Tapes:   2 microdrives
+Disks:   3 of 720K, QL-SD
 ----------------------------
-Needs QL.ROM
-
-
-
-
+Needs QL.ROM, and QL.R01 for
+the floppies (Trump Card)
+QL.R06: ROM of the QSound
 
 

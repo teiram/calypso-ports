@@ -1,47 +1,8 @@
-# -------------------------------------------------------------------------- #
-#
-# Copyright (C) 2023  Intel Corporation. All rights reserved.
-# Your use of Intel Corporation's design tools, logic functions 
-# and other software and tools, and any partner logic 
-# functions, and any output files from any of the foregoing 
-# (including device programming or simulation files), and any 
-# associated documentation or information are expressly subject 
-# to the terms and conditions of the Intel Program License 
-# Subscription Agreement, the Intel Quartus Prime License Agreement,
-# the Intel FPGA IP License Agreement, or other applicable license
-# agreement, including, without limitation, that your use is for
-# the sole purpose of programming logic devices manufactured by
-# Intel and sold by Intel or its authorized distributors.  Please
-# refer to the applicable agreement for further details, at
-# https://fpgasoftware.intel.com/eula.
-#
-# -------------------------------------------------------------------------- #
-#
-# Quartus Prime
-# Version 22.1std.2 Build 922 07/20/2023 SC Lite Edition
-# Date created = 21:26:42  October 20, 2024
-#
-# -------------------------------------------------------------------------- #
-#
-# Notes:
-#
-# 1) The default values for assignments are stored in the file:
-#		calypso_top_assignment_defaults.qdf
-#    If this file doesn't exist, see file:
-#		assignment_defaults.qdf
-#
-# 2) Intel recommends that you do not modify this file. This
-#    file is updated automatically by the Quartus Prime software
-#    and any changes you make may be lost or overwritten.
-#
-# -------------------------------------------------------------------------- #
-
-
 set_global_assignment -name FAMILY "Cyclone 10 LP"
 set_global_assignment -name DEVICE 10CL025YU256C8G
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 22.1STD.2
 set_global_assignment -name PROJECT_CREATION_TIME_DATE "21:26:42  OCTOBER 20, 2024"
-set_global_assignment -name LAST_QUARTUS_VERSION "23.1std.1 Lite Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "22.1std.2 Lite Edition"
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
 set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
@@ -103,7 +64,7 @@ set_location_assignment PIN_P2 -to VGA_B[1]
 set_location_assignment PIN_P1 -to VGA_B[0]
 set_location_assignment PIN_L16 -to VGA_HS
 set_location_assignment PIN_L15 -to VGA_VS
-set_location_assignment PIN_P11 -to EAR
+set_location_assignment PIN_P11 -to AUDIO_IN
 set_location_assignment PIN_D16 -to I2S_LRCK
 set_location_assignment PIN_D15 -to I2S_BCK
 set_location_assignment PIN_C15 -to I2S_DATA
@@ -153,14 +114,24 @@ set_location_assignment PIN_F8 -to SDRAM_CKE
 set_location_assignment PIN_B13 -to SDRAM_DQML
 set_location_assignment PIN_D12 -to SDRAM_DQMH
 
-set_location_assignment PIN_T12 -to AUX_0
-set_location_assignment PIN_R11 -to AUX_1
-set_location_assignment PIN_R12 -to AUX_2
-set_location_assignment PIN_P14 -to AUX_3
-set_location_assignment PIN_J14 -to AUX_4
-set_location_assignment PIN_L2 -to AUX_5
-set_location_assignment PIN_F13 -to AUX_6
-set_location_assignment PIN_F16 -to AUX_7
+set_location_assignment PIN_T12 -to PSRAM_CE
+set_location_assignment PIN_R11 -to PSRAM_CLK
+set_location_assignment PIN_R12 -to PSRAM_SIO[0]
+set_location_assignment PIN_P14 -to PSRAM_SIO[1]
+set_location_assignment PIN_J14 -to PSRAM_SIO[2]
+set_location_assignment PIN_L2 -to PSRAM_SIO[3]
+set_location_assignment PIN_F13 -to AUX[0]
+set_location_assignment PIN_F16 -to AUX[1]
+
+#set_location_assignment PIN_T12 -to PSRAM_CE      || AUX[0]
+#set_location_assignment PIN_R11 -to PSRAM_CLK     || AUX[1]
+#set_location_assignment PIN_R12 -to PSRAM_SIO[0]  || AUX[2]
+#set_location_assignment PIN_P14 -to PSRAM_SIO[1]  || AUX[3]
+#set_location_assignment PIN_J14 -to PSRAM_SIO[2]  || AUX[4]
+#set_location_assignment PIN_L2  -to PSRAM_SIO[3]  || I2S_MIDI_DATA || AUX[5]
+#set_location_assignment PIN_F13 -to I2S_MIDI_LRCK || AUX[6]
+#set_location_assignment PIN_F16 -to I2S_MIDI_BCK  || AUX[7]
+
 
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[0]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[1]
@@ -234,7 +205,6 @@ set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[13]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[14]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[15]
 
-set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to SDRAM_CLK
 set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to SPI_SCK
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_A[0]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_A[1]
@@ -273,7 +243,7 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nCAS
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nWE
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nCS
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_CKE
-set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_CLK
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to SDRAM_CLK
 
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_R[3]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_R[2]
@@ -306,61 +276,21 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[1]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[0]
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 
-set_global_assignment -name TOP_LEVEL_ENTITY ql
+set_global_assignment -name TOP_LEVEL_ENTITY ql_calypso
 set_global_assignment -name VERILOG_MACRO "I2S_AUDIO=1"
 set_global_assignment -name VERILOG_MACRO "NO_DIRECT_UPLOAD=1"
+set_global_assignment -name VERILOG_MACRO "BIG_OSD=1"
 
-set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:build_id.tcl"
+set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:../common/build_id.tcl"
+set_global_assignment -name QIP_FILE files.qip
 
 
-
-set_global_assignment -name SYSTEMVERILOG_FILE ql/ql_timing.sv
-set_global_assignment -name VHDL_FILE ql/TG68KdotC_Kernel.vhd
-set_global_assignment -name VHDL_FILE ql/TG68K_Pack.vhd
-set_global_assignment -name VHDL_FILE ql/TG68K_ALU.vhd
-set_global_assignment -name VERILOG_FILE ql/qlromext.v
-set_global_assignment -name VERILOG_FILE ql/qimi.v
-set_global_assignment -name SYSTEMVERILOG_FILE ql.sv
-set_global_assignment -name VHDL_FILE ql/ps2_intf.vhd
-set_global_assignment -name VERILOG_FILE ql/keyboard.v
-set_global_assignment -name VERILOG_FILE data_io.v
-set_global_assignment -name VERILOG_FILE sdram.v
-set_global_assignment -name VERILOG_FILE mdv.v
-set_global_assignment -name VERILOG_FILE ql/ipc.v
-set_global_assignment -name VERILOG_FILE ql/zx8301.v
-set_global_assignment -name VERILOG_FILE ql/zx8302.v
-set_global_assignment -name VERILOG_FILE "ql/mist-modules/sd_card.v"
-set_global_assignment -name QIP_FILE "ql/mist-modules/mist_core.qip"
-set_global_assignment -name QIP_FILE ql/rom_t49.qip
-set_global_assignment -name VHDL_FILE "ql/t49_rom-struct-a.vhd"
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/system/t49_rom-e.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/system/generic_ram_ena.vhd
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/decoder_pack-p.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/timer.vhd
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/t48_core_comp_pack-p.vhd"
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/t48_pack-p.vhd"
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/t48_comp_pack-p.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/psw.vhd
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/pmem_ctrl_pack-p.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/pmem_ctrl.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/p2.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/p1.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/opc_table.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/opc_decoder.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/int.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/decoder.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/db_bus.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/clock_ctrl.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/bus_mux.vhd
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/alu_pack-p.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/dmem_ctrl.vhd
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/dmem_ctrl_pack-p.vhd"
-set_global_assignment -name VHDL_FILE "ql/t48/rtl/vhdl/cond_branch_pack-p.vhd"
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/cond_branch.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/alu.vhd
-set_global_assignment -name VHDL_FILE ql/t48/rtl/vhdl/t48_core.vhd
-set_global_assignment -name VHDL_FILE ql/t8049_notri.vhd
-set_global_assignment -name QIP_FILE pll.qip
-set_global_assignment -name QIP_FILE pll_rtc.qip
-set_global_assignment -name QIP_FILE pll_ipc.qip
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+
+set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
+set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
+set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
+
+# The command and address registers of the SDRAM go in the I/O cells, without synchronous controls
+set_instance_assignment -name ALLOW_SYNCH_CTRL_USAGE OFF -to "ql_core:ql_core|sdram_ql:sdram"
+set_instance_assignment -name AUTO_ROM_RECOGNITION OFF -to "ql_core:ql_core|sdram_ql:sdram"

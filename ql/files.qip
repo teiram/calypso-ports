@@ -1,0 +1,33 @@
+set_global_assignment -name SEARCH_PATH QL_MiST/rtl
+set_global_assignment -name SEARCH_PATH QL_MiST/QL_MiSTer/rtl/fx68k
+set_global_assignment -name QIP_FILE QL_MiST/QL_MiSTer/rtl/T48/T8049.qip
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/QL_MiSTer/rtl/fx68k/fx68k.sv
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/QL_MiSTer/rtl/fx68k/fx68kAlu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/QL_MiSTer/rtl/fx68k/uaddrPla.sv
+set_global_assignment -name VERILOG_FILE QL_MiST/QL_MiSTer/rtl/qlromext.v
+set_global_assignment -name VERILOG_FILE QL_MiST/QL_MiSTer/rtl/qimi.v
+set_global_assignment -name VERILOG_FILE QL_MiST/QL_MiSTer/rtl/keyboard.v
+set_global_assignment -name VERILOG_FILE QL_MiST/QL_MiSTer/rtl/ipc.v
+set_global_assignment -name VERILOG_FILE QL_MiST/QL_MiSTer/rtl/zx8301.v
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/QL_MiSTer/rtl/ql_timing.sv
+set_global_assignment -name VHDL_FILE QL_MiST/rtl/rom_t49.vhd
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/zx8302_2mdv.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/mdv_sdram.v
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/rtl/trump_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/rtl/qsound.sv
+set_global_assignment -name SYSTEMVERILOG_FILE QL_MiST/rtl/rtc_ql.sv
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49_cen.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49_div.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49_eg.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49_exp.v
+set_global_assignment -name VERILOG_FILE QL_MiST/rtl/jt49/jt49_noise.v
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE sdram_ql.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ql_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ql_calypso.sv
+set_global_assignment -name VERILOG_FILE pll.v
+
+set_global_assignment -name SDC_FILE ql.sdc
