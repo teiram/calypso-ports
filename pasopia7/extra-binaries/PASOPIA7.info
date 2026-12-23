@@ -8,11 +8,11 @@ Video:   640x200 8 colors
 ----------------------------
 Start: 0 and Enter to the
 questions, Ok is the BASIC
-SAVE "NAME", LOAD "NAME":
- RAM PAC, lost at power off
+CLOAD, RUN : Tape
+SAVE "NAME": RAM PAC
+LOAD "NAME": RAM PAC
 F11        : LABEL
 Scroll Lock: KANJI
 L. Alt     : GRAPH
 R. Alt     : KANA
-
 

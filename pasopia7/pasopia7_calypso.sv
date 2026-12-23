@@ -108,8 +108,10 @@ wire TAPE_SOUND=UART_RX;
 `endif
 
 assign LED[0] = ~ioctl_download;
-assign LED[1] = tape_motor;
-assign LED[7:2] = 6'd0;
+assign LED[1] = tape_loaded ? deck_motor : tape_motor;
+assign LED[2] = disk_motor;
+assign LED[3] = tape_underflow; // the SD card was late
+assign LED[7:4] = 4'd0;
 
 `include "build_id.v"
 localparam CONF_STR = {
@@ -118,6 +120,14 @@ localparam CONF_STR = {
     "O56,Model,Pasopia 7,Pasopia 7 LCD,Pasopia;",
     "O9,Keyboard Symbols,US,Japanese;",
     `SEP
+    "S0U,D88,Floppy Drive 1;",
+    "S1U,D88,Floppy Drive 2;",
+    "S3U,BIN,RAM PAC;",
+    `SEP
+    "S2U,CASWAV,Tape;",
+    "T1,Rewind Tape;",
+    "OB,Tape Speed,Fast,Normal;",
+    "OC,Tape Shaper,Off,On;",
     "OA,Tape Audio,Off,On;",
     `SEP
     "O78,Display,Color,White,Green,Amber;",
@@ -126,6 +136,8 @@ localparam CONF_STR = {
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
+
+localparam TAPE_TURBO = 3; // times the original speed
 
 /////////////////  CLOCKS  ////////////////////////
 
@@ -170,8 +182,20 @@ wire [7:0] key_code;
 wire key_strobe;
 wire key_extended;
 
+wire [31:0] sd_lba;
+wire [3:0] sd_rd;
+wire [3:0] sd_wr;
+wire sd_ack;
+wire [8:0] sd_buff_addr;
+wire [7:0] sd_buff_dout;
+wire [7:0] sd_buff_din;
+wire sd_buff_wr;
+wire [3:0] img_mounted;
+wire [63:0] img_size;
+
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
+    .SD_IMAGES(4),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -187,6 +211,20 @@ user_io(
     .ypbpr(ypbpr),
     .no_csync(no_csync),
     .buttons(buttons),
+
+    .sd_conf(1'b0),
+    .sd_sdhc(1'b1),
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_ack(sd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_dout(sd_buff_dout),
+    .sd_din(sd_buff_din),
+    .sd_dout_strobe(sd_buff_wr),
+
+    .img_mounted(img_mounted),
+    .img_size(img_size),
 
     .key_strobe(key_strobe),
     .key_code(key_code),
@@ -217,6 +255,48 @@ data_io data_io(
     .ioctl_wr(ioctl_wr),
     .ioctl_addr(ioctl_addr),
     .ioctl_dout(ioctl_dout)
+);
+
+/////////////////  IMAGES  ////////////////////////
+
+wire [31:0] fd_lba;
+wire [1:0] fd_rd;
+wire [1:0] fd_wr;
+wire [7:0] fd_din;
+wire fd_ack;
+wire [31:0] tape_lba;
+wire tape_rd;
+wire tape_ack;
+wire [31:0] pac_lba;
+wire pac_rd;
+wire pac_wr;
+wire [7:0] pac_din;
+wire pac_ack;
+
+sd_mux sd_mux(
+    .clk(clk_sys),
+
+    .fd_lba(fd_lba),
+    .fd_rd(fd_rd),
+    .fd_wr(fd_wr),
+    .fd_din(fd_din),
+    .fd_ack(fd_ack),
+
+    .tape_lba(tape_lba),
+    .tape_rd(tape_rd),
+    .tape_ack(tape_ack),
+
+    .pac_lba(pac_lba),
+    .pac_rd(pac_rd),
+    .pac_wr(pac_wr),
+    .pac_din(pac_din),
+    .pac_ack(pac_ack),
+
+    .sd_lba(sd_lba),
+    .sd_rd(sd_rd),
+    .sd_wr(sd_wr),
+    .sd_din(sd_buff_din),
+    .sd_ack(sd_ack)
 );
 
 /////////////////  RESET  /////////////////////////
@@ -253,6 +333,43 @@ wire ram_busy;
 // the place of PASOPIA7.ROM, .R01 and .R02
 wire [22:0] load_base = ioctl_index == 8'd2 ? 23'h040000 : ioctl_index == 8'd1 ? 23'h030000 : 23'h020000;
 
+wire rampac_we;
+wire [14:0] rampac_addr;
+wire pac_load_wr;
+wire [14:0] pac_load_addr;
+wire [7:0] pac_load_din;
+wire file_rd;
+wire [14:0] file_addr;
+wire [7:0] file_dout;
+wire file_valid;
+
+rampac_file rampac_file(
+    .clk(clk_sys),
+    .mem_ready(mem_ready),
+
+    .we(rampac_we),
+    .addr(rampac_addr),
+
+    .img_mounted(img_mounted[3]),
+    .img_size(img_size),
+    .sd_lba(pac_lba),
+    .sd_rd(pac_rd),
+    .sd_wr(pac_wr),
+    .sd_ack(pac_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(pac_din),
+    .sd_buff_wr(sd_buff_wr),
+
+    .load_wr(pac_load_wr),
+    .load_addr(pac_load_addr),
+    .load_din(pac_load_din),
+    .mem_rd(file_rd),
+    .mem_addr(file_addr),
+    .mem_dout(file_dout),
+    .mem_valid(file_valid)
+);
+
 assign SDRAM_CLK = clk_sdram_pin;
 
 sdram sdram(
@@ -260,9 +377,9 @@ sdram sdram(
     .init(~pll_locked),
     .ready(mem_ready),
 
-    .load_wr(ioctl_wr & ioctl_index < 8'd3),
-    .load_addr(load_base + {6'd0, ioctl_addr[16:0]}),
-    .load_din(ioctl_dout),
+    .load_wr(ioctl_download ? ioctl_wr & ioctl_index < 8'd3 : pac_load_wr),
+    .load_addr(ioctl_download ? load_base + {6'd0, ioctl_addr[16:0]} : {8'h0c, pac_load_addr}),
+    .load_din(ioctl_download ? ioctl_dout : pac_load_din),
 
     .video_addr(video_addr),
     .video_dout(video_dout),
@@ -274,6 +391,11 @@ sdram sdram(
     .cpu_mask(ram_mask),
     .cpu_dout(ram_dout),
     .cpu_busy(ram_busy),
+
+    .file_rd(file_rd),
+    .file_addr({8'h0c, file_addr}),
+    .file_dout(file_dout),
+    .file_valid(file_valid),
 
     .SDRAM_DQ(SDRAM_DQ),
     .SDRAM_A(SDRAM_A),
@@ -306,12 +428,76 @@ always @(posedge clk_sys) begin
         key_toggle <= ~key_toggle;
 end
 
+///////////////////   TAPE   ///////////////////
+
+wire tape_motor;
+wire tape_level;
+wire tape_loaded;
+wire tape_playing;
+wire tape_turbo;
+wire tape_underflow;
+reg old_rewind;
+
+always @(posedge clk_sys)
+    old_rewind <= status[1];
+
+// Programs can leave the motor on when they start. The deck stops when nobody reads the tape for half a
+// second, or the computer would be fast until the end of it.
+localparam TAPE_IDLE = 25'd28_500_000;
+
+wire tape_read;
+wire deck_motor = tape_motor & tape_idle != TAPE_IDLE;
+reg [24:0] tape_idle = 25'd0;
+reg old_motor = 1'b0;
+
+always @(posedge clk_sys) begin
+    old_motor <= tape_motor;
+    if (tape_read | (tape_motor & ~old_motor))
+        tape_idle <= 25'd0;
+    else if (tape_idle != TAPE_IDLE)
+        tape_idle <= tape_idle + 25'd1;
+end
+
+p7_tape #(
+    .CLK_HZ(57_000_000),
+    .TURBO(TAPE_TURBO),
+    .MAX_BPS(150_000))
+p7_tape(
+    .clk(clk_sys),
+    .rewind(status[1] & ~old_rewind),
+    .motor(deck_motor),
+    .turbo_req(~status[11]),
+    .shape(status[12]),
+
+    .img_mounted(img_mounted[2]),
+    .img_size(img_size),
+    .sd_lba(tape_lba),
+    .sd_rd(tape_rd),
+    .sd_ack(tape_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_wr(sd_buff_wr),
+
+    .level(tape_level),
+    .loaded(tape_loaded),
+    .playing(tape_playing),
+    .turbo(tape_turbo),
+    .ready(),
+    .bad(),
+    .underflow(tape_underflow),
+    .rate(),
+    .position(),
+    .length(),
+    .cas()
+);
+
+// without an image, the audio input
 reg [2:0] line;
 
 always @(posedge clk_sys)
     line <= {line[1:0], TAPE_SOUND};
 
-wire tape_motor;
+wire disk_motor;
 wire [15:0] audio;
 wire ce_pix;
 wire core_hblank;
@@ -320,7 +506,7 @@ wire [2:0] color; // G, R, B
 
 pasopia7 #(
     .CLK_MUL(4),
-    .TURBO(3))
+    .TURBO(TAPE_TURBO))
 pasopia7(
     .clk_sys(clk_sys),
     .reset(reset),
@@ -345,14 +531,30 @@ pasopia7(
 
     .audio(audio),
 
-    .tape_in(line[2]),
+    .tape_in(tape_loaded ? tape_level : line[2]),
     .tape_motor(tape_motor),
+    .tape_read(tape_read),
     .tape_out(),
-    .turbo(1'b0),
+    .turbo(tape_turbo),
     .tape_audio(status[10]),
 
     .lcd(lcd),
     .orig(orig),
+
+    .img_mounted(img_mounted[1:0]),
+    .img_size(img_size),
+    .sd_lba(fd_lba),
+    .sd_rd(fd_rd),
+    .sd_wr(fd_wr),
+    .sd_ack(fd_ack),
+    .sd_buff_addr(sd_buff_addr),
+    .sd_buff_dout(sd_buff_dout),
+    .sd_buff_din(fd_din),
+    .sd_buff_wr(sd_buff_wr),
+    .disk_motor(disk_motor),
+
+    .rampac_we(rampac_we),
+    .rampac_addr(rampac_addr),
 
     .mem_ready(mem_ready),
     .video_addr(video_addr),

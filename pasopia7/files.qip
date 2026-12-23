@@ -10,12 +10,16 @@ set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/z80ctc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/z80pio.sv
 set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/p7_kbd.sv
 set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/upd765_lite.sv
-set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/paso_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Pasopia7_MiSTer/rtl/p7_tape.sv
 
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name SYSTEMVERILOG_FILE dpram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE p7_lcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE paso_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/d88_disks.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rampac_file.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv
 set_global_assignment -name SYSTEMVERILOG_FILE p7_fdd.sv
 set_global_assignment -name SYSTEMVERILOG_FILE pasopia7.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram.sv

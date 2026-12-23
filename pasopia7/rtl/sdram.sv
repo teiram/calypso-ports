@@ -30,6 +30,12 @@ module sdram #(
     output reg [15:0] cpu_dout,
     output cpu_busy, // the data is not ready, or a write did not start
 
+    // bytes for the file of the RAM PAC: a clock of rd, and then valid
+    input file_rd,
+    input [22:0] file_addr,
+    output reg [7:0] file_dout,
+    output reg file_valid,
+
     inout [15:0] SDRAM_DQ,
     output reg [12:0] SDRAM_A,
     output reg [1:0] SDRAM_BA,
@@ -79,6 +85,9 @@ module sdram #(
     reg is_cpu;
     reg [3:0] cpu_take = 4'd0;
     reg [3:0] video_take = 4'd0;
+    reg [3:0] file_take = 4'd0;
+    reg is_file;
+    reg file_req = 1'b0;
 
     // requests
     reg load_req = 1'b0;
@@ -125,6 +134,10 @@ module sdram #(
         refresh <= refresh + {9'd0, ~&refresh};
         cpu_take <= {cpu_take[2:0], 1'b0};
         video_take <= {video_take[2:0], 1'b0};
+        file_take <= {file_take[2:0], 1'b0};
+        file_valid <= file_take[3];
+        if (file_take[3])
+            file_dout <= file_addr[0] ? dq_in[15:8] : dq_in[7:0];
 
         if (cpu_take[3]) begin
             cpu_dout <= dq_in;
@@ -155,6 +168,7 @@ module sdram #(
             3'd0: begin
                 we <= 1'b0;
                 is_cpu <= 1'b0;
+                is_file <= 1'b0;
                 if (refresh >= REFRESH_LATE) begin
                     cmd <= CMD_REFRESH;
                     refresh <= 10'd0;
@@ -185,6 +199,11 @@ module sdram #(
                     mask <= cpu_m;
                     din <= cpu_d;
                     cpu_req <= 1'b0;
+                end else if (file_req) begin
+                    start = 1'b1;
+                    a = file_addr[22:1];
+                    is_file <= 1'b1;
+                    file_req <= 1'b0;
                 end else if (refresh >= REFRESH) begin
                     cmd <= CMD_REFRESH;
                     refresh <= 10'd0;
@@ -206,7 +225,8 @@ module sdram #(
                 dq_out <= din;
                 dq_oe <= we;
                 cpu_take[0] <= is_cpu & ~we;
-                video_take[0] <= ~is_cpu & ~we;
+                video_take[0] <= ~is_cpu & ~is_file & ~we;
+                file_take[0] <= is_file;
                 step <= 3'd3;
             end
             3'd3: step <= 3'd4;
@@ -222,6 +242,9 @@ module sdram #(
             load_a <= load_addr;
             load_d <= load_din;
         end
+
+        if (file_rd)
+            file_req <= 1'b1;
 
         if (cpu_rd | cpu_wr) begin
             cpu_req <= 1'b1;

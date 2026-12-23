@@ -66,12 +66,29 @@ module pasopia7 #(parameter CLK_MUL = 4, parameter TURBO = 5)
 
 	input         tape_in,
 	output        tape_motor,
+	output        tape_read,          // the CPU looks at the tape input
 	output        tape_out,
 	input         turbo,              // the deck plays at TURBO x: the CPU runs TURBO x faster
 	input         tape_audio,         // OSD Tape audio: the tape input in the sound
 	input         lcd,                // the Pasopia 7 LCD model (PA7170): rtl/p7_lcd.sv instead of the CRT
 	input         orig,               // the original Pasopia (PA7010)
 	input         kbd_us,             // US keyboard symbols (rtl/p7_kbd.sv), else keys by position
+
+	// the floppy images
+	input   [1:0] img_mounted,
+	input  [63:0] img_size,
+	output [31:0] sd_lba,
+	output  [1:0] sd_rd,
+	output  [1:0] sd_wr,
+	input         sd_ack,
+	input   [8:0] sd_buff_addr,
+	input   [7:0] sd_buff_dout,
+	output  [7:0] sd_buff_din,
+	input         sd_buff_wr,
+	output        disk_motor,
+
+	output        rampac_we,          // the CPU writes in the RAM PAC 1 (rtl/rampac_file.sv)
+	output [14:0] rampac_addr,
 
 	input         mem_ready,
 	output reg [21:0] video_addr,     // in words
@@ -455,6 +472,7 @@ wire o_vwr  = o_vevt && !ovptr[14];
 wire snd_mute = ppi2_pa[1];
 assign tape_out   = ppi2_pa[4];
 assign tape_motor = ~ppi2_pa[5];
+assign tape_read  = io_rd_stb && !mio && port == 8'h21;
 wire nmi_mask = ppi2_pc[7];
 wire paso_mode = ppi2_pc[6];
 
@@ -603,6 +621,8 @@ wire        pac_lane = pac_byte[0];
 assign pac_addr   = pac_byte[22:1];
 assign pac_rd_stb = io_rd_stb && !mio && port[7:2] == 6'b000110 && pac_mem;
 assign pac_wr_stb = pac_dev_wr && pac_mem && pac_s != 3'd2 && port[1:0] == 2'b10;
+assign rampac_we = pac_wr_stb && !pac_second && !cpu_reset;
+assign rampac_addr = rp_ptr[0];
 
 always @(posedge clk_sys) begin
 	if (cpu_reset) begin
@@ -652,7 +672,17 @@ p7_fdd #(.CLK_HZ(57_000_000)) p7_fdd
 	.rd_end(io_rd_end && !mio_cyc),
 	.din(cpu_dout),
 	.dout(fdd_dout),
-	.motor(),
+	.img_mounted(img_mounted),
+	.img_size(img_size),
+	.sd_lba(sd_lba),
+	.sd_rd(sd_rd),
+	.sd_wr(sd_wr),
+	.sd_ack(sd_ack),
+	.sd_buff_addr(sd_buff_addr),
+	.sd_buff_dout(sd_buff_dout),
+	.sd_buff_din(sd_buff_din),
+	.sd_buff_wr(sd_buff_wr),
+	.motor(disk_motor),
 	.busy()
 );
 
