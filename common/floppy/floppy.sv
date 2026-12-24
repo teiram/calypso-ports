@@ -17,9 +17,23 @@
 // D88 has the data of each sector after its header: the table is made with all of them when the
 // head gets to the track. It does not format disks.
 //
+// Other computers with the same controller, by parameters:
+//   INVERTED      the data bus of the controller is inverted
+//   ONE_DRIVE_BIT 4: bit 0 drive. The motor is always on and there is one side
+//   CYLINDERS     D88 images with one entry for each cylinder. The ones of 40 tracks and two
+//                 sides (2D) are read in a drive of 80: the odd cylinders have nothing
+//   CRC_ERRORS    the sectors with a bad CRC in the image give the error
+//   READ_TRACK    the command that reads a whole track, for copy protections. The track is made
+//                 from the sectors of the image, with the usual gaps
+//
 
 module floppy #(
-    parameter CLK_HZ = 35_468_950
+    parameter CLK_HZ = 35_468_950,
+    parameter INVERTED = 1,
+    parameter ONE_DRIVE_BIT = 0,
+    parameter CYLINDERS = 0,
+    parameter CRC_ERRORS = 0,
+    parameter READ_TRACK = 0
 ) (
     input clk,
     input reset,
@@ -32,6 +46,8 @@ module floppy #(
     input [7:0] din,
     output [7:0] dout,
     output int_n,
+    output reg drq,
+    output reg intrq,
     output reg motor,
 
     input [1:0] img_mounted,
@@ -62,7 +78,7 @@ module floppy #(
     wire data_wr = wr_stb & ~addr[2] & addr[1:0] == 2'd3;
     wire data_rd = rd_end & old_addr == 2'd3;
     wire status_rd = rd_end & old_addr == 2'd0;
-    wire [7:0] cmd = ~din;
+    wire [7:0] cmd = INVERTED ? ~din : din;
 
     always @(posedge clk) begin
         old_rd <= chip & rd;
@@ -71,6 +87,11 @@ module floppy #(
             old_addr <= addr[1:0];
         if (reset) begin
             {motor, drive, side, int_on} <= 5'd0;
+            if (ONE_DRIVE_BIT)
+                motor <= 1'b1;
+        end else if (ONE_DRIVE_BIT) begin
+            if (wr_stb & addr == 3'd4)
+                drive <= {1'b0, din[0]};
         end else if (wr_stb & addr[2]) begin
             case (addr[1:0])
                 2'd0: begin
@@ -92,6 +113,7 @@ module floppy #(
     reg [1:0] new_disk;
     reg [1:0] extended;
     reg [1:0] d88;
+    reg [1:0] half; // D88 of 40 tracks in a drive of 80
     reg [1:0] read_only;
     reg [1:0] two_sides;
     reg [7:0] track_size[2]; // of the images that are not extended
@@ -216,6 +238,7 @@ module floppy #(
     localparam SD = 5'd18;
     localparam SD_END = 5'd19;
     localparam D88_BYTE = 5'd20;
+    localparam WHOLE = 5'd21;
 
     reg [4:0] state;
     reg [4:0] after; // the state after the block or the SD card
@@ -225,8 +248,6 @@ module floppy #(
     reg [7:0] data;
     reg [7:0] command;
     reg busy;
-    reg drq;
-    reg intrq;
     reg type_1; // the status is the one of the commands of the type I
     reg not_found; // or seek error
     reg deleted;
@@ -265,18 +286,89 @@ module floppy #(
     reg [7:0] id_r;
     reg [1:0] id_n;
     reg id_deleted;
+    reg id_crc;
+    reg crc_error;
     reg [7:0] len_low;
     reg [15:0] sum; // bytes before the sector
     reg [23:0] at; // in the image
     reg [10:0] left;
     reg taken;
     wire [6:0] cyl = cylinder[unit];
-    wire [7:0] track_entry = two_sides[unit] | d88[unit] ? {cyl, side} : {1'b0, cyl};
+    wire [7:0] track_entry = CYLINDERS != 0 & d88[unit] & ~half[unit] ? {1'b0, cyl} :
+                             CYLINDERS != 0 & half[unit] ? (cyl[0] ? 8'hff : {1'b0, cyl[6:1], 1'b0}) :
+                             two_sides[unit] | d88[unit] ? {cyl, side} : {1'b0, cyl};
     wire read = command[7:5] == 3'b100;
     wire write = command[7:5] == 3'b101;
     wire read_id = command[7:4] == 4'hc;
+    wire whole = READ_TRACK != 0 & command[7:4] == 4'he;
     wire [15:0] n_size = 16'd128 << id_n;
     wire [15:0] item_size = d88[unit] ? {table_q, len_low} + 16'd16 : extended[unit] ? {table_q, len_low} : n_size;
+
+    // reading a whole track: what there is before the sectors, in each sector and at the end
+    localparam GAP_1 = 5'd0;
+    localparam INDEX_SYNC = 5'd1;
+    localparam INDEX_MARK = 5'd2;
+    localparam INDEX_ID = 5'd3;
+    localparam GAP_2 = 5'd4;
+    localparam ID_SYNC = 5'd5;
+    localparam ID_MARK = 5'd6;
+    localparam ID_ID = 5'd7;
+    localparam ID = 5'd8;
+    localparam ID_CRC = 5'd9;
+    localparam GAP_3 = 5'd10;
+    localparam DATA_SYNC = 5'd11;
+    localparam DATA_MARK = 5'd12;
+    localparam DATA_ID = 5'd13;
+    localparam DATA = 5'd14;
+    localparam DATA_CRC = 5'd15;
+    localparam GAP_4 = 5'd16;
+    localparam GAP_5 = 5'd17;
+    localparam END = 5'd18;
+
+    reg [4:0] field;
+    reg [10:0] field_left;
+    reg [4:0] whole_item;
+    reg [15:0] crc;
+    reg [7:0] whole_byte;
+    reg [10:0] field_size; // of the next one
+    wire [15:0] field_crc = field == DATA_CRC & id_crc ? ~crc : crc;
+
+    always @(*) begin
+        case (field)
+            INDEX_SYNC, ID_SYNC, DATA_SYNC: whole_byte = 8'h00;
+            INDEX_MARK: whole_byte = 8'hc2;
+            INDEX_ID: whole_byte = 8'hfc;
+            ID_MARK, DATA_MARK: whole_byte = 8'ha1;
+            ID_ID: whole_byte = 8'hfe;
+            ID: whole_byte = field_left[2:0] == 3'd4 ? id_c : field_left[2:0] == 3'd3 ? id_h :
+                             field_left[2:0] == 3'd2 ? id_r : {6'd0, id_n};
+            ID_CRC, DATA_CRC: whole_byte = field_left[1] ? field_crc[15:8] : field_crc[7:0];
+            DATA_ID: whole_byte = id_deleted ? 8'hf8 : 8'hfb;
+            DATA: whole_byte = block_q;
+            default: whole_byte = 8'h4e;
+        endcase
+        case (field)
+            GAP_1, GAP_3: field_size = 11'd12;
+            INDEX_SYNC, ID_SYNC, DATA_SYNC: field_size = 11'd3;
+            INDEX_MARK, ID_MARK, DATA_MARK: field_size = 11'd1;
+            INDEX_ID: field_size = 11'd50;
+            ID_ID: field_size = 11'd4;
+            ID, DATA: field_size = 11'd2;
+            ID_CRC: field_size = 11'd22;
+            DATA_ID: field_size = n_size[10:0];
+            DATA_CRC: field_size = 11'd54;
+            default: field_size = 11'd100;
+        endcase
+    end
+
+    function [15:0] next_crc(input [15:0] old, input [7:0] value);
+        integer i;
+        begin
+            next_crc = old ^ {value, 8'd0};
+            for (i = 0; i < 8; i = i + 1)
+                next_crc = next_crc[15] ? {next_crc[14:0], 1'b0} ^ 16'h1021 : {next_crc[14:0], 1'b0};
+        end
+    endfunction
 
     wire go_in = command[7:4] == 4'd0 ? 1'b0 : command[7:4] == 4'd1 ? data > track :
                  command[7:5] == 3'b010 ? 1'b1 : command[7:5] == 3'b011 ? 1'b0 : step_in;
@@ -286,13 +378,13 @@ module floppy #(
                          command[1:0] == 2'd2 ? 8'd20 : 8'd30;
 
     wire [7:0] status = type_1 ? {~ready, protect, 1'b1, not_found, 1'b0, cyl == 7'd0, index_hole, busy} :
-                                 {~ready, protect, deleted, not_found, 1'b0, lost, drq, busy};
+                                 {~ready, protect, deleted, not_found, crc_error, lost, drq, busy};
 
     wire [7:0] q = addr[1:0] == 2'd0 ? status :
                    addr[1:0] == 2'd1 ? track :
                    addr[1:0] == 2'd2 ? sector : data;
 
-    assign dout = addr[2] ? 8'hff : ~q;
+    assign dout = addr[2] ? 8'hff : INVERTED ? ~q : q;
     assign int_n = ~(int_on & drq);
 
     initial begin
@@ -340,7 +432,7 @@ module floppy #(
                     moved <= 1'b0;
                     if (~command[7]) begin
                         state <= STEP;
-                    end else if (command[7:5] == 3'b111) begin
+                    end else if (command[7:5] == 3'b111 & ~whole) begin
                         // read or format a track
                         protect <= command[4];
                         state <= FINISH;
@@ -385,6 +477,11 @@ module floppy #(
                     end
                     4'd5: begin
                         read_only[entry[0]] <= d88[entry[0]] & table_q != 8'd0;
+                        table_addr[7:0] <= 8'h1b;
+                    end
+                    4'd7: begin
+                        // the media: 0 for 2D
+                        half[entry[0]] <= d88[entry[0]] & table_q == 8'd0;
                         state <= IDLE;
                     end
                     default: ;
@@ -528,6 +625,12 @@ module floppy #(
                             table_din <= {1'b0, |block_q, 6'd0}; // deleted
                             table_wr <= 1'b1;
                         end
+                        4'd8: begin
+                            // the status 1 of a DSK: CRC error in the data
+                            table_waddr[2:0] <= 3'd4;
+                            table_din <= {2'b00, block_q == 8'hb0, 5'd0};
+                            table_wr <= 1'b1;
+                        end
                         4'd14: begin
                             len_low <= block_q;
                             table_wr <= 1'b1;
@@ -559,7 +662,15 @@ module floppy #(
                 end else begin
                     if (index)
                         turns <= turns + 3'd1;
-                    if (slot_start & slot < sectors) begin
+                    if (whole) begin
+                        // from the index hole
+                        if (index) begin
+                            field <= GAP_1;
+                            field_left <= 11'd80;
+                            whole_item <= 5'd0;
+                            state <= WHOLE;
+                        end
+                    end else if (slot_start & slot < sectors) begin
                         item <= 6'd0;
                         step <= 4'd0;
                         sum <= d88[unit] ? 16'd16 : 16'd256;
@@ -577,12 +688,13 @@ module floppy #(
                     4'd2: id_h <= table_q;
                     4'd3: id_r <= table_q;
                     4'd4: id_n <= table_q[1:0];
+                    4'd5: id_crc <= CRC_ERRORS != 0 & table_q[5];
                     4'd6: id_deleted <= table_q[6];
                     4'd7: len_low <= table_q;
                     4'd8: begin
                         step <= 4'd1;
                         item <= item + 6'd1;
-                        if (item[4:0] == slot)
+                        if (item[4:0] == (whole ? whole_item : slot))
                             state <= CHECK;
                         else
                             sum <= sum + item_size;
@@ -595,7 +707,9 @@ module floppy #(
                 at <= track_base + {8'd0, sum};
                 left <= n_size[10:0];
                 step <= 4'd0;
-                if (type_1) begin
+                if (whole) begin
+                    state <= WHOLE;
+                end else if (type_1) begin
                     // verify
                     state <= id_c == track ? FINISH : WAIT_SECTOR;
                 end else if (read_id) begin
@@ -674,7 +788,7 @@ module floppy #(
             FETCH: begin
                 step <= step + 4'd1;
                 if (step == 4'd2)
-                    state <= track_ok ? SEND : D88_BYTE;
+                    state <= ~track_ok ? D88_BYTE : whole ? WHOLE : SEND;
             end
 
             SEND: // to the computer, a byte in each turn of the byte clock
@@ -703,6 +817,46 @@ module floppy #(
                     end
                 end
 
+            WHOLE: // a whole track to the computer
+                if (byte_tick & ~drq) begin
+                    if (field == END) begin
+                        state <= FINISH;
+                    end else begin
+                        drq <= 1'b1;
+                        data <= whole_byte;
+                        field_left <= field_left - 11'd1;
+                        if (field == ID_SYNC | field == DATA_SYNC)
+                            crc <= 16'hffff;
+                        else if (field != ID_CRC & field != DATA_CRC)
+                            crc <= next_crc(crc, whole_byte);
+                        if (field == DATA)
+                            at <= at + 24'd1;
+                        if (field_left == 11'd1) begin
+                            field <= field + 5'd1;
+                            field_left <= field_size;
+                        end
+                        if (field_left == 11'd1 ? field == DATA_ID : field == DATA) begin
+                            after <= FETCH;
+                            state <= BLOCK;
+                        end
+                        if (field_left == 11'd1 & (field == GAP_2 ? |sectors : field == GAP_4 & whole_item + 5'd1 < sectors)) begin
+                            // the next sector
+                            field <= ID_SYNC;
+                            field_left <= 11'd12;
+                            if (field == GAP_4)
+                                whole_item <= whole_item + 5'd1;
+                            item <= 6'd0;
+                            step <= 4'd0;
+                            sum <= d88[unit] ? 16'd16 : 16'd256;
+                            table_addr <= 10'h218;
+                            state <= SCAN;
+                        end else if (field_left == 11'd1 & field == GAP_2) begin
+                            field <= GAP_5;
+                            field_left <= 11'd100;
+                        end
+                    end
+                end
+
             TAKE: begin // from the computer
                 if (data_wr)
                     {taken, drq} <= 2'b10;
@@ -724,7 +878,10 @@ module floppy #(
             end
 
             NEXT:
-                if (command[4] & ~read_id) begin
+                if (read & id_crc) begin
+                    crc_error <= 1'b1;
+                    state <= FINISH;
+                end else if (command[4] & ~read_id) begin
                     // several sectors
                     sector <= sector + 8'd1;
                     turns <= 3'd0;
@@ -781,19 +938,19 @@ module floppy #(
                 endcase
             end else begin
                 type_1 <= 1'b1;
-                {protect, not_found, deleted} <= 3'd0;
+                {protect, not_found, deleted, crc_error} <= 4'd0;
             end
         end else if (cmd_wr & ~busy) begin
             command <= cmd;
             {busy, start} <= 2'b11;
-            {drq, intrq, protect, not_found, deleted, lost} <= 6'd0;
+            {drq, intrq, protect, not_found, deleted, lost, crc_error} <= 7'd0;
             type_1 <= ~cmd[7];
         end
 
         // the computer does not take or give the bytes
         if (~drq)
             late <= 3'd0;
-        else if (ms_tick & (state == SEND | state == TAKE)) begin
+        else if (ms_tick & (state == SEND | state == TAKE | state == WHOLE)) begin
             late <= late + 3'd1;
             if (&late) begin
                 lost <= 1'b1;
@@ -802,15 +959,18 @@ module floppy #(
         end
 
         if (reset) begin
-            {busy, start, drq, intrq, not_found, protect, deleted, lost} <= 8'd0;
+            {busy, start, drq, intrq, not_found, protect, deleted, lost, crc_error} <= 9'd0;
             type_1 <= 1'b1;
             step_in <= 1'b1;
             sector <= 8'd1;
             track <= 8'd0;
-            if (state != SD & state != SD_END)
+            // the new disks are read also during a reset
+            if (state == SD | state == SD_END) begin
+                if (to_block | to_track)
+                    after <= FINISH;
+            end else if (state != IDLE & state != MOUNT & state != MOUNT_CHECK) begin
                 state <= block_dirty ? FINISH : IDLE;
-            else if (to_block | to_track)
-                after <= FINISH;
+            end
         end
     end
 
