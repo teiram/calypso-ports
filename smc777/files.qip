@@ -1,0 +1,20 @@
+set_global_assignment -name SYSTEMVERILOG_FILE SonySMC777_MiSTer/rtl/smc777_kbd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SonySMC777_MiSTer/rtl/smc777_mouse.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SonySMC777_MiSTer/rtl/smc777_tape.sv
+set_global_assignment -name VERILOG_FILE SonySMC777_MiSTer/rtl/sn76496/sn76496.v
+set_global_assignment -name SEARCH_PATH SonySMC777_MiSTer/rtl
+
+set_global_assignment -name QIP_FILE ../common/T80/T80.qip
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+set_global_assignment -name SYSTEMVERILOG_FILE ../common/floppy/floppy.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE smc777.sv
+set_global_assignment -name VERILOG_FILE mc6845.v
+set_global_assignment -name VERILOG_FILE rtl/dpram.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/smc777_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/vga_lines.sv
+set_global_assignment -name SYSTEMVERILOG_FILE smc777_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE smc777.sdc

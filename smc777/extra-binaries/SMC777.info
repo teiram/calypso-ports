@@ -1,0 +1,16 @@
+Sony SMC-777
+Manufacturer: Sony
+Year:    1983
+Country: Japan
+CPU:     Z80A@4Mhz
+Memory:  64Kb + 38Kb video
+Video:   640x200 4 colors
+         320x200 16 colors
+Sound:   SN76489
+----------------------------
+F1-F5     : Function keys
+F11       : HOME
+End       : CLR
+Right Alt : Kana
+Choose a disk in drive A
+and reset to start it

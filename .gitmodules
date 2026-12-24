@@ -334,3 +334,6 @@
 [submodule "cpcplus/Amstrad_MiSTer"]
 	path = cpcplus/Amstrad_MiSTer
 	url = https://github.com/renaudguerin/Amstrad_MiSTer
+[submodule "smc777/SonySMC777_MiSTer"]
+	path = smc777/SonySMC777_MiSTer
+	url = https://github.com/MiSTer-devel/SonySMC777_MiSTer
