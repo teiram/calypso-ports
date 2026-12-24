@@ -40,10 +40,12 @@
 module pll (
 	inclk0,
 	c0,
+	c1,
 	locked);
 
 	input	  inclk0;
 	output	  c0;
+	output	  c1;
 	output	  locked;
 
 	wire [4:0] sub_wire0;
@@ -51,6 +53,7 @@ module pll (
 	wire [0:0] sub_wire5 = 1'h0;
 	wire [0:0] sub_wire1 = sub_wire0[0:0];
 	wire  c0 = sub_wire1;
+	wire  c1 = sub_wire0[1];
 	wire  locked = sub_wire2;
 	wire  sub_wire3 = inclk0;
 	wire [1:0] sub_wire4 = {sub_wire5, sub_wire3};
@@ -99,6 +102,10 @@ module pll (
 		altpll_component.clk0_duty_cycle = 50,
 		altpll_component.clk0_multiply_by = 7,
 		altpll_component.clk0_phase_shift = "0",
+		altpll_component.clk1_divide_by = 1,
+		altpll_component.clk1_duty_cycle = 50,
+		altpll_component.clk1_multiply_by = 7,
+		altpll_component.clk1_phase_shift = "-2000",
 		altpll_component.compensate_clock = "CLK0",
 		altpll_component.inclk0_input_frequency = 83333,
 		altpll_component.intended_device_family = "Cyclone 10 LP",
@@ -132,7 +139,7 @@ module pll (
 		altpll_component.port_scanread = "PORT_UNUSED",
 		altpll_component.port_scanwrite = "PORT_UNUSED",
 		altpll_component.port_clk0 = "PORT_USED",
-		altpll_component.port_clk1 = "PORT_UNUSED",
+		altpll_component.port_clk1 = "PORT_USED",
 		altpll_component.port_clk2 = "PORT_UNUSED",
 		altpll_component.port_clk3 = "PORT_UNUSED",
 		altpll_component.port_clk4 = "PORT_UNUSED",

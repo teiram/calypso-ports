@@ -6,14 +6,12 @@
 # SDC); keep the two in sync. Port-specific constraints live in the footer.
 #
 # Port notes:
-#   1. The PLL (`pll`, ALTPLL) has a single output: clk[0] = 12 MHz * 7 = 84 MHz.
-#      Upstream's VGA-on-clk[1] output delays therefore do not apply here (VGA is
-#      driven from clk[0] and false-pathed). The core instead runs on the gated
+#   1. The PLL (`pll`, ALTPLL) has two outputs of 12 MHz * 7 = 84 MHz: clk[0] for
+#      the core and clk[1], 2 ns earlier, for SDRAM_CLK. The core runs on the gated
 #      28 MHz clock `fclk = clk & ce` (tsconf.v:354), which TimeQuest analyses as
-#      clk[0], while the SDRAM FSM runs on the ungated clk[0] and `sdram.v` drives
-#      SDRAM_CLK from fabric. The core -> SDRAM command capture is consequently a
-#      clk[0]-to-clk[0] crossing here and is given upstream's multicycle in the
-#      footer (see "SDRAM command capture").
+#      clk[0], while the SDRAM FSM runs on the ungated clk[0]. The core -> SDRAM
+#      command capture is consequently a clk[0]-to-clk[0] crossing here and is given
+#      upstream's multicycle in the footer (see "SDRAM command capture").
 #   2. CLOCK_50 is not used (the board clocks the design from CLK12M).
 #   3. I2S_AUDIO, USE_AUDIO_IN and BIG_OSD are on and NO_DIRECT_UPLOAD is on, so
 #      there is no SPI_SS4 port; the get_ports call for it is a no-op.
@@ -65,17 +63,20 @@ set_input_delay -add_delay -clock_fall -clock [get_clocks {SPI_SCK}] 1.000 [get_
 set_output_delay -add_delay -clock_fall -clock [get_clocks {SPI_SCK}] 1.000 [get_ports {SPI_DO}]
 
 # ---- SDRAM -------------------------------------------------------------------
-# Read side (SDRAM_DQ driven by the SDRAM, sampled on clk[0]).
-set_input_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
-set_input_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+# SDRAM_CLK is clk[1], 2 ns earlier than clk[0], the clock of the controller.
+set sdram_clk ${pll_base}|clk[1]
 
-# Write side. -max 1.5 models the SDRAM access time; -min 1.0 models the SDRAM
-# hold time (tDH ~1ns). NOTE on polarity: a MORE negative -min TIGHTENS hold
-# (the -min delay is subtracted from the data required time), so relaxing hold
-# means making -min MORE positive. -0.8 failed on ports generating SDRAM_CLK in
-# fabric (`assign SDRAM_CLK = clk`, which this port does); 1.0 passes.
-set_output_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
-set_output_delay -clock [get_clocks ${pll_base}|clk[0]] -reference_pin [get_ports {SDRAM_CLK}] -min 1.0 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+# Read side (SDRAM_DQ driven by the SDRAM, sampled on clk[0]).
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 6.4 [get_ports SDRAM_DQ[*]]
+set_input_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
+
+# The data is taken at the second edge of clk[0] after the one of SDRAM_CLK.
+set_multicycle_path -from [get_clocks $sdram_clk] -to [get_clocks ${pll_base}|clk[0]] -setup -end 2
+
+# Write side: 1.5 ns is the setup time of the SDRAM and 0.8 ns its hold time, as a
+# negative -min. Don't raise it if hold fails: move SDRAM_CLK earlier.
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+set_output_delay -clock [get_clocks $sdram_clk] -reference_pin [get_ports {SDRAM_CLK}] -min -0.8 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
 
 set_false_path -to [get_ports {SDRAM_CLK}]
 
@@ -128,6 +129,11 @@ set_multicycle_path -to {tsconf|CPU|*} -hold 1
 set_multicycle_path -to {tsconf|gs_top|gs|CPU|*} -setup 2
 set_multicycle_path -to {tsconf|gs_top|gs|CPU|*} -hold 1
 
+# Turbosound. All of it runs on the gated `fclk`, so its registers are three clk[0]
+# cycles apart; two are enough and match the constraints above.
+set_multicycle_path -from {tsconf|turbosound|*} -to {tsconf|turbosound|*} -setup 2
+set_multicycle_path -from {tsconf|turbosound|*} -to {tsconf|turbosound|*} -hold 1
+
 # SDRAM command capture. `sdram` is clocked by the *ungated* clk (tsconf.v:450
 # `.clk(clk)`), so its FSM runs at clk[0] = 84 MHz, but the commands it captures
 # (Ar1/Ar2, dqm1/dqm2, rq1/rq2, rd1/rd2) are driven by the core, which runs on
@@ -162,7 +168,7 @@ set_multicycle_path -to {tsconf|sdram|Ar1[*] tsconf|sdram|Ar2[*] tsconf|sdram|dq
 # MIDI output. serial_packer asserts `serial_strobe_out` once per MIDI frame,
 # and user_io.v clocks its serial FIFO write pointer directly from that strobe
 # (always @(posedge serial_strobe ...)), so Quartus infers a clock. The strobe
-# comes ~1.02 * 84 MHz / 31250 = 2742 clk[0] cycles apart; model it as a divided
+# comes at least 10 * 84 MHz / 31250 = 26880 clk[0] cycles apart; model it as a divided
 # clock (1024 is conservative) so the path into the FIFO is analysed rather than
 # reported as unconstrained. The target must be named as a *register*
 # (get_registers); the same name via get_pins does not match and the whole

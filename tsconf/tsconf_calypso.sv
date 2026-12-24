@@ -139,10 +139,12 @@ wire st_out0 = ~status[6];
 /////////////////  CLOCKS  ////////////////////////
 
 wire clk_sys;
+wire clk_sdram; // clk_sys, 2 ns earlier
 wire pll_locked;
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
+    .c1(clk_sdram),
     .locked(pll_locked)
 );
 
@@ -154,6 +156,8 @@ always @(negedge clk_sys) begin
     if(div == 2) div <= 0;
     ce_28m <= !div;
 end
+
+assign SDRAM_CLK = clk_sdram;
 
 //////////////////   MIST ARM I/O   ///////////////////
 wire  [31:0] joystick_0;
@@ -354,7 +358,7 @@ tsconf tsconf
     .SDRAM_nRAS(SDRAM_nRAS),
     .SDRAM_CKE(SDRAM_CKE),
     .SDRAM_nCS(SDRAM_nCS),
-    .SDRAM_CLK(SDRAM_CLK),
+    .SDRAM_CLK(),
 
     .VRED(R),
     .VGRN(G),
