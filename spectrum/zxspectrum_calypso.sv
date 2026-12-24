@@ -23,11 +23,11 @@ module zxspectrum_calypso(
 `endif
 
     output [7:0] LED,
-    output [VGA_BITS-1:0] VGA_R,
-    output [VGA_BITS-1:0] VGA_G,
-    output [VGA_BITS-1:0] VGA_B,
-    output VGA_HS,
-    output VGA_VS,
+    output reg [VGA_BITS-1:0] VGA_R,
+    output reg [VGA_BITS-1:0] VGA_G,
+    output reg [VGA_BITS-1:0] VGA_B,
+    output reg VGA_HS,
+    output reg VGA_VS,
 
     input SPI_SCK,
     inout SPI_DO,
@@ -147,6 +147,8 @@ localparam CONF_STR = {
     "O34,Joystick 2,Sinclair I,Sinclair II,Kempston,Cursor;",
     "O6,Fast tape load,On,Off;",
     "OFG,Scandoubler Fx,None,CRT 25%,CRT 50%,CRT 75%;",
+    "OST,Video Output,VGA,Composite PAL,Composite NTSC,Composite Mono;",
+    "OU,Composite Filter,Off,On;",
     "ODE,Features,ULA+ & Timex,ULA+,Timex,None;",
     "OHI,MMC Card,Off,divMMC,ZXMMC,divMMC+ESXDOS;",
     "OKL,General Sound,512KB,1MB,2MB,Disabled;",
@@ -176,6 +178,8 @@ wire       st_out0        = status[22];
 wire [2:0] st_cpu_freq    = status[25:23];
 wire       st_covox       = status[26];
 wire       st_dandanator  = status[27];
+wire [1:0] st_composite   = status[29:28];
+wire       st_trap        = status[30];
 
 ////////////////////   CLOCKS   ///////////////////
 wire clk_sys /* synthesis keep */;
@@ -765,13 +769,23 @@ assign gs_mem_ready = (gs_sdram_ack == gs_sdram_req) & ~new_gs_mem_req;
 // VRAM
 wire vram_sel = (ram_addr[20:16] == 1) & ram_addr[14] & ~dma & ~tape_req;
 
+reg [14:0] vram_wr_addr;
+reg  [7:0] vram_din;
+reg        vram_we;
+
+always @(posedge clk_sys) begin
+    vram_wr_addr <= {ram_addr[15], ram_addr[13:0]};
+    vram_din <= ram_din;
+    vram_we <= ram_we & vram_sel;
+end
+
 vram vram
 (
     .clock(clk_sys),
 
-    .wraddress({ram_addr[15], ram_addr[13:0]}),
-    .data(ram_din),
-    .wren(ram_we & vram_sel),
+    .wraddress(vram_wr_addr),
+    .data(vram_din),
+    .wren(vram_we),
 
     .rdaddress(vram_addr),
     .q(vram_dout)
@@ -1067,8 +1081,24 @@ sp0256 sp0256 (
 );
 
 // Final audio signal mixing
-wire [15:0] audio_mix_l = {~gs_l[14], gs_l[13:0]} + {1'd0, psg_left,  3'd0} + {2'd0, sd_l0, 4'd0} + {2'd0, sd_l1, 4'd0} + {3'd0, ear_out, mic_out, tape_in, 9'd0} + {sp0256_out, 4'd0};
-wire [15:0] audio_mix_r = {~gs_r[14], gs_r[13:0]} + {1'd0, psg_right, 3'd0} + {2'd0, sd_r0, 4'd0} + {2'd0, sd_r1, 4'd0} + {3'd0, ear_out, mic_out, tape_in, 9'd0} + {sp0256_out, 4'd0};
+reg [15:0] audio_a_l;
+reg [15:0] audio_a_r;
+reg [15:0] audio_b_l;
+reg [15:0] audio_b_r;
+reg [15:0] audio_c;
+reg [15:0] audio_mix_l;
+reg [15:0] audio_mix_r;
+
+always @(posedge clk_sys) begin
+    audio_a_l <= {~gs_l[14], gs_l[13:0]} + {1'd0, psg_left, 3'd0};
+    audio_b_l <= {2'd0, sd_l0, 4'd0} + {2'd0, sd_l1, 4'd0};
+    audio_a_r <= {~gs_r[14], gs_r[13:0]} + {1'd0, psg_right, 3'd0};
+    audio_b_r <= {2'd0, sd_r0, 4'd0} + {2'd0, sd_r1, 4'd0};
+    audio_c <= {3'd0, ear_out, mic_out, tape_in, 9'd0} + {sp0256_out, 4'd0};
+
+    audio_mix_l <= audio_a_l + audio_b_l + audio_c;
+    audio_mix_r <= audio_a_r + audio_b_r + audio_c;
+end
 
 
 ////////////////////   VIDEO   ///////////////////
@@ -1100,7 +1130,11 @@ wire       ula_nWR;
 
 ULA ULA(.*, .nPortRD(), .nPortWR(ula_nWR), .din(cpu_dout), .page_ram(page_ram[2:0]));
 
-mist_video #(.COLOR_DEPTH(3), .SD_HCNT_WIDTH(11), .OUT_COLOR_DEPTH(VGA_BITS), .BIG_OSD(BIG_OSD)) mist_video (
+wire       composite_on = |st_composite;
+wire [VGA_BITS-1:0] video_r, video_g, video_b;
+wire       video_hs, video_vs;
+
+mist_video #(.COLOR_DEPTH(3), .SD_HCNT_WIDTH(11), .OSD_WIDE_15K(1'b1), .OSD_COLOR(3'd1), .OUT_COLOR_DEPTH(VGA_BITS), .BIG_OSD(BIG_OSD)) mist_video (
     .clk_sys     ( clk_sys    ),
 
     // OSD SPI interface
@@ -1115,11 +1149,11 @@ mist_video #(.COLOR_DEPTH(3), .SD_HCNT_WIDTH(11), .OUT_COLOR_DEPTH(VGA_BITS), .B
     .ce_divider  ( 3'd7       ),
 
     // 0 = HVSync 31KHz, 1 = CSync 15KHz
-    .scandoubler_disable ( scandoubler_disable ),
+    .scandoubler_disable ( scandoubler_disable | composite_on ),
     // disable csync without scandoubler
-    .no_csync    ( no_csync   ),
+    .no_csync    ( no_csync & ~composite_on ),
     // YPbPr always uses composite sync
-    .ypbpr       ( ypbpr      ),
+    .ypbpr       ( ypbpr & ~composite_on ),
     // Rotate OSD [0] - rotate [1] - left or right
     .rotate      ( 2'b00      ),
     // composite-like blending
@@ -1134,12 +1168,40 @@ mist_video #(.COLOR_DEPTH(3), .SD_HCNT_WIDTH(11), .OUT_COLOR_DEPTH(VGA_BITS), .B
     .VSync       ( VSync      ),
 
     // MiST video output signals
-    .VGA_R       ( VGA_R      ),
-    .VGA_G       ( VGA_G      ),
-    .VGA_B       ( VGA_B      ),
-    .VGA_VS      ( VGA_VS     ),
-    .VGA_HS      ( VGA_HS     )
+    .VGA_R       ( video_r    ),
+    .VGA_G       ( video_g    ),
+    .VGA_B       ( video_b    ),
+    .VGA_VS      ( video_vs   ),
+    .VGA_HS      ( video_hs   )
 );
+
+// The RCA output shares its pins with the VGA
+wire       composite_csync;
+wire [3:0] composite_lum;
+
+composite #(.CLK_HZ(112_000_000), .BITS(VGA_BITS)) composite (
+    .clk         ( clk_sys    ),
+    .ntsc        ( st_composite == 2'd2 ),
+    .mono        ( st_composite == 2'd3 ),
+    .trap        ( st_trap    ),
+
+    .r           ( video_r    ),
+    .g           ( video_g    ),
+    .b           ( video_b    ),
+    .cs_n        ( video_hs   ),
+    .hs          ( HSync      ),
+
+    .csync       ( composite_csync ),
+    .lum         ( composite_lum   )
+);
+
+always_ff @(posedge clk_sys) begin
+    VGA_R  <= composite_on ? 4'd0 : video_r;
+    VGA_G  <= composite_on ? {2'd0, composite_lum[1:0]} : video_g;
+    VGA_B  <= composite_on ? {2'd0, composite_lum[3:2]} : video_b;
+    VGA_HS <= composite_on ? composite_csync : video_hs;
+    VGA_VS <= composite_on | video_vs;
+end
 
 `ifdef I2S_AUDIO
 i2s i2s (

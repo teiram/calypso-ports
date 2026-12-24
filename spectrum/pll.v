@@ -111,7 +111,7 @@ module pll (
 		altpll_component.clk0_divide_by = 3,
 		altpll_component.clk0_duty_cycle = 50,
 		altpll_component.clk0_multiply_by = 28,
-		altpll_component.clk0_phase_shift = "0",
+		altpll_component.clk0_phase_shift = "-2232",
 		altpll_component.clk1_divide_by = 3,
 		altpll_component.clk1_duty_cycle = 50,
 		altpll_component.clk1_multiply_by = 28,
