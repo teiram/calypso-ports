@@ -102,7 +102,7 @@ module opll2midi_conv #(
             4'd11: gm_prog = 6;    // Harpsichord
             4'd12: gm_prog = 11;   // Vibraphone
             4'd13: gm_prog = 38;   // Synthesizer Bass
-            4'd14: gm_prog = 32;   // Acoustic Bass
+            4'd14: gm_prog = 33;   // Acoustic Bass -> Finger Bass (sostiene como el del OPLL)
             default: gm_prog = 27; // Electric Guitar -> Clean Guitar
         endcase
     endfunction
@@ -130,13 +130,14 @@ module opll2midi_conv #(
         u_vel  <= u_vel_c;  u_mod    <= u_mod_c;
     end
 
-    // velocidad de los 15 instrumentos de fábrica (valores propios)
+    // velocidad de los 15 instrumentos de fábrica: niveles medidos en el YM2413 frente al
+    // sintetizador de calypso-firmware, con el PSG como referencia
     function [6:0] preset_vel(input [3:0] i);
         case (i)
-            4'd1: preset_vel = 90;   4'd2: preset_vel = 95;   4'd3: preset_vel = 110;  4'd4: preset_vel = 95;
-            4'd5: preset_vel = 100;  4'd6: preset_vel = 95;   4'd7: preset_vel = 112;  4'd8: preset_vel = 90;
-            4'd9: preset_vel = 100;  4'd10: preset_vel = 105; 4'd11: preset_vel = 115; 4'd12: preset_vel = 90;
-            4'd13: preset_vel = 90;  4'd14: preset_vel = 90;  4'd15: preset_vel = 90;  default: preset_vel = 100;
+            4'd1: preset_vel = 58;   4'd2: preset_vel = 110;  4'd3: preset_vel = 117;  4'd4: preset_vel = 93;
+            4'd5: preset_vel = 90;   4'd6: preset_vel = 93;   4'd7: preset_vel = 112;  4'd8: preset_vel = 101;
+            4'd9: preset_vel = 78;   4'd10: preset_vel = 91;  4'd11: preset_vel = 73;  4'd12: preset_vel = 117;
+            4'd13: preset_vel = 70;  4'd14: preset_vel = 102; 4'd15: preset_vel = 124; default: preset_vel = 100;
         endcase
     endfunction
 

@@ -278,12 +278,13 @@ module msx2midi #(
                 c = ich(t / 13);
                 s = t % 13;
                 case (s)
-                    0:  init_rom = {2'd2, 4'hC, c, (c < 3) ? 8'd80 : 8'd0, 8'd0};        // programa
+                    // PSG: programa 80, variación 1 de GS (un solo oscilador); el banco va antes
+                    0:  init_rom = (c < 3) ? {2'd3, 4'hB, c, 8'd0, 8'd1} : {2'd2, 4'hC, c, 8'd0, 8'd0};
                     1:  init_rom = {2'd3, 4'hB, c, 8'd7,  8'd100};
                     2:  init_rom = {2'd3, 4'hB, c, 8'd10, ipan(c)};
                     3:  init_rom = {2'd3, 4'hB, c, 8'd91, (c < 3) ? 8'd0 : 8'd32};       // reverb
-                    4:  init_rom = {2'd3, 4'hB, c, 8'd93, 8'd0};
-                    5:  init_rom = {2'd3, 4'hB, c, 8'd11, 8'd0};
+                    4:  init_rom = (c < 3) ? {2'd2, 4'hC, c, 8'd80, 8'd0} : {2'd3, 4'hB, c, 8'd93, 8'd0};
+                    5:  init_rom = {2'd3, 4'hB, c, 8'd11, (EXPR_CC == 11) ? 8'd0 : 8'd127}; // con CC#7 la expresión va al máximo
                     6:  init_rom = {2'd3, 4'hB, c, 8'd101, 8'd0};                        // RPN 0/0
                     7:  init_rom = {2'd3, 4'hB, c, 8'd100, 8'd0};
                     8:  init_rom = {2'd3, 4'hB, c, 8'd6,  8'd2};                         // +-2 semitonos

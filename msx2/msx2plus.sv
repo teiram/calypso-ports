@@ -206,6 +206,7 @@ wire        uart_sel = status[10];
 wire locked;
 wire clk_sys;
 wire memclk;
+wire sdramclk; // memclk, 2 ns earlier
 `ifdef USE_HDMI
 wire hdmiclk;
 `endif
@@ -214,13 +215,11 @@ pll pll(
     .inclk0(CLK12M),
     .c0(memclk),
     .c1(clk_sys),
-`ifdef USE_HDMI
-    .c2(hdmiclk),
-`endif
+    .c2(sdramclk),
     .locked(locked)
 );
 
-assign SDRAM_CLK = memclk;
+assign SDRAM_CLK = sdramclk;
 
 //////////////////   MiST I/O   ///////////////////
 wire  [7:0] joy_0;
