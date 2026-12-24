@@ -16,14 +16,29 @@ You can find a sample image as [menu.rom](menu.rom) in this folder, which would 
 The **Background** submenu selects what is shown behind the OSD:
 
 - **Type**: Waterfall (default), Matrix ("digital rain"), Sea (waves that
-  sway left and right and water coming and going on a sandy shore), Classic
-  (the original background) or File (the MENU.ROM picture or a BMP loaded
+  sway left and right and water coming and going on a sandy shore), Snow (a
+  Christmas night with falling snow, a tree with lights, the ship
+  Calypso in the bay and the sleigh of Santa Claus from time to time), Classic (the original background) or File (the MENU.ROM picture or a BMP loaded
   with *Change background*; Classic if there is none). By @shaeon
 - **Speed**: animation speed of every background except File: Normal, Slow,
   Very slow or Fast.
 - **Calypso Logo**: On / Off. The red "Calypso" logo from menu.rom is drawn in
   the bottom right corner of every background except File (the picture
   already has it).
+
+  *Ramps* and *Dark ramps* are test pictures for the **Dither** option.
+
+# Dither
+
+The VGA output has 16 levels of each color. The **Dither** option mixes neighbouring
+levels in a fine pattern to show many more, so gradients look smooth:
+
+- **2x2** (default): 61 levels, still picture.
+- **2x2 2 frames**: 121 levels, alternating two patterns. It may flicker slightly.
+- **4x4**: 241 levels, still picture with a coarser pattern.
+- **Compare**: the screen in four parts, from left to right: Off, 2x2, 2x2 2 frames
+  and 4x4.
+- **Off**: the 16 levels of the VGA output.
 
 # LCD clock
 
@@ -56,6 +71,8 @@ USB RTC based on a Raspberry Pi Pico. On the Calypso it needs a firmware with
 USB RTC support.
 
 # Changelog
+- 0.8. Snow background, for Christmas. SDRAM timing fixed
+- 0.7. Dither option for smoother colors, Ramps and Dark ramps backgrounds
 - 0.6. Animated backgrounds (Waterfall, Matrix, Sea) with speed option and Calypso logo; File/animated selection. LCD clock when a USB RTC is present, with size, segment style, weekday, panel, shadow, position, date format and color options
 - 0.5. Configurable OSD position and color
 - 0.4. The KITT mode

@@ -96,8 +96,9 @@ localparam CONF_STR = {
     "O57,OSD HPos,0,-64,-48,-32,-16,+16,+32,+48;",
     "O8A,OSD VPos,0,-64,-48,-32,-16,+16,+32,+48;",
     "OBD,OSD Color,Black,Blue,Green,Cyan,Red,Magenta,Yellow,White;",
+    "Oac,Dither,2x2,2x2 2 frames,4x4,Compare,Off;",
     "P2,Background;",
-    "P2OMO,Type,Waterfall,Matrix,Sea,Classic,File;",
+    "P2OMO,Type,Waterfall,Matrix,Sea,Classic,File,Ramps,Dark ramps,Snow;",
     "P2OPQ,Speed,Normal,Slow,Very slow,Fast;",
     "P2OR,Calypso Logo,On,Off;",
     "P1,Clock;",
@@ -114,12 +115,14 @@ localparam CONF_STR = {
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
 wire clk_x2, clk_pix, clk_sys, clk_ram, pll_locked;
+wire clk_sdram; // clk_ram, 2 ns earlier
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_ram),
     .c1(clk_sys),
     .c2(clk_x2),
     .c3(clk_pix),
+    .c4(clk_sdram),
     .locked(pll_locked)
 );
 
@@ -303,7 +306,7 @@ always @(posedge clk_ram) begin
     cpu1_addr <= (((line_max - 1'd1 - vc) * 640) + hc) << 2;
 end
 
-assign SDRAM_CLK = clk_ram;
+assign SDRAM_CLK = clk_sdram;
 assign SDRAM_CKE = 1;
 
 sdram #(.MHZ(100)) sdram(
@@ -459,6 +462,39 @@ sea_bg sea_bg (
     .b(sea_b)
 );
 
+///// Snow background
+wire [7:0] snow_r;
+wire [7:0] snow_g;
+wire [7:0] snow_b;
+
+snow_bg snow_bg(
+    .clk(clk_pix),
+    .hc(hc),
+    .vc(vc),
+    .line_max(line_max),
+    .frame(anim),
+
+    .r(snow_r),
+    .g(snow_g),
+    .b(snow_b)
+);
+
+///// Ramps background
+wire [7:0] ramps_r;
+wire [7:0] ramps_g;
+wire [7:0] ramps_b;
+
+ramps_bg ramps_bg(
+    .clk(clk_pix),
+    .hc(hc),
+    .vc(vc),
+    .dark(bg_sel == 3'd6),
+
+    .r(ramps_r),
+    .g(ramps_g),
+    .b(ramps_b)
+);
+
 ///// Calypso logo (on the animated and classic backgrounds)
 wire [1:0] logo_a;
 
@@ -470,26 +506,41 @@ calypso_logo calypso_logo (
     .alpha(logo_a)
 );
 
+// snow on the letters in the snow background: the shape of the logo two lines above it
+wire [1:0] logo_snow;
+
+calypso_logo calypso_logo_snow (
+    .clk(clk_pix),
+    .hc(hc),
+    .vc(vc + 9'd2),
+    .line_max(line_max),
+    .alpha(logo_snow)
+);
+
 // Background type: 0 waterfall, 1 matrix, 2 sea, 3 classic, 4 file (MENU.ROM
-// or a loaded BMP; classic if there is none)
+// or a loaded BMP; classic if there is none), 5 ramps, 6 dark ramps, 7 snow
 wire [2:0] bg_sel   = status[24:22];
-wire       animated = (bg_sel <= 3'd2);
+wire       ramps    = (bg_sel == 3'd5) || (bg_sel == 3'd6);
+wire       animated = (bg_sel <= 3'd2) || (bg_sel >= 3'd5);
 wire       use_file = (bg_sel == 3'd4) && bmp_loaded;
 // the logo goes on every background except a picture file (it has its own)
-wire       show_logo = !use_file && ~status[27];
+wire       show_logo = !use_file && !ramps && ~status[27];
 
 reg [7:0] anim_r, anim_g, anim_b;
 always @(*) begin
     case (bg_sel)
         3'd1:    {anim_r, anim_g, anim_b} = {mx_r,  mx_g,  mx_b};
         3'd2:    {anim_r, anim_g, anim_b} = {sea_r, sea_g, sea_b};
+        3'd5, 3'd6: {anim_r, anim_g, anim_b} = {ramps_r, ramps_g, ramps_b};
+        3'd7:    {anim_r, anim_g, anim_b} = {snow_r, snow_g, snow_b};
         default: {anim_r, anim_g, anim_b} = {wf_r,  wf_g,  wf_b};
     endcase
 end
 
 // logo blending: red as in menu.rom, 2-bit alpha
 localparam [7:0] LOGO_R = 8'd226, LOGO_G = 8'd0, LOGO_B = 8'd17;
-wire [1:0] la = show_logo ? logo_a : 2'd0;
+wire letter_snow = (bg_sel == 3'd7) && !logo_a[1] && logo_snow[1];
+wire [1:0] la = !show_logo ? 2'd0 : letter_snow ? 2'd3 : logo_a;
 
 function automatic [7:0] blend(input [7:0] bg, input [7:0] fg, input [1:0] a);
     reg [9:0] t;
@@ -504,13 +555,17 @@ function automatic [7:0] blend(input [7:0] bg, input [7:0] fg, input [1:0] a);
     end
 endfunction
 
-wire [7:0] base_r = animated ? anim_r : use_file ? cpu_q[23:16] : comp_v;
-wire [7:0] base_g = animated ? anim_g : use_file ? cpu_q[15: 8] : comp_v;
-wire [7:0] base_b = animated ? anim_b : use_file ? cpu_q[ 7: 0] : comp_v;
+// the picture leaves the clock of the SDRAM here
+reg [23:0] picture;
+always @(posedge clk_pix) picture <= cpu_q[23:0];
 
-wire [7:0] bg_r = blend(base_r, LOGO_R, la);
-wire [7:0] bg_g = blend(base_g, LOGO_G, la);
-wire [7:0] bg_b = blend(base_b, LOGO_B, la);
+wire [7:0] base_r = animated ? anim_r : use_file ? picture[23:16] : comp_v;
+wire [7:0] base_g = animated ? anim_g : use_file ? picture[15: 8] : comp_v;
+wire [7:0] base_b = animated ? anim_b : use_file ? picture[ 7: 0] : comp_v;
+
+wire [7:0] bg_r = blend(base_r, letter_snow ? 8'd255 : LOGO_R, la);
+wire [7:0] bg_g = blend(base_g, letter_snow ? 8'd255 : LOGO_G, la);
+wire [7:0] bg_b = blend(base_b, letter_snow ? 8'd255 : LOGO_B, la);
 
 ///// LCD clock (only shown when the firmware sends the time from a USB RTC)
 wire       clock_active;
@@ -558,11 +613,18 @@ wire [7:0] R_in = clock_mix(bg_r, clock_r, clock_a);
 wire [7:0] G_in = clock_mix(bg_g, clock_g, clock_a);
 wire [7:0] B_in = clock_mix(bg_b, clock_b, clock_a);
 
+wire [7:0] mist_r;
+wire [7:0] mist_g;
+wire [7:0] mist_b;
+wire mist_hs;
+wire mist_vs;
+wire mist_hb;
+
 mist_video #(
     .COLOR_DEPTH(8),
     .SD_HCNT_WIDTH(10),
     .OSD_AUTO_CE(0),
-    .OUT_COLOR_DEPTH(VGA_BITS),
+    .OUT_COLOR_DEPTH(8),
     .USE_BLANKS(1),
     .BIG_OSD(BIG_OSD)
 ) mist_video (
@@ -577,11 +639,12 @@ mist_video #(
     .VBlank(VBlank),
     .HSync(scandoubler_disable ? ~HSync : ~HSync_VGA),
     .VSync(~VSync),
-    .VGA_R(VGA_R),
-    .VGA_G(VGA_G),
-    .VGA_B(VGA_B),
-    .VGA_VS(VGA_VS),
-    .VGA_HS(VGA_HS),
+    .VGA_R(mist_r),
+    .VGA_G(mist_g),
+    .VGA_B(mist_b),
+    .VGA_VS(mist_vs),
+    .VGA_HS(mist_hs),
+    .VGA_HB(mist_hb),
     .ce_divider(1'b1),
     .rotate({rotate[0], |rotate}),
     .blend(1'b0),
@@ -594,5 +657,52 @@ mist_video #(
     .no_csync(no_csync)
 );
 
+// Compare: a quarter of the screen for each mode of vga_dither, off at the left
+reg pix_ce = 1'b0;
+reg [7:0] quarter_cnt = 8'd0;
+reg [1:0] quarter = 2'd0;
+always @(posedge clk_x2) begin
+    // without the scandoubler a pixel takes two clocks
+    pix_ce <= mist_hb | ~pix_ce | ~scandoubler_disable;
+    if (mist_hb) begin
+        quarter_cnt <= 8'd0;
+        quarter <= 2'd0;
+    end else if (pix_ce) begin
+        quarter_cnt <= quarter_cnt + 8'd1;
+        if (quarter_cnt == 8'd159) begin
+            quarter_cnt <= 8'd0;
+            quarter <= quarter + 2'd1;
+        end
+    end
+end
+
+reg [1:0] dither_mode;
+always @(*) begin
+    case (status[38:36])
+        3'd0: dither_mode = 2'd1;
+        3'd1: dither_mode = 2'd2;
+        3'd2: dither_mode = 2'd3;
+        3'd3: dither_mode = quarter;
+        default: dither_mode = 2'd0;
+    endcase
+end
+
+vga_dither vga_dither(
+    .clk(clk_x2),
+    .ce(pix_ce),
+    .mode(dither_mode),
+
+    .r_in(mist_r),
+    .g_in(mist_g),
+    .b_in(mist_b),
+    .hs_in(mist_hs),
+    .vs_in(mist_vs),
+
+    .r_out(VGA_R),
+    .g_out(VGA_G),
+    .b_out(VGA_B),
+    .hs_out(VGA_HS),
+    .vs_out(VGA_VS)
+);
 
 endmodule
