@@ -130,6 +130,7 @@ localparam CONF_STR = {
     "OC,TF-20 Floppy Unit,Off,On;",
     `SEP
     "S0U,VHDRAM,Battery RAM;",
+    "ODE,External Display,Off,32x16,80x24;",
     "O8,Memory,32 KB,16 KB;",
     "O9B,Country,USA,France,Germany,England,Denmark,Sweden,Italy,Spain;",
     `SEP
@@ -292,6 +293,8 @@ machine machine(
     .country(status[11:9]),
     .expansion_ram(~status[8]),
     .tf20_on(status[12]),
+    .ext_on(|status[14:13]),
+    .ext_wide(status[14]),
     .rtc(rtc),
 
     .tape_micro(status[2]),

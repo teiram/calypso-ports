@@ -3,6 +3,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301_timer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301_sci.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_lcd_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/epsp_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_display.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_microcassette.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_tape_player.sv
 set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80_alu.vhd

@@ -3,7 +3,7 @@
 module tb #(parameter CE_INC = 32'h0c9539b9) (
     input clk, input init, input reset, input rom_download, input ioctl_wr, input [24:0] ioctl_addr, input [7:0] ioctl_dout,
     input [10:0] ps2_key, input release_keys, input [2:0] country, input expansion_ram, input [63:0] rtc, input tape_micro, input tape_rewind,
-    input tf20_on, input [3:0] img_mounted, input [63:0] img_size, output [31:0] sd_lba, output [3:0] sd_rd, output [3:0] sd_wr, input sd_ack,
+    input tf20_on, input ext_on, input ext_wide, input [3:0] img_mounted, input [63:0] img_size, output [31:0] sd_lba, output [3:0] sd_rd, output [3:0] sd_wr, input sd_ack,
     input [8:0] sd_buff_addr, input [7:0] sd_buff_dout, output [7:0] sd_buff_din, input sd_buff_wr,
     output hs, output vs, output hb, output vb, output [7:0] r, output [7:0] g, output [7:0] b, output piezo, output tape_running, output floppy_busy, output e_ce, output [15:0] pc0, output [15:0] pc1);
     wire [12:0] a; wire [15:0] d; wire ml, mh, cs, ras, cas, we, cke; wire [1:0] ba;

@@ -1,6 +1,6 @@
 // sim rom ram|- tape|- seconds prefix t1,t2.. [time:key ...]
 // A key is a PS/2 code in hex (15a: with E0), "s" before it adds Shift and "c" Ctrl, or =text to type it.
-// The pictures are prefixN.ppm. env MICRO=1: microcassette, A=image B=image: disks of the TF-20, SAVE=prefix: writes the images at the end, COUNTRY=n, NOEXP=1
+// The pictures are prefixN.ppm. env MICRO=1: microcassette, A=image B=image: disks of the TF-20, EXT=32|80: external display, SAVE=prefix: writes the images at the end, COUNTRY=n, NOEXP=1
 #include "Vtb.h"
 #include "verilated.h"
 #include <cstdio>
@@ -19,7 +19,7 @@ int main(int c,char **v){
  static Vtb t; V rom=rd(v[1]); V img[4]={rd(v[2]),rd(v[3]),rd(getenv("A")?getenv("A"):"-"),rd(getenv("B")?getenv("B"):"-")}; double S=atof(v[4]); std::vector<double> ts; for(char*p=strtok(strdup(v[6]),",");p;p=strtok(0,","))ts.push_back(atof(p)); size_t ti=0;
  struct K{double t;int code;bool down;}; std::deque<K> ks; auto press=[&](double T,int k){ if(k&0x1000)ks.push_back({T,0x12,true}); if(k&0x2000)ks.push_back({T,0x14,true}); ks.push_back({T+.01,k&0x1ff,true}); ks.push_back({T+.06,k&0x1ff,false}); if(k&0x1000)ks.push_back({T+.07,0x12,false}); if(k&0x2000)ks.push_back({T+.07,0x14,false}); };
  for(int i=7;i<c;i++){char*q=strchr(v[i],':')+1; double T=atof(v[i]); if(*q=='='){for(q++;*q;q++,T+=.1)press(T,ascii(*q));} else {int m=0;for(;*q=='s'||*q=='C';q++)m|=*q=='s'?0x1000:0x2000; press(T,m|(int)strtol(q,0,16));}}
- t.tf20_on=getenv("A")!=0; t.expansion_ram=!getenv("NOEXP"); t.country=getenv("COUNTRY")?atoi(getenv("COUNTRY")):0; t.tape_micro=getenv("MICRO")!=0; t.rtc=getenv("RTC")?strtoull(getenv("RTC"),0,16):0x40'05'26'12'27'18'30'45ull;
+ t.tf20_on=getenv("A")!=0; t.ext_on=getenv("EXT")!=0; t.ext_wide=getenv("EXT")&&atoi(getenv("EXT"))==80; t.expansion_ram=!getenv("NOEXP"); t.country=getenv("COUNTRY")?atoi(getenv("COUNTRY")):0; t.tape_micro=getenv("MICRO")!=0; t.rtc=getenv("RTC")?strtoull(getenv("RTC"),0,16):0x40'05'26'12'27'18'30'45ull;
  t.init=1; long n=0,e=0; size_t rp=0; int phase=0; long mark=0; int sdst=0,sdcnt=0,unit=0; bool sw=false; unsigned lba=0; long blocks[4][2]={};
  std::vector<unsigned char> fb(640*480*3); int px=0,py=0; bool ph=true,want=false,cap=false,pv=false; int shots=0,half=0,lines=0,clocks=0; long pz=0; bool opz=false;
  while(true){

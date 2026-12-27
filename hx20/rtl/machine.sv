@@ -23,6 +23,8 @@ module machine #(
     input [2:0] country,
     input expansion_ram,
     input tf20_on,
+    input ext_on,
+    input ext_wide,
     input [63:0] rtc,
 
     input tape_micro,
@@ -161,8 +163,9 @@ module machine #(
     wire sci_route;
     wire micro_level;
     wire fd_txd;
+    wire ext_txd;
 
-    // the master talks to the slave, or to the TF-20 in the high-speed serial connector
+    // the master talks to the slave, or to the TF-20 and the display in the high-speed serial connector
     hd6301 cpu0(
         .clk(clk),
         .bus_ce(e_bus_ce),
@@ -172,7 +175,7 @@ module machine #(
         .data_out(cpu0_dout),
         .data_in(cpu0_din),
         .rw(cpu0_rw),
-        .rxd(sci_route ? txd1 : fd_txd),
+        .rxd(sci_route ? txd1 : fd_txd & ext_txd),
         .txd(txd0),
         .icp(1'b0),
         .tout(tout0),
@@ -620,11 +623,55 @@ module machine #(
 
     ///////////////////   VIDEO   ///////////////////
 
+    wire ce_pix;
+    wire [9:0] hcnt;
+    wire [9:0] vcnt;
+    wire ext_area;
+    wire ext_dot;
+    wire ext_colour;
+    wire [2:0] ext_code;
+    wire [1:0] ext_gap0;
+    wire [1:0] ext_gap1;
+
+    // its characters are the ones of the computer, from the last 2 KB of the ROM
+    hx20_display hx20_display(
+        .clk(clk),
+        .reset(reset | ~rom_loaded),
+        .ce_16x(e_ce),
+        .enable(ext_on),
+        .wide(ext_wide),
+        .rxd(sci_route | txd0),
+        .txd(ext_txd),
+        .rom_wr(rom_wr & &ioctl_addr[14:11]),
+        .rom_addr(ioctl_addr[10:0]),
+        .rom_data(ioctl_dout),
+        .rom_ready(rom_loaded),
+        .ce_pix(ce_pix),
+        .hcnt(hcnt),
+        .vcnt(vcnt),
+        .vid_area(ext_area),
+        .vid_on(ext_dot),
+        .vid_col(ext_colour),
+        .vid_code(ext_code),
+        .vid_gap0(ext_gap0),
+        .vid_gap1(ext_gap1)
+    );
+
     video video(
         .clk(clk),
         .lcd_x(lcd_x),
         .lcd_y(lcd_y),
         .lcd_on(lcd_on),
+        .ext_on(ext_on),
+        .ce(ce_pix),
+        .hcnt(hcnt),
+        .vcnt(vcnt),
+        .ext_area(ext_on & ext_area),
+        .ext_dot(ext_dot),
+        .ext_colour(ext_colour),
+        .ext_code(ext_code),
+        .ext_gap0(ext_gap0),
+        .ext_gap1(ext_gap1),
         .tape_show(tape_mounted),
         .tape_micro(tape_micro),
         .tape_motor(motor),

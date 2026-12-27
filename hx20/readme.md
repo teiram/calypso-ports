@@ -53,6 +53,19 @@ A program can write to the disks, so keep a copy of the system disk. LED 3 is li
 The option is the power switch of the unit: turn it off and on to start it again, `Reset` only does it with the computer. Turn it
 off to start BASIC without the disks.
 
+## External display
+`External Display` connects a second screen to the computer, of 32x16 or 80x24 characters. It is drawn below the LCD, that becomes
+smaller.
+
+| BASIC | Screen |
+|---|---|
+| `SCREEN 1,0` | Text in the external display |
+| `SCREEN 0,1` | Graphics of 128x64 dots and four colours; `COLOR ,,1` changes to the other four |
+| `SCREEN 0,2` | Graphics of 128x96 dots and two colours |
+| `SCREEN 0,0` | Back to the LCD |
+
+After a change of the option, the display is empty and needs a new `SCREEN`. `DU Error` means that there is no display.
+
 ## Options
 - `Memory`: 16 KB, or 32 KB with the expansion unit. Initialize the computer after a change.
 - `Country`: the switches of the computer for the characters of each country.
@@ -74,7 +87,7 @@ The symbols are in the places of a US keyboard. Letters are capitals, and small 
 | Alt | GRPH |
 
 # Not supported
-The printer, the RS-232C port and the external display.
+The printer and the RS-232C port.
 
 # LEDs
 - 0: on, and off while the ROM loads
@@ -83,5 +96,6 @@ The printer, the RS-232C port and the external display.
 - 3: floppy disk, writing to the SD card
 
 # Changelog
+- 0.3. External display
 - 0.2. TF-20 floppy unit. It needs the new `HX20.ROM`
 - 0.1. First version
