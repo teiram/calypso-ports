@@ -1,0 +1,21 @@
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301_cyc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301_timer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301_sci.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_lcd_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_microcassette.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_tape_player.sv
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_memory_shared.sv
+set_global_assignment -name SYSTEMVERILOG_FILE hx20_key_pacer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE hx20_backup.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/machine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE hx20_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE hx20.sdc

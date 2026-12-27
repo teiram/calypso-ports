@@ -1,0 +1,16 @@
+Epson HX-20
+Manufacturer: Epson
+Year:    1982
+Country: Japan
+CPU:     2xHD6301@614Khz
+Memory:  16Kb/32Kb
+Video:   120x32 LCD
+Sound:   Piezo speaker
+----------------------------
+First start: Ctrl+Shift+2,
+MMDDYYHHMMSS and Enter
+F1-F5     : PF1-PF5
+F6        : PAUSE
+F7        : MENU
+F8, Esc   : BREAK
+LOAD "CAS1:" loads a tape

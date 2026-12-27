@@ -337,3 +337,6 @@
 [submodule "smc777/SonySMC777_MiSTer"]
 	path = smc777/SonySMC777_MiSTer
 	url = https://github.com/MiSTer-devel/SonySMC777_MiSTer
+[submodule "hx20/HX20_MiSTer"]
+	path = hx20/HX20_MiSTer
+	url = https://github.com/uiterlix/MiSTeR-HX20
