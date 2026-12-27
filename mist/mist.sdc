@@ -86,9 +86,8 @@ set_clock_groups -asynchronous -group [get_clocks {SPI_SCK}] -group [get_clocks 
 #**************************************************************
 
 set_false_path -to [get_ports {SDRAM_CLK}]
-set_false_path -to [get_ports {UART_TX}]
-set_false_path -to [get_ports {AUDIO_L}]
-set_false_path -to [get_ports {AUDIO_R}]
+set_false_path -from [get_ports {I2S_MIDI_*}]
+set_false_path -to [get_ports {I2S_BCK I2S_LRCK I2S_DATA}]
 set_false_path -to [get_ports {LED[0]}]
 
 set_false_path -from {mist_video:mist_video|scandoubler:scandoubler|*} -to [get_clocks {clock|altpll_component|auto_generated|pll1|clk[2]}]

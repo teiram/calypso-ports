@@ -7,13 +7,6 @@ module calypso_top (
 	input wire            CLK12M,   // 12 MHz
 	// LED outputs
 	output wire      [7:0] LED,        // LED Yellow
-	// UART
-	output wire           UART_TX,    // UART Transmitter (MIDI out)
-	input wire            UART_RX,    // UART Receiver (MIDI in)
-`ifdef USE_MIDI_PINS
-	output wire           MIDI_OUT,
-	input wire            MIDI_IN,
-`endif
 	// VGA
 	output wire           VGA_HS,     // VGA H_SYNC
 	output wire           VGA_VS,     // VGA V_SYNC
@@ -38,6 +31,11 @@ module calypso_top (
 	output wire           I2S_BCK,
 	output wire           I2S_LRCK,
 	output wire           I2S_DATA,
+
+	// MIDI synth of the io controller
+	input wire            I2S_MIDI_BCK,
+	input wire            I2S_MIDI_LRCK,
+	input wire            I2S_MIDI_DATA,
 `endif
 
 	// SPI
@@ -209,6 +207,24 @@ mist_video #(.OSD_COLOR(3'b010), .COLOR_DEPTH(4), .SD_HCNT_WIDTH(10), .OSD_X_OFF
 
 wire [14:0] audio_mix_l, audio_mix_r;
 `ifdef I2S_AUDIO
+wire [15:0] midi_left, midi_right;
+
+i2s_decoder midi_decoder (
+	.clock(clk_32),
+
+	.i2s_bck(I2S_MIDI_BCK),
+	.i2s_lrck(I2S_MIDI_LRCK),
+	.i2s_data(I2S_MIDI_DATA),
+
+	.audio_left(midi_left),
+	.audio_right(midi_right)
+);
+
+// The pins have other uses without the MIDI redirection
+wire        midi_on = (usb_redirection == 2'd3);
+wire [15:0] sound_left = {audio_mix_l[14], audio_mix_l} + (midi_on ? {midi_left[15], midi_left[15:1]} : 16'd0);
+wire [15:0] sound_right = {audio_mix_r[14], audio_mix_r} + (midi_on ? {midi_right[15], midi_right[15:1]} : 16'd0);
+
 i2s i2s (
 	.reset(1'b0),
 	.clk(clk_32),
@@ -218,8 +234,8 @@ i2s i2s (
 	.lrclk(I2S_LRCK),
 	.sdata(I2S_DATA),
 
-	.left_chan({audio_mix_l[14], audio_mix_l}),
-	.right_chan({audio_mix_r[14], audio_mix_r})
+	.left_chan(sound_left),
+	.right_chan(sound_right)
 );
 `endif
 
@@ -235,19 +251,15 @@ i2s i2s (
 wire        midi_out_strobe;
 wire  [7:0] midi_out;
 
-io_fifo serial_out_fifo (
-	.reset        ( reset ),
+midi_fifo midi_out_fifo (
+	.clk            ( clk_32 ),
+	.reset          ( reset ),
 
-	.in_clk       ( clk_32 ),
-	.in           ( midi_out ),
-	.in_strobe    ( 1'b0 ),
-	.in_enable    ( midi_out_strobe ),  // acia data write
+	.in             ( midi_out ),
+	.in_enable      ( midi_out_strobe ),  // acia data write
 
-	.out_clk      ( clk_32 ),
-	.out          ( midi_data_from_acia ),
-	.out_strobe   ( midi_strobe_from_acia ),
-	.out_enable   ( 1'b0 ),
-
+	.out            ( midi_data_from_acia ),
+	.out_strobe     ( midi_strobe_from_acia ),
 	.data_available ( midi_data_from_acia_available )
 );
 
@@ -504,6 +516,9 @@ user_io user_io(
 /* ------------------------------------------------------------------------------ */
 /* ------------------------------ The ATARI ST ---------------------------------- */
 /* ------------------------------------------------------------------------------ */
+// The SDRAM has 8 MB, with the TOS and the cartridge at the top: 4 MB of ST RAM at most
+wire [31:0] atari_ctrl = { system_ctrl[31:4], system_ctrl[3] ? 3'd3 : system_ctrl[3:1], system_ctrl[0] };
+
 atarist_sdram #(.TG68K_ENABLE(1'b0)) atarist(
 	// System clocks / reset / settings
 	.clk_96              ( clk_96 ),
@@ -512,7 +527,7 @@ atarist_sdram #(.TG68K_ENABLE(1'b0)) atarist(
 	.clk_2               ( clk_2 ),
 	.clk_mfp             ( clk_mfp_en ),
 	.porb                ( pll_locked ),
-	.system_ctrl         ( system_ctrl ),
+	.system_ctrl         ( atari_ctrl ),
 
 	// Video output
 	.r                   ( r ),
@@ -542,14 +557,14 @@ atarist_sdram #(.TG68K_ENABLE(1'b0)) atarist(
 	.midi_out_strobe     ( midi_out_strobe ),
 	.midi_out            ( midi_out ),
 
-	// MIDI UART
-`ifdef USE_MIDI_PINS
-	.midi_rx             ( MIDI_IN ),
-	.midi_tx             ( MIDI_OUT ),
-`else
-	.midi_rx             ( UART_RX ),
-	.midi_tx             ( UART_TX ),
-`endif
+	// MIDI and RS232: no pins on this board, only through the io controller
+	.serial_redirect     ( 1'b1 ),
+	.midi_rx             ( 1'b1 ),
+	.midi_tx             ( ),
+	.uart_rx             ( 1'b1 ),
+	.uart_tx             ( ),
+	.uart_rtsb           ( ),
+	.uart_ctsb           ( 1'b0 ),
 
 	// Parallel port IN-OUT
 	.parallel_in_strobe  ( parallel_in_strobe ),
