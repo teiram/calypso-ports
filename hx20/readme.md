@@ -66,8 +66,18 @@ smaller.
 
 After a change of the option, the display is empty and needs a new `SCREEN`. `DU Error` means that there is no display.
 
+## Option ROM
+The computer has a socket for a ROM of 8 KB with another program, as the SkiWriter word processor. To use it:
+1. Set `Memory` to `16 KB + Option ROM`. With 32 KB the socket is disconnected, as in the real computer
+2. Choose the file with `Load Option ROM`. To have it from the start, copy it as `HX20.R01` to the root of the SD card or to the
+   folder of the core
+3. Initialize the computer (Ctrl + Shift + 2 and the date). This erases the programs in the memory
+4. The program is in the menu, after BASIC
+
+The ROM files are not included. Only the first 8 KB of a file are used.
+
 ## Options
-- `Memory`: 16 KB, or 32 KB with the expansion unit. Initialize the computer after a change.
+- `Memory`: 16 KB with the option ROM, or 32 KB with the expansion unit. Initialize the computer after a change.
 - `Country`: the switches of the computer for the characters of each country.
 
 ## Keyboard
@@ -96,6 +106,7 @@ The printer and the RS-232C port.
 - 3: floppy disk, writing to the SD card
 
 # Changelog
+- 0.4. Option ROM, by Shaeon (Carlos Palmero)
 - 0.3. External display
 - 0.2. TF-20 floppy unit. It needs the new `HX20.ROM`
 - 0.1. First version

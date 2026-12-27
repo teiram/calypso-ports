@@ -131,7 +131,8 @@ localparam CONF_STR = {
     `SEP
     "S0U,VHDRAM,Battery RAM;",
     "ODE,External Display,Off,32x16,80x24;",
-    "O8,Memory,32 KB,16 KB;",
+    "O8,Memory,32 KB,16 KB + Option ROM;",
+    "F1,ROMBIN,Load Option ROM;",
     "O9B,Country,USA,France,Germany,England,Denmark,Sweden,Italy,Spain;",
     `SEP
     "T0,Reset;",
@@ -284,6 +285,7 @@ machine machine(
     .reset(reset),
 
     .rom_download(ioctl_download & ioctl_index == 8'd0),
+    .option_download(ioctl_download & ioctl_index[5:0] == 6'd1), // from the menu, or HX20.R01
     .ioctl_wr(ioctl_wr),
     .ioctl_addr(ioctl_addr),
     .ioctl_dout(ioctl_dout),

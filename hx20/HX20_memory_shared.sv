@@ -34,6 +34,7 @@ module hx20_memory_shared
     // Battery-backed RAM file (hx20_backup): one byte of the master's
     // $0040-$3FFF (RTC registers and RAM, internal RAM, main RAM).
     input  wire        exp_ram,       // 16 KB expansion RAM at $4000-$7FFF
+    input  wire        opt_rom,       // option ROM at $6000-$7FFF, without exp_ram
     input  wire [14:0] bk_addr,
     input  wire        bk_we,
     input  wire [7:0]  bk_wdata,
@@ -45,6 +46,7 @@ module hx20_memory_shared
     // RAM and ROM of the master CPU, in the SDRAM
     output wire        ext_sel,
     output wire        ext_ram,
+    output wire        ext_opt,
     input  wire [7:0]  ext_dout,
     // External cassette (CAS1:) tape deck interface (hx20_tape_player)
     input  wire        tape_mounted,
@@ -217,8 +219,8 @@ module hx20_memory_shared
 
     // HX-20 RAM at $0000-$3FFF. With the expansion unit's 16 KB RAM
     // (exp_ram, its full-RAM settings) $4000-$7FFF is RAM too, and the
-    // internal option ROM there is off; without it the range reads $FF
-    // (no option ROM is fitted).
+    // internal option ROM there is off; without it the option ROM is at
+    // $6000-$7FFF, and what is not fitted reads $FF.
     wire      ram_top_ok   = exp_ram ? !addr0[15] : (addr0 < 16'h4000);
     wire      cpu0_ram_sel = (addr0 >= 16'h0100) && ram_top_ok;
     // The RTC RAM and the internal RAM of the CPUs. The master CPU has its registers up to $4D,
@@ -263,8 +265,10 @@ module hx20_memory_shared
         secrom_q_a <= secrom[addr1[11:0]];
     end
 
-    assign ext_sel = addr0[15] | cpu0_ram_sel;
-    assign ext_ram = ~addr0[15];
+    wire   cpu0_opt_sel = opt_rom & ~exp_ram & addr0[15:13] == 3'b011;
+    assign ext_sel = addr0[15] | cpu0_ram_sel | cpu0_opt_sel;
+    assign ext_ram = cpu0_ram_sel;
+    assign ext_opt = cpu0_opt_sel;
 
     function automatic [9:0] compute_krtn(input [7:0] ksc, input [9:0] c0, input [9:0] c1,
                                           input [9:0] c2, input [9:0] c3, input [9:0] c4,
@@ -426,7 +430,7 @@ module hx20_memory_shared
         if (addr0 < 16'h0100) begin
             data_out0_next = map_read_synth_cpu0_lo(addr0);
         end else if (addr0 < 16'h8000) begin
-            data_out0_next = cpu0_ram_sel ? ext_dout : 8'hFF;
+            data_out0_next = cpu0_ram_sel | cpu0_opt_sel ? ext_dout : 8'hFF;
         end else if (addr0 >= 16'h8000) begin
             data_out0_next = ext_dout;
         end else begin

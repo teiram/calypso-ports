@@ -14,6 +14,8 @@ module machine #(
 
     // ROM: 32 KB of the master CPU, 4 KB of the slave CPU and 2 KB of the TF-20
     input rom_download,
+    // option ROM, 8 KB
+    input option_download,
     input ioctl_wr,
     input [24:0] ioctl_addr,
     input [7:0] ioctl_dout,
@@ -101,8 +103,31 @@ module machine #(
         end
     end
 
+    // The option ROM is in its socket since its file is loaded. After a file of less than 8 KB the
+    // rest is filled with $FF, one byte every 64 clocks.
+    reg option_loaded = 1'b0;
+    reg old_option = 1'b0;
+    reg [13:0] option_next = 14'd0; // the first address without data
+    reg [5:0] fill_count = 6'd0;
+    wire option_wr = option_download & ioctl_wr & ioctl_addr[24:13] == 12'd0;
+    wire option_filling = option_loaded & ~option_download & ~option_next[13];
+    wire fill_wr = option_filling & fill_count == 6'd1;
+
+    always @(posedge clk) begin
+        old_option <= option_download;
+        fill_count <= option_filling ? fill_count + 6'd1 : 6'd0;
+        if (option_download & ~old_option)
+            option_next <= 14'd0;
+        else if (option_wr)
+            option_next <= {1'b0, ioctl_addr[12:0]} + 14'd1;
+        else if (&fill_count)
+            option_next <= option_next + 14'd1;
+        if (option_wr)
+            option_loaded <= 1'b1;
+    end
+
     wire backup_hold;
-    wire hold = ~rom_loaded | rom_download | backup_hold;
+    wire hold = ~rom_loaded | rom_download | option_download | option_filling | backup_hold;
     reg [2:0] cpu_reset_sync;
     reg [2:0] bus_reset_sync;
     wire cpu_reset = cpu_reset_sync[0];
@@ -262,6 +287,7 @@ module machine #(
     wire [7:0] ksc;
     wire ext_sel;
     wire ext_ram;
+    wire ext_opt;
     wire [7:0] ext_dout;
     wire [14:0] bk_addr;
     wire bk_we;
@@ -324,6 +350,7 @@ module machine #(
         .host_rtc({9'd0, week_day, rtc[47:0]}),
 
         .exp_ram(expansion_ram),
+        .opt_rom(option_loaded),
         .bk_addr(bk_addr),
         .bk_we(bk_we),
         .bk_wdata(bk_wdata),
@@ -333,6 +360,7 @@ module machine #(
         .secrom_din(ioctl_dout),
         .ext_sel(ext_sel),
         .ext_ram(ext_ram),
+        .ext_opt(ext_opt),
         .ext_dout(ext_dout),
 
         .tape_mounted(tape_mounted),
@@ -375,6 +403,7 @@ module machine #(
         .cpu_rd(bus_start & rw0 & ext_sel),
         .cpu_wr(bus_start & ~rw0 & ext_sel & ext_ram),
         .cpu_addr(addr0),
+        .cpu_option(ext_opt),
         .cpu_din(dout0),
         .cpu_dout(ext_dout),
 
@@ -384,6 +413,10 @@ module machine #(
         .fd_din(fd_din),
         .fd_dout(fd_dout),
         .fd_done(fd_done),
+
+        .option_wr(option_wr | fill_wr),
+        .option_addr(option_download ? ioctl_addr[12:0] : option_next[12:0]),
+        .option_din(option_download ? ioctl_dout : 8'hff),
 
         .aux_rd(bk_rd),
         .aux_wr(rom_wr | clear_wr | bk_we),

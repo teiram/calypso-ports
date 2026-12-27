@@ -1,6 +1,6 @@
 // sim rom ram|- tape|- seconds prefix t1,t2.. [time:key ...]
 // A key is a PS/2 code in hex (15a: with E0), "s" before it adds Shift and "c" Ctrl, or =text to type it.
-// The pictures are prefixN.ppm. env MICRO=1: microcassette, A=image B=image: disks of the TF-20, EXT=32|80: external display, SAVE=prefix: writes the images at the end, COUNTRY=n, NOEXP=1
+// The pictures are prefixN.ppm. env MICRO=1: microcassette, A=image B=image: disks of the TF-20, OPT=file: option ROM, EXT=32|80: external display, SAVE=prefix: writes the images at the end, COUNTRY=n, NOEXP=1
 #include "Vtb.h"
 #include "verilated.h"
 #include <cstdio>
@@ -16,7 +16,7 @@ static void wr(std::string n,V&d){FILE*f=fopen(n.c_str(),"wb");fwrite(d.data(),1
 static int ascii(char c){static const char *k="0\x45""1\x16""2\x1e""3\x26""4\x25""5\x2e""6\x36""7\x3d""8\x3e""9\x46""a\x1c""b\x32""c\x21""d\x23""e\x24""f\x2b""g\x34""h\x33""i\x43""j\x3b""k\x42""l\x4b""m\x3a""n\x31""o\x44""p\x4d""q\x15""r\x2d""s\x1b""t\x2c""u\x3c""v\x2a""w\x1d""x\x22""y\x35""z\x1a"" \x29""~\x5a"";\x4c"",\x41""-\x4e"".\x49""/\x4a""'\x52""=\x55""[\x54""]\x5b""\\\x5d""`\x0e";
  static const char *s=")0!1@2#3$4%5^6&7*8(9:;<,_->.?/\"'+={[}]|\\"; int sh=0; if(c>='A'&&c<='Z'){sh=0x1000;c+=32;} for(const char*p=s;*p;p+=2)if(*p==c){c=p[1];sh=0x1000;break;} for(const char*p=k;*p;p+=2)if(*p==c)return sh|(unsigned char)p[1]; fprintf(stderr,"no key for %c\n",c);exit(1);}
 int main(int c,char **v){
- static Vtb t; V rom=rd(v[1]); V img[4]={rd(v[2]),rd(v[3]),rd(getenv("A")?getenv("A"):"-"),rd(getenv("B")?getenv("B"):"-")}; double S=atof(v[4]); std::vector<double> ts; for(char*p=strtok(strdup(v[6]),",");p;p=strtok(0,","))ts.push_back(atof(p)); size_t ti=0;
+ static Vtb t; V rom=rd(v[1]), opt=rd(getenv("OPT")?getenv("OPT"):"-"); size_t op=0; V img[4]={rd(v[2]),rd(v[3]),rd(getenv("A")?getenv("A"):"-"),rd(getenv("B")?getenv("B"):"-")}; double S=atof(v[4]); std::vector<double> ts; for(char*p=strtok(strdup(v[6]),",");p;p=strtok(0,","))ts.push_back(atof(p)); size_t ti=0;
  struct K{double t;int code;bool down;}; std::deque<K> ks; auto press=[&](double T,int k){ if(k&0x1000)ks.push_back({T,0x12,true}); if(k&0x2000)ks.push_back({T,0x14,true}); ks.push_back({T+.01,k&0x1ff,true}); ks.push_back({T+.06,k&0x1ff,false}); if(k&0x1000)ks.push_back({T+.07,0x12,false}); if(k&0x2000)ks.push_back({T+.07,0x14,false}); };
  for(int i=7;i<c;i++){char*q=strchr(v[i],':')+1; double T=atof(v[i]); if(*q=='='){for(q++;*q;q++,T+=.1)press(T,ascii(*q));} else {int m=0;for(;*q=='s'||*q=='C';q++)m|=*q=='s'?0x1000:0x2000; press(T,m|(int)strtol(q,0,16));}}
  t.tf20_on=getenv("A")!=0; t.ext_on=getenv("EXT")!=0; t.ext_wide=getenv("EXT")&&atoi(getenv("EXT"))==80; t.expansion_ram=!getenv("NOEXP"); t.country=getenv("COUNTRY")?atoi(getenv("COUNTRY")):0; t.tape_micro=getenv("MICRO")!=0; t.rtc=getenv("RTC")?strtoull(getenv("RTC"),0,16):0x40'05'26'12'27'18'30'45ull;
@@ -27,6 +27,8 @@ int main(int c,char **v){
   if(n==20000)t.rom_download=1;
   if(n>20100&&rp<rom.size()&&n%17==0){t.ioctl_wr=1;t.ioctl_addr=rp;t.ioctl_dout=rom[rp++];}
   if(phase==0&&rp==rom.size()&&n%17==16){phase=1;mark=n;t.rom_download=0;}
+  // the option ROM arrives while the RAM is still clearing (OPTT: at that second)
+  { static double ot=getenv("OPTT")?atof(getenv("OPTT")):0; if(phase==1&&!opt.empty()&&op<=opt.size()&&n>mark+3000&&e/614400.0>=ot){ t.option_download=1; if(n%31==0){ if(op<opt.size()){t.ioctl_wr=1;t.ioctl_addr=op;t.ioctl_dout=opt[op];} else t.option_download=0; op++; } } }
   // the images arrive soon after the ROM
   if(phase==1){ long d=n-mark; for(int i=0;i<4;i++){if(d==1000+100*i){t.img_size=img[i].size();t.img_mounted=img[i].size()?1<<i:0;} if(d==1010+100*i)t.img_mounted=0;} }
   double tm=e/614400.0;

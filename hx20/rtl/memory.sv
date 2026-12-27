@@ -5,6 +5,7 @@
 //   00000-07fff RAM
 //   08000-0ffff ROM
 //   10000-1ffff RAM of the TF-20
+//   20000-21fff option ROM, at 6000 for the CPU
 
 module memory(
     input clk,
@@ -13,6 +14,7 @@ module memory(
     input cpu_rd,
     input cpu_wr,
     input [15:0] cpu_addr,
+    input cpu_option, // the option ROM
     input [7:0] cpu_din,
     output reg [7:0] cpu_dout,
 
@@ -22,6 +24,12 @@ module memory(
     input [7:0] fd_din,
     output reg [7:0] fd_dout,
     output reg fd_done,
+
+    // loading of the option ROM. It has its own request, as the RAM can still be clearing, or reading
+    // its file, when it arrives. The address and the data stay until the next byte
+    input option_wr,
+    input [12:0] option_addr,
+    input [7:0] option_din,
 
     // loading, and the file of the battery RAM
     input aux_rd,
@@ -70,15 +78,17 @@ module memory(
     reg cpu_write;
     reg fd_ask;
     reg fd_write;
+    reg option_ask;
     reg aux_ask;
     reg aux_write;
     reg for_cpu;
     reg for_fd;
     reg for_aux;
     reg writing;
-    reg [16:0] at;
+    reg [17:0] at;
     reg [7:0] data;
-    wire [16:0] next_at = cpu_ask ? {1'b0, cpu_addr} : fd_ask ? {1'b1, fd_addr} : {1'b0, aux_addr};
+    wire [17:0] next_at = cpu_ask ? (cpu_option ? {5'b10000, cpu_addr[12:0]} : {2'b00, cpu_addr}) :
+        fd_ask ? {2'b01, fd_addr} : option_ask ? {5'b10000, option_addr} : {2'b00, aux_addr};
 
     initial begin
         start = START;
@@ -87,6 +97,7 @@ module memory(
         dq_out = 1'b0;
         cpu_ask = 1'b0;
         fd_ask = 1'b0;
+        option_ask = 1'b0;
         aux_ask = 1'b0;
         refresh = 9'd0;
     end
@@ -131,20 +142,22 @@ module memory(
                         for_fd <= 1'b0;
                         for_aux <= 1'b0;
                         state <= 3'd3;
-                    end else if (cpu_ask | fd_ask | aux_ask) begin
+                    end else if (cpu_ask | fd_ask | option_ask | aux_ask) begin
                         command <= ACTIVE;
                         SDRAM_BA <= 2'd0;
-                        SDRAM_A <= {5'd0, next_at[16:9]};
+                        SDRAM_A <= {4'd0, next_at[17:9]};
                         at <= next_at;
-                        data <= cpu_ask ? cpu_din : fd_ask ? fd_din : aux_din;
-                        writing <= cpu_ask ? cpu_write : fd_ask ? fd_write : aux_write;
+                        data <= cpu_ask ? cpu_din : fd_ask ? fd_din : option_ask ? option_din : aux_din;
+                        writing <= cpu_ask ? cpu_write : fd_ask ? fd_write : option_ask | aux_write;
                         for_cpu <= cpu_ask;
                         for_fd <= ~cpu_ask & fd_ask;
-                        for_aux <= ~cpu_ask & ~fd_ask;
+                        for_aux <= ~cpu_ask & ~fd_ask & ~option_ask;
                         if (cpu_ask)
                             cpu_ask <= 1'b0;
                         else if (fd_ask)
                             fd_ask <= 1'b0;
+                        else if (option_ask)
+                            option_ask <= 1'b0;
                         else
                             aux_ask <= 1'b0;
                         state <= 3'd1;
@@ -181,6 +194,8 @@ module memory(
             fd_ask <= 1'b1;
             fd_write <= fd_wr;
         end
+        if (option_wr)
+            option_ask <= 1'b1;
         if (aux_rd | aux_wr) begin
             aux_ask <= 1'b1;
             aux_write <= aux_wr;
