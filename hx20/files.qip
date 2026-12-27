@@ -5,12 +5,21 @@ set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/cpu/hd6301/hd6301
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_lcd_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_microcassette.sv
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/hx20_tape_player.sv
+set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80_alu.vhd
+set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80_mcode.vhd
+set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80_reg.vhd
+set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80.vhd
+set_global_assignment -name VHDL_FILE HX20_MiSTer/rtl/tf20/t80/t80pa.vhd
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/tf20/upd7201.sv
+set_global_assignment -name SYSTEMVERILOG_FILE HX20_MiSTer/rtl/tf20/upd765.sv
 
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
 set_global_assignment -name SYSTEMVERILOG_FILE HX20_memory_shared.sv
 set_global_assignment -name SYSTEMVERILOG_FILE hx20_key_pacer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE hx20_backup.sv
+set_global_assignment -name SYSTEMVERILOG_FILE tf20.sv
+set_global_assignment -name SYSTEMVERILOG_FILE tf20_drive.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/keyboard.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/sd_mux.sv

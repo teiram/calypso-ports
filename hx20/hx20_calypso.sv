@@ -110,7 +110,8 @@ wire TAPE_SOUND=UART_RX;
 assign LED[0] = ~ioctl_download;
 assign LED[1] = |sd_rd | |sd_wr | sd_ack;
 assign LED[2] = tape_running;
-assign LED[7:3] = 5'd0;
+assign LED[3] = floppy_busy;
+assign LED[7:4] = 4'd0;
 
 `include "build_id.v"
 localparam CONF_STR = {
@@ -123,6 +124,10 @@ localparam CONF_STR = {
     "T5,Tape Forward 10 s;",
     "O6,Tape Input,File,Line;",
     "O7,Tape Audio,Off,On;",
+    `SEP
+    "S2U,IMGDSK,Floppy A;",
+    "S3U,IMGDSK,Floppy B;",
+    "OC,TF-20 Floppy Unit,Off,On;",
     `SEP
     "S0U,VHDRAM,Battery RAM;",
     "O8,Memory,32 KB,16 KB;",
@@ -166,19 +171,19 @@ wire key_strobe;
 wire key_extended;
 
 wire [31:0] sd_lba;
-wire [1:0] sd_rd;
-wire [1:0] sd_wr;
+wire [3:0] sd_rd;
+wire [3:0] sd_wr;
 wire sd_ack;
 wire [8:0] sd_buff_addr;
 wire [7:0] sd_buff_dout;
 wire [7:0] sd_buff_din;
 wire sd_buff_wr;
-wire [1:0] img_mounted;
+wire [3:0] img_mounted;
 wire [63:0] img_size;
 
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
-    .SD_IMAGES(2),
+    .SD_IMAGES(4),
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
@@ -254,6 +259,7 @@ wire vblank;
 wire piezo;
 wire tape_sound;
 wire tape_running;
+wire floppy_busy;
 
 // The io controller does not send any key with the OSD open, not even that a key is released:
 // all of them are released when it opens
@@ -285,6 +291,7 @@ machine machine(
     .release_keys(osd_open_r[1] & ~osd_open_r[2]),
     .country(status[11:9]),
     .expansion_ram(~status[8]),
+    .tf20_on(status[12]),
     .rtc(rtc),
 
     .tape_micro(status[2]),
@@ -316,6 +323,7 @@ machine machine(
     .piezo(piezo),
     .tape_sound(tape_sound),
     .tape_running(tape_running),
+    .floppy_busy(floppy_busy),
 
     .SDRAM_A(SDRAM_A),
     .SDRAM_DQ(SDRAM_DQ),

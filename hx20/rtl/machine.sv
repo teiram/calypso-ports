@@ -12,7 +12,7 @@ module machine #(
     input init,
     input reset,
 
-    // ROM: 32 KB of the master CPU and 4 KB of the slave CPU
+    // ROM: 32 KB of the master CPU, 4 KB of the slave CPU and 2 KB of the TF-20
     input rom_download,
     input ioctl_wr,
     input [24:0] ioctl_addr,
@@ -22,6 +22,7 @@ module machine #(
     input release_keys, // the OSD opens
     input [2:0] country,
     input expansion_ram,
+    input tf20_on,
     input [63:0] rtc,
 
     input tape_micro,
@@ -31,11 +32,11 @@ module machine #(
     input tape_back,
     input tape_forward,
 
-    input [1:0] img_mounted,
+    input [3:0] img_mounted,
     input [63:0] img_size,
     output [31:0] sd_lba,
-    output [1:0] sd_rd,
-    output [1:0] sd_wr,
+    output [3:0] sd_rd,
+    output [3:0] sd_wr,
     input sd_ack,
     input [8:0] sd_buff_addr,
     input [7:0] sd_buff_dout,
@@ -53,6 +54,7 @@ module machine #(
     output piezo,
     output tape_sound,
     output tape_running,
+    output floppy_busy,
 
     output [12:0] SDRAM_A,
     inout [15:0] SDRAM_DQ,
@@ -158,8 +160,9 @@ module machine #(
     wire tout1_strobe;
     wire sci_route;
     wire micro_level;
+    wire fd_txd;
 
-    // the master talks to the slave, or to the high-speed serial connector, now without anything
+    // the master talks to the slave, or to the TF-20 in the high-speed serial connector
     hd6301 cpu0(
         .clk(clk),
         .bus_ce(e_bus_ce),
@@ -169,7 +172,7 @@ module machine #(
         .data_out(cpu0_dout),
         .data_in(cpu0_din),
         .rw(cpu0_rw),
-        .rxd(sci_route ? txd1 : 1'b1),
+        .rxd(sci_route ? txd1 : fd_txd),
         .txd(txd0),
         .icp(1'b0),
         .tout(tout0),
@@ -252,6 +255,7 @@ module machine #(
 
     wire [79:0] keys;
     wire [79:0] key_matrix;
+    wire fd_on;
     wire [7:0] ksc;
     wire ext_sel;
     wire ext_ram;
@@ -283,7 +287,7 @@ module machine #(
 
     // The first three DIP switches are the country, all of them on in the USA. The fourth one is
     // on with a TF-20.
-    assign key_matrix = {keys[79:40], 1'b0, keys[38:30], ~country[2], keys[28:20], ~country[1], keys[18:10],
+    assign key_matrix = {keys[79:40], fd_on, keys[38:30], ~country[2], keys[28:20], ~country[1], keys[18:10],
         ~country[0], keys[8:0]};
     assign micro_level = ~micro | tape_level;
 
@@ -354,6 +358,13 @@ module machine #(
 
     wire rom_wr = rom_download & ioctl_wr & ioctl_addr[24:15] == 10'd0;
 
+    wire fd_rd;
+    wire fd_wr;
+    wire [15:0] fd_addr;
+    wire [7:0] fd_din;
+    wire [7:0] fd_dout;
+    wire fd_done;
+
     memory memory(
         .clk(clk),
         .init(init),
@@ -363,6 +374,13 @@ module machine #(
         .cpu_addr(addr0),
         .cpu_din(dout0),
         .cpu_dout(ext_dout),
+
+        .fd_rd(fd_rd),
+        .fd_wr(fd_wr),
+        .fd_addr(fd_addr),
+        .fd_din(fd_din),
+        .fd_dout(fd_dout),
+        .fd_done(fd_done),
 
         .aux_rd(bk_rd),
         .aux_wr(rom_wr | clear_wr | bk_we),
@@ -531,18 +549,68 @@ module machine #(
         .bk_rdata(bk_addr < 15'h0100 ? bk_regs : aux_dout)
     );
 
+    ///////////////////   TF-20   ///////////////////
+
+    // It has its own power switch, and a reset of the computer does not change it. Without its ROM
+    // it stays off.
+    wire fd_rom_wr = rom_download & ioctl_wr & ioctl_addr[24:11] == 14'd18;
+    reg fd_rom;
+    wire [31:0] fd_lba [0:1];
+    wire [7:0] fd_sd_din [0:1];
+    wire [1:0] fd_sd_rd;
+    wire [1:0] fd_sd_wr;
+    wire [3:0] ack;
+
+    initial fd_rom = 1'b0;
+
+    always @(posedge clk) begin
+        if (fd_rom_wr & &ioctl_addr[10:0])
+            fd_rom <= 1'b1;
+    end
+
+    assign fd_on = tf20_on & fd_rom;
+
+    tf20 #(
+        .CLK_KHZ(50_000))
+    tf20(
+        .clk(clk),
+        .reset(init | ~fd_on | ~rom_loaded),
+        .ce_16x(e_ce),
+        .rxd(sci_route | txd0),
+        .txd(fd_txd),
+        .rom_wr(fd_rom_wr),
+        .rom_addr(ioctl_addr[10:0]),
+        .rom_data(ioctl_dout),
+        .mem_rd(fd_rd),
+        .mem_wr(fd_wr),
+        .mem_addr(fd_addr),
+        .mem_din(fd_din),
+        .mem_dout(fd_dout),
+        .mem_done(fd_done),
+        .img_mounted(img_mounted[3:2]),
+        .img_readonly(1'b0),
+        .img_size(img_size),
+        .sd_lba(fd_lba),
+        .sd_rd(fd_sd_rd),
+        .sd_wr(fd_sd_wr),
+        .sd_ack(ack[3:2]),
+        .sd_buff_addr(sd_buff_addr),
+        .sd_buff_dout(sd_buff_dout),
+        .sd_buff_din(fd_sd_din),
+        .sd_buff_wr(sd_buff_wr),
+        .busy(floppy_busy)
+    );
+
+    assign bk_ack = ack[0];
+    assign tape_ack = ack[1];
+
     sd_mux sd_mux(
         .clk(clk),
-        .lba0(bk_lba),
-        .rd0(bk_sd_rd),
-        .wr0(bk_sd_wr),
-        .din0(bk_din),
-        .ack0(bk_ack),
-        .lba1(tape_lba),
-        .rd1(tape_rd),
-        .wr1(tape_wr),
-        .din1(tape_din),
-        .ack1(tape_ack),
+        .lba('{bk_lba, tape_lba, fd_lba[0], fd_lba[1]}),
+        .rd({fd_sd_rd, tape_rd, bk_sd_rd}),
+        .wr({fd_sd_wr, tape_wr, bk_sd_wr}),
+        .din('{bk_din, tape_din, fd_sd_din[0], fd_sd_din[1]}),
+        .ack(ack),
         .sd_lba(sd_lba),
         .sd_rd(sd_rd),
         .sd_wr(sd_wr),

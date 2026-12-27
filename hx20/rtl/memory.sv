@@ -1,8 +1,10 @@
-// RAM and ROM of the master CPU in the SDRAM, 50 MHz. An access takes 8 clocks, and the data of a
-// read is ready 6 clocks after it starts. The CPU goes first, and has more than 40 clocks.
+// RAM and ROM of the master CPU and RAM of the TF-20 in the SDRAM, 50 MHz. An access takes 8 clocks,
+// and the data of a read is ready 6 clocks after it starts. The CPU goes first, and has more than
+// 40 clocks. The Z80 of the TF-20 waits for its data, 30 clocks at the most.
 //
-//   0000-7fff RAM
-//   8000-ffff ROM
+//   00000-07fff RAM
+//   08000-0ffff ROM
+//   10000-1ffff RAM of the TF-20
 
 module memory(
     input clk,
@@ -13,6 +15,13 @@ module memory(
     input [15:0] cpu_addr,
     input [7:0] cpu_din,
     output reg [7:0] cpu_dout,
+
+    input fd_rd,
+    input fd_wr,
+    input [15:0] fd_addr,
+    input [7:0] fd_din,
+    output reg [7:0] fd_dout,
+    output reg fd_done,
 
     // loading, and the file of the battery RAM
     input aux_rd,
@@ -59,12 +68,17 @@ module memory(
     reg [8:0] refresh;
     reg cpu_ask;
     reg cpu_write;
+    reg fd_ask;
+    reg fd_write;
     reg aux_ask;
     reg aux_write;
     reg for_cpu;
+    reg for_fd;
+    reg for_aux;
     reg writing;
-    reg [15:0] at;
+    reg [16:0] at;
     reg [7:0] data;
+    wire [16:0] next_at = cpu_ask ? {1'b0, cpu_addr} : fd_ask ? {1'b1, fd_addr} : {1'b0, aux_addr};
 
     initial begin
         start = START;
@@ -72,6 +86,7 @@ module memory(
         command = NOP;
         dq_out = 1'b0;
         cpu_ask = 1'b0;
+        fd_ask = 1'b0;
         aux_ask = 1'b0;
         refresh = 9'd0;
     end
@@ -79,6 +94,7 @@ module memory(
     always @(posedge clk) begin
         command <= NOP;
         dq_out <= 1'b0;
+        fd_done <= 1'b0;
         aux_done <= 1'b0;
         if (refresh != REFRESH_CLKS)
             refresh <= refresh + 9'd1;
@@ -111,18 +127,24 @@ module memory(
                         refresh <= 9'd0;
                         command <= REFRESH;
                         writing <= 1'b1;
-                        for_cpu <= 1'b1;
+                        for_cpu <= 1'b0;
+                        for_fd <= 1'b0;
+                        for_aux <= 1'b0;
                         state <= 3'd3;
-                    end else if (cpu_ask | aux_ask) begin
+                    end else if (cpu_ask | fd_ask | aux_ask) begin
                         command <= ACTIVE;
                         SDRAM_BA <= 2'd0;
-                        SDRAM_A <= {6'd0, cpu_ask ? cpu_addr[15:9] : aux_addr[15:9]};
-                        at <= cpu_ask ? cpu_addr : aux_addr;
-                        data <= cpu_ask ? cpu_din : aux_din;
-                        writing <= cpu_ask ? cpu_write : aux_write;
+                        SDRAM_A <= {5'd0, next_at[16:9]};
+                        at <= next_at;
+                        data <= cpu_ask ? cpu_din : fd_ask ? fd_din : aux_din;
+                        writing <= cpu_ask ? cpu_write : fd_ask ? fd_write : aux_write;
                         for_cpu <= cpu_ask;
+                        for_fd <= ~cpu_ask & fd_ask;
+                        for_aux <= ~cpu_ask & ~fd_ask;
                         if (cpu_ask)
                             cpu_ask <= 1'b0;
+                        else if (fd_ask)
+                            fd_ask <= 1'b0;
                         else
                             aux_ask <= 1'b0;
                         state <= 3'd1;
@@ -138,17 +160,26 @@ module memory(
                 3'd5: if (~writing) begin
                     if (for_cpu)
                         cpu_dout <= at[0] ? SDRAM_DQ[15:8] : SDRAM_DQ[7:0];
+                    else if (for_fd)
+                        fd_dout <= at[0] ? SDRAM_DQ[15:8] : SDRAM_DQ[7:0];
                     else
                         aux_dout <= at[0] ? SDRAM_DQ[15:8] : SDRAM_DQ[7:0];
                 end
-                3'd6: aux_done <= ~for_cpu;
+                3'd6: aux_done <= for_aux;
                 default: ;
             endcase
+            // one clock before the others: the Z80 is waiting
+            if (state == 3'd5)
+                fd_done <= for_fd;
         end
 
         if (cpu_rd | cpu_wr) begin
             cpu_ask <= 1'b1;
             cpu_write <= cpu_wr;
+        end
+        if (fd_rd | fd_wr) begin
+            fd_ask <= 1'b1;
+            fd_write <= fd_wr;
         end
         if (aux_rd | aux_wr) begin
             aux_ask <= 1'b1;

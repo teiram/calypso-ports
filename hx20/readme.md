@@ -6,7 +6,7 @@ Port of the [MiSTer core](https://github.com/uiterlix/MiSTeR-HX20) by uiterlix.
 
 # How to run
 Copy `HX20.ROM` to the root of the SD card or to the folder of the core. It has the four ROMs of the main CPU, from the BASIC to the
-monitor (`$8000` to `$FFFF`, 32 KB), followed by the ROM of the second CPU (4 KB).
+monitor (`$8000` to `$FFFF`, 32 KB), followed by the ROM of the second CPU (4 KB) and the boot ROM of the TF-20 floppy unit (2 KB).
 
 The first time, the computer has to be initialized:
 1. Press Ctrl + Shift + 2 (CTRL and @)
@@ -33,6 +33,26 @@ recording. `Rewind Tape`, `Tape Back 10 s` and `Tape Forward 10 s` move the tape
 
 With `Tape Input` in Line, the external cassette is the audio input of the board.
 
+## Floppy disks
+The TF-20 is a floppy unit with two drives and its own Z80 computer. To use it:
+1. Choose the system disk, `TF20.IMG`, with `Floppy A`, and another disk with `Floppy B` if you want
+2. Set `TF-20 Floppy Unit` to On
+3. Wait 5 seconds, as the unit has to start from its disk
+4. Start BASIC from the menu. It loads Disk BASIC from drive A, in some seconds
+
+```
+FILES "A:"
+LOAD "B:NAME.BAS",R
+SAVE "B:NAME.BAS"
+FRMAT "B:"
+```
+
+`FRMAT` erases the disk of drive B and prepares it. The images have 327680 bytes: 40 tracks of 2 sides, with 16 sectors of 256 bytes.
+A program can write to the disks, so keep a copy of the system disk. LED 3 is lit while there is something to write to the SD card.
+
+The option is the power switch of the unit: turn it off and on to start it again, `Reset` only does it with the computer. Turn it
+off to start BASIC without the disks.
+
 ## Options
 - `Memory`: 16 KB, or 32 KB with the expansion unit. Initialize the computer after a change.
 - `Country`: the switches of the computer for the characters of each country.
@@ -54,12 +74,14 @@ The symbols are in the places of a US keyboard. Letters are capitals, and small 
 | Alt | GRPH |
 
 # Not supported
-The printer, the RS-232C port, the external display and the TF-20 floppy unit.
+The printer, the RS-232C port and the external display.
 
 # LEDs
 - 0: on, and off while the ROM loads
-- 1: SD card, for the tape and the battery RAM
+- 1: SD card
 - 2: the tape is running
+- 3: floppy disk, writing to the SD card
 
 # Changelog
+- 0.2. TF-20 floppy unit. It needs the new `HX20.ROM`
 - 0.1. First version
