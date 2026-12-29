@@ -209,6 +209,7 @@ wire midi_strobe;
 user_io #(
     .STRLEN($size(CONF_STR)>>3),
     .SD_IMAGES(3),
+    .SERIAL_CHANNEL(1), // MIDI
     .FEATURES(32'h0 | (BIG_OSD << 13) | (HDMI << 14)))
 user_io(
     .clk_sys(clk_sys),
