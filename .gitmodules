@@ -340,3 +340,6 @@
 [submodule "hx20/HX20_MiSTer"]
 	path = hx20/HX20_MiSTer
 	url = https://github.com/uiterlix/MiSTeR-HX20
+[submodule "x820/Xerox820_MiST"]
+	path = x820/Xerox820_MiST
+	url = https://github.com/rwmist-devel/Xerox820_MiST

@@ -1,0 +1,13 @@
+Xerox 820 / 820-II/Big Board
+Year:    1980 - 1983
+Country: USA
+CPU:     Z80@2.5Mhz/4Mhz
+Memory:  64Kb
+Video:   80x24 text
+System:  CP/M 2.2
+----------------------------
+820     : A, Enter
+820-II  : L, Enter
+BigBoard: Enter, B, Enter
+F1  : HELP
+End : LINE FEED

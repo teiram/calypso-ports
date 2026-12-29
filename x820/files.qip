@@ -1,0 +1,16 @@
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/z80_im2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/z80_pio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/z80_ctc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/z80_sio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/x820_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/x820_kbd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/x820_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Xerox820_MiST/rtl/x820.sv
+
+set_global_assignment -name QIP_FILE ../common/T80/T80.qip
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE x820_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE x820.sdc
