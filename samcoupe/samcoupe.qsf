@@ -1,4 +1,3 @@
-
 set_global_assignment -name FAMILY "Cyclone 10 LP"
 set_global_assignment -name DEVICE 10CL025YU256C8G
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 22.1STD.2
@@ -65,7 +64,7 @@ set_location_assignment PIN_P2 -to VGA_B[1]
 set_location_assignment PIN_P1 -to VGA_B[0]
 set_location_assignment PIN_L16 -to VGA_HS
 set_location_assignment PIN_L15 -to VGA_VS
-set_location_assignment PIN_P11 -to EAR
+set_location_assignment PIN_P11 -to AUDIO_IN
 set_location_assignment PIN_D16 -to I2S_LRCK
 set_location_assignment PIN_D15 -to I2S_BCK
 set_location_assignment PIN_C15 -to I2S_DATA
@@ -114,6 +113,10 @@ set_location_assignment PIN_A6 -to SDRAM_nCS
 set_location_assignment PIN_F8 -to SDRAM_CKE
 set_location_assignment PIN_B13 -to SDRAM_DQML
 set_location_assignment PIN_D12 -to SDRAM_DQMH
+
+set_location_assignment PIN_L2 -to I2S_MIDI_DATA
+set_location_assignment PIN_F13 -to I2S_MIDI_LRCK
+set_location_assignment PIN_F16 -to I2S_MIDI_BCK
 
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[0]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM_DQ[1]
@@ -187,6 +190,7 @@ set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[13]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[14]
 set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM_DQ[15]
 
+set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to SPI_SCK
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_A[0]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_A[1]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_A[2]
@@ -224,6 +228,7 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nCAS
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nWE
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_nCS
 set_instance_assignment -name CURRENT_STRENGTH_NEW 4MA -to SDRAM_CKE
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to SDRAM_CLK
 
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_R[3]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_R[2]
@@ -256,21 +261,21 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[1]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[0]
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 
-set_global_assignment -name TOP_LEVEL_ENTITY SamCoupe
+set_global_assignment -name TOP_LEVEL_ENTITY samcoupe_calypso
 set_global_assignment -name VERILOG_MACRO "I2S_AUDIO=1"
 set_global_assignment -name VERILOG_MACRO "NO_DIRECT_UPLOAD=1"
+set_global_assignment -name VERILOG_MACRO "BIG_OSD=1"
 
-set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:SAMCoupe_MIST/sys/build_id_verilog.tcl"
-set_global_assignment -name QIP_FILE sys.qip
-set_global_assignment -name QIP_FILE sid.qip
-set_global_assignment -name QIP_FILE T80.qip
-set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
-set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MIST/saa1099.sv
-set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MIST/keyboard.sv
-set_global_assignment -name VERILOG_FILE SAMCoupe_MIST/mouse.v
-set_global_assignment -name VERILOG_FILE SAMCoupe_MIST/vram.v
-set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MIST/video.sv
-set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MIST/wd1793.sv
-set_global_assignment -name SYSTEMVERILOG_FILE SamCoupe.sv
+set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:../common/build_id.tcl"
+set_global_assignment -name QIP_FILE files.qip
+
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+
+set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
+set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
+set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
+
+# The command and address registers of the SDRAM go in the I/O cells, without synchronous controls
+set_instance_assignment -name ALLOW_SYNCH_CTRL_USAGE OFF -to "sam_core:sam_core|sdram:ram"
+set_instance_assignment -name AUTO_ROM_RECOGNITION OFF -to "sam_core:sam_core|sdram:ram"

@@ -2,17 +2,18 @@ SAM Coupe
 Manufacturer: MGT
 Year:    1989
 Country: United Kingdom
-CPU:     Z80B@6Mhz
-Memory:  256Kb or 512Kb
+CPU:     Z80B at 6 MHz
+Memory:  256K or 512K,
+         up to 4 MB external
 Video:   256x192 16 colors
-         Palette of 128
-Sound:   SAA1099
-Disks:   2 x 3.5"
+         512x192 4 colors
+Sound:   SAA1099, SID, DACs
+Disks:   2 x 3.5", Atom Lite
 ----------------------------
-Needs SAMCOUPE.ROM
+Needs SAMCOUPE.ROM, and
+SAMCOUPE.R01 for Atom Lite
+F9        : Boot the disk
 F11       : NMI
 Ctrl+F11  : Reset
-Alt+F11   : Reset and
-            remove disks
 
 

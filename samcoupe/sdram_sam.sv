@@ -1,3 +1,8 @@
+// Copy of sdram.sv of gyurco/SAMCoupe_MIST (Sorgelig) with changes for rwmist-devel:
+//   - for SDRAM_CLK inverted: the reads are taken with clk_cap
+//
+// Calypso: addresses for the W9864G6JT (8 MB: 4096 rows, 256 columns)
+//
 //
 // sdram.v
 //
@@ -31,9 +36,10 @@ module sdram
 (
 	input             init,        // reset to initialize RAM
 	input             clk,         // clock ~100MHz
+	input             clk_cap,     // clk + 7.5 ns, takes the data of the chip
                                   //
                                   // SDRAM_* - signals to the MT48LC16M16 chip
-	inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
+	inout      [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
 	output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
 	output reg        SDRAM_DQML,  // two byte masks
 	output reg        SDRAM_DQMH,  // 
@@ -78,9 +84,9 @@ localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allow
 localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
 localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_LENGTH};
 
-localparam sdram_startup_cycles= 15'd24100;// 100us, plus a little more, @ 100MHz
-localparam cycles_per_refresh  = 15'd780;  // (64000*100)/8192-1 Calc'd as (64ms @ 100MHz)/8192 rose
-localparam startup_refresh_max = 15'b111111111111111;
+localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
+localparam cycles_per_refresh  = 14'd780;  // (64000*100)/8192-1 Calc'd as (64ms @ 100MHz)/8192 rose
+localparam startup_refresh_max = 14'b11111111111111;
 
 // SDRAM commands
 localparam CMD_INHIBIT         = 4'b1111;
@@ -93,7 +99,7 @@ localparam CMD_PRECHARGE       = 4'b0010;
 localparam CMD_AUTO_REFRESH    = 4'b0001;
 localparam CMD_LOAD_MODE       = 4'b0000;
 
-reg [14:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
+reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
 reg  [3:0] command = CMD_INHIBIT;
 reg        cke     = 0;
 reg [24:0] save_addr;
@@ -111,24 +117,36 @@ typedef enum
 
 reg  [2:0] cli;
 
+reg [15:0] dq_out;
+reg [15:0] dq_oe = 16'd0 /* synthesis preserve */;
+genvar gi;
+generate for(gi = 0; gi < 16; gi = gi + 1) begin : dqpin
+	assign SDRAM_DQ[gi] = dq_oe[gi] ? dq_out[gi] : 1'bZ;
+end endgenerate
+
+// SDRAM_CLK is clk inverted: the data comes too late for the edge where it was taken and
+// too soon for the next one. It is taken with clk_cap and passed to clk, one clock more
+reg [15:0] dq_cap, dq_in;
+always @(posedge clk_cap) dq_cap <= SDRAM_DQ;
+always @(posedge clk)     dq_in  <= dq_cap;
+
+reg [CAS_LATENCY+1:0] data_ready_delay;
+
+reg        old_we, old_rd, old_we2, old_rd2;
+reg [24:0] old_addr1, old_addr2, old_addr3;
+reg  [7:0] save_data;
+reg        save_we;
+reg        refresh = 0;
+reg        cache_we = 1;
+reg [15:0] cache_data;
+reg [24:0] cache_addr = 25'h1FFFFFF;
+
+state_t state = STATE_STARTUP;
 always @(posedge clk) begin
-	reg [CAS_LATENCY:0] data_ready_delay;
-
-	reg        old_we, old_rd, old_we2, old_rd2;
-	reg [24:0] old_addr1, old_addr2, old_addr3;
-	reg  [7:0] save_data;
-	reg        save_we;
-	reg        refresh = 0;
-	reg        cache_we = 1;
-	reg [15:0] cache_data;
-	reg [24:0] cache_addr;
-
-	state_t state = STATE_STARTUP;
-
 	command <= CMD_NOP;
 	refresh_count  <= refresh_count+1'b1;
 
-	data_ready_delay <= {1'b0, data_ready_delay[CAS_LATENCY:1]};
+	data_ready_delay <= {1'b0, data_ready_delay[CAS_LATENCY+1:1]};
 
 	if(data_ready_delay[1]) begin
 		case(cli)
@@ -140,10 +158,10 @@ always @(posedge clk) begin
 
 	if(data_ready_delay[0]) begin
 		case(cli)
-			0: begin dout <= save_addr[0] ?  SDRAM_DQ[15:8] : SDRAM_DQ[7:0]; cache_data <= SDRAM_DQ; end
-			1: vid_data1  <= save_addr[0] ? {SDRAM_DQ[7:0], SDRAM_DQ[15:8]} : {SDRAM_DQ[15:8], SDRAM_DQ[7:0]};
-			2: vid_data2  <= save_addr[0] ? {SDRAM_DQ[7:0], SDRAM_DQ[15:8]} : {SDRAM_DQ[15:8], SDRAM_DQ[7:0]};
-			3: misc_dout  <= save_addr[0] ?  SDRAM_DQ[15:8] : SDRAM_DQ[7:0];
+			0: begin dout <= save_addr[0] ?  dq_in[15:8] : dq_in[7:0]; cache_data <= dq_in; end
+			1: vid_data1  <= save_addr[0] ? {dq_in[7:0], dq_in[15:8]} : {dq_in[15:8], dq_in[7:0]};
+			2: vid_data2  <= save_addr[0] ? {dq_in[7:0], dq_in[15:8]} : {dq_in[15:8], dq_in[7:0]};
+			3: misc_dout  <= save_addr[0] ?  dq_in[15:8] : dq_in[7:0];
 			default: ;
 		endcase
 	end
@@ -180,7 +198,7 @@ always @(posedge clk) begin
 			//--  * 2 cycles wait
 			//------------------------------------------------------------------------
 			cke        <= 1;
-			SDRAM_DQ   <= 16'bZZZZZZZZZZZZZZZZ;
+			dq_oe      <= 16'd0;
 			SDRAM_DQML <= 1;
 			SDRAM_DQMH <= 1;
 			SDRAM_A    <= 0;
@@ -221,7 +239,7 @@ always @(posedge clk) begin
 		STATE_IDLE_3: state <= STATE_IDLE_2;
 		STATE_IDLE_2: state <= STATE_IDLE_1;
 		STATE_IDLE_1: begin
-			SDRAM_DQ   <= 16'bZZZZZZZZZZZZZZZZ;
+			dq_oe      <= 16'd0;
 			state      <= STATE_IDLE;
 		end
 
@@ -231,7 +249,7 @@ always @(posedge clk) begin
 				save_we  <= we;
 				save_data<= din;
 				save_addr<= addr;
-				SDRAM_A  <= addr[12:1];
+				SDRAM_A  <= {1'b0, addr[12:1]};
 				SDRAM_BA <= addr[22:21];
 				state    <= STATE_OPEN_1;
 				command  <= CMD_ACTIVE;
@@ -244,7 +262,7 @@ always @(posedge clk) begin
 				save_we  <= 0;
 				save_data<= 0;
 				save_addr<= vid_addr1;
-				SDRAM_A  <= vid_addr1[12:1];
+				SDRAM_A  <= {1'b0, vid_addr1[12:1]};
 				SDRAM_BA <= vid_addr1[22:21];
 				state    <= STATE_OPEN_1;
 				command  <= CMD_ACTIVE;
@@ -254,7 +272,7 @@ always @(posedge clk) begin
 				save_we  <= 0;
 				save_data<= 0;
 				save_addr<= vid_addr2;
-				SDRAM_A  <= vid_addr2[12:1];
+				SDRAM_A  <= {1'b0, vid_addr2[12:1]};
 				SDRAM_BA <= vid_addr2[22:21];
 				state    <= STATE_OPEN_1;
 				command  <= CMD_ACTIVE;
@@ -263,7 +281,7 @@ always @(posedge clk) begin
 				save_we  <= misc_we;
 				save_data<= misc_din;
 				save_addr<= misc_addr;
-				SDRAM_A  <= misc_addr[12:1];
+				SDRAM_A  <= {1'b0, misc_addr[12:1]};
 				SDRAM_BA <= misc_addr[22:21];
 				state    <= STATE_OPEN_1;
 				command  <= CMD_ACTIVE;
@@ -287,16 +305,17 @@ always @(posedge clk) begin
 		STATE_READ: begin
 			state       <= STATE_IDLE_5;
 			command     <= CMD_READ;
-			SDRAM_DQ    <= 16'bZZZZZZZZZZZZZZZZ;
+			dq_oe      <= 16'd0;
 
 			// Schedule reading the data values off the bus
-			data_ready_delay[CAS_LATENCY] <= 1;
+			data_ready_delay[CAS_LATENCY+1] <= 1;
 		end
 
 		STATE_WRITE: begin
 			state       <= STATE_IDLE_5;
 			command     <= CMD_WRITE;
-			SDRAM_DQ    <= {save_data, save_data};
+			dq_out      <= {save_data, save_data};
+			dq_oe       <= 16'hFFFF;
 			if(cli == 3) misc_busy <= 0;
 			if(cli == 0) ram_busy  <= 0;
 		end

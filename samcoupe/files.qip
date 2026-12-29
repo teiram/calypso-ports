@@ -1,0 +1,31 @@
+set_global_assignment -name SEARCH_PATH SAMCoupe_MiST/rtl
+set_global_assignment -name QIP_FILE SAMCoupe_MiST/SAMCoupe_MIST/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/SAMCoupe_MIST/keyboard.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/verilog-mos-sid/sid_top.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/verilog-mos-sid/sid_filter.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/verilog-mos-sid/sid_envelope.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/verilog-mos-sid/sid_dac.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/verilog-mos-sid/sid_cutoff.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sid_voice.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/saa1099.sv
+set_global_assignment -name VERILOG_FILE SAMCoupe_MiST/rtl/mouse.v
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_midi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_clock.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_dac.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_voice.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_voice_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_atom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SAMCoupe_MiST/rtl/sam_tape.sv
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE sdram_sam.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sam_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE i2s_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE serial_packer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE samcoupe_calypso.sv
+set_global_assignment -name VERILOG_FILE pll.v
+
+set_global_assignment -name SDC_FILE samcoupe.sdc

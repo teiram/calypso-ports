@@ -91,9 +91,6 @@
 [submodule "atari800/mist-modules"]
 	path = atari800/mist-modules
 	url = https://github.com/teiram/mist-modules.git
-[submodule "samcoupe/SAMCoupe_MIST"]
-	path = samcoupe/SAMCoupe_MIST
-	url = https://github.com/teiram/SAMCoupe_MIST.git
 [submodule "gehstock/Mist_FPGA"]
 	path = gehstock/Mist_FPGA
 	url = https://github.com/teiram/Mist_FPGA.git
@@ -343,3 +340,6 @@
 [submodule "x820/Xerox820_MiST"]
 	path = x820/Xerox820_MiST
 	url = https://github.com/rwmist-devel/Xerox820_MiST
+[submodule "samcoupe/SAMCoupe_MiST"]
+	path = samcoupe/SAMCoupe_MiST
+	url = https://github.com/rwmist-devel/SAMCoupe_MiST

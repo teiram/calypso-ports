@@ -1,5 +1,6 @@
 CORE_ID=samcoupe
-PROJECT_NAME=SamCoupe
-VERSION=0.1
-BITSTREAM_FILE=output_files/SamCoupe.rbf
+PROJECT_NAME=samcoupe
+VERSION=0.2
+BITSTREAM_FILE=output_files/samcoupe.rbf
 EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
