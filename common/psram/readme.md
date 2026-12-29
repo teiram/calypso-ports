@@ -75,6 +75,7 @@ pin straight into the I/O cell register, so placement can't change it.
 | `CE_HIGH` | 0       | CE# high clocks between operations. 0: from `MHZ`, 18 ns and never less than 3. |
 | `CAPTURE` | 0       | Read capture: 0 one period after the launching edge (right for this board), 1 one and a half periods (for a slower board or experiments). |
 | `MAX_BURST` | 1     | Longest read in words. 1: single words, `rlen` ignored. Up to 32: burst reads (see below). |
+| `STOP_CLK` | 0       | 1: PSRAM_CLK stops while CE# is high. A clock that never stops shows as vertical stripes on the picture when it's a multiple of the pixel clock. |
 
 ### VGA pins
 

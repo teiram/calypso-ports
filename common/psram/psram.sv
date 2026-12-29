@@ -41,7 +41,8 @@ module psram #(
     parameter CE_HIGH = 0,                  // CE# high clocks; 0: from MHZ (>= 3)
     parameter CAPTURE = 0,                  // read capture: 0 one period after the
                                             // launching edge, 1 one and a half
-    parameter MAX_BURST = 1                 // words per read: 1, or up to 32 with rlen
+    parameter MAX_BURST = 1,                // words per read: 1, or up to 32 with rlen
+    parameter STOP_CLK = 0                  // 1: PSRAM_CLK only runs while CE# is low
 )(
     input             clk,
     input             init,                 // reset while high, then start-up
@@ -85,12 +86,17 @@ typedef enum bit [2:0] {
     ST_OP
 } state_t;
 
-// PSRAM_CLK = ~clk, through the I/O cell like the data
+// SIO and CE# built in the fabric (_p), then in the I/O cells one clock later
+reg   [3:0] sio_o_p = 4'b0000;
+reg   [3:0] sio_oe_p = 4'b0000;
+reg         ce_p = 1'b1;
+// PSRAM_CLK = ~clk, through the I/O cell like the data. With STOP_CLK it stays low while the
+// chip isn't selected, to keep it from the analog video
 altddio_out #(
     .width(1)
 ) clk_ddio (
     .datain_h(1'b0),
-    .datain_l(1'b1),
+    .datain_l(STOP_CLK ? ~ce_p : 1'b1),
     .outclock(clk),
     .dataout(PSRAM_CLK),
     .aclr(1'b0),
@@ -102,10 +108,6 @@ altddio_out #(
     .sset(1'b0)
 );
 
-// SIO and CE# built in the fabric (_p), then in the I/O cells one clock later
-reg   [3:0] sio_o_p = 4'b0000;
-reg   [3:0] sio_oe_p = 4'b0000;
-reg         ce_p = 1'b1;
 (* altera_attribute = "-name FAST_OUTPUT_REGISTER ON" *) reg [3:0] sio_o = 4'b0000;
 (* altera_attribute = "-name FAST_OUTPUT_ENABLE_REGISTER ON", preserve *) reg [3:0] sio_oe = 4'b0000;
 (* altera_attribute = "-name FAST_OUTPUT_REGISTER ON" *) reg ce_q = 1'b1;

@@ -9,7 +9,7 @@
 module tb_psram;
 parameter real MHZ_R = 108.0;
 parameter integer BURST = 1;                  // > 1: some reads are bursts of up to BURST words
-parameter integer MHZ = 108, CAPTURE = 0, N = 4000, SLOW = 0;
+parameter integer MHZ = 108, CAPTURE = 0, N = 4000, SLOW = 0, STOP_CLK = 0;
 parameter real TOUT = 1200.0, TIN = 600.0, TACLK = 3500.0, TKOH = 1600.0;
 real T = 1.0e6 / MHZ_R;
 reg clk = 0;
@@ -47,7 +47,7 @@ reg [22:0] addr; reg [15:0] din; reg [1:0] wtbt;
 wire [15:0] dout; wire ready;
 reg [5:0] rlen = 1;
 wire dvalid;
-psram #(.MHZ(MHZ), .CAPTURE(CAPTURE), .MAX_BURST(BURST)) dut(.rlen(rlen), .dvalid(dvalid), .clk(clk), .init(init), .PSRAM_CLK(pclk_f), .PSRAM_SIO(sio_f),
+psram #(.MHZ(MHZ), .CAPTURE(CAPTURE), .STOP_CLK(STOP_CLK), .MAX_BURST(BURST)) dut(.rlen(rlen), .dvalid(dvalid), .clk(clk), .init(init), .PSRAM_CLK(pclk_f), .PSRAM_SIO(sio_f),
     .PSRAM_CE(ce_f), .addr(addr), .din(din), .dout(dout), .wtbt(wtbt), .rd(rd), .we(we), .ready(ready));
 
 localparam AW = 12;                       // bytes of the test area

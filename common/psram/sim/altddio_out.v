@@ -10,6 +10,6 @@ module altddio_out #(parameter width = 1) (
 );
 reg [width-1:0] h, l;
 always @(posedge outclock) h <= datain_h;
-always @(negedge outclock) l <= datain_l;
+always @(posedge outclock) l <= datain_l;
 assign dataout = outclock ? h : l;
 endmodule
