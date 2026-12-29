@@ -1,0 +1,241 @@
+diff --git a/src/simulator/disk.c b/src/simulator/disk.c
+index 0762e60..65bfc12 100644
+--- a/src/simulator/disk.c
++++ b/src/simulator/disk.c
+@@ -542,7 +542,8 @@ void disk_load_kadr(struct disk *dsk, uint16_t bus)
+     dsk->sync_word_written = FALSE;
+ 
+     dd = &dsk->drives[dsk->disk];
+-    dd->head = (dsk->kdata >> AW_HEAD_SHIFT) & 1;
++    /* One head latch and one position for both drives. */
++    dsk->drives[0].head = (dsk->kdata >> AW_HEAD_SHIFT) & 1;
+ 
+     /* No XORing with KADR[15] done here.
+      * TODO: In the ContrAlto source, the disk is modified AFTER
+@@ -720,11 +721,11 @@ void ds_interrupt(struct disk *dsk)
+ 
+     dd = &dsk->drives[dsk->disk];
+ 
+-    dd->sector = dd->sector + 1;
+-    if (dd->sector == 12) dd->sector = 0;
++    dsk->drives[0].sector = dsk->drives[0].sector + 1;
++    if (dsk->drives[0].sector == 12) dsk->drives[0].sector = 0;
+ 
+     dsk->kstat &= ~(AW_SECTOR_MASK << AW_SECTOR_SHIFT);
+-    dsk->kstat |= (dd->sector << AW_SECTOR_SHIFT);
++    dsk->kstat |= (dsk->drives[0].sector << AW_SECTOR_SHIFT);
+ 
+     if (!dd->loaded) {
+         dsk->kstat |= KSTAT_NOT_READY;
+@@ -732,7 +733,7 @@ void ds_interrupt(struct disk *dsk)
+         dsk->kstat &= ~KSTAT_NOT_READY;
+     }
+ 
+-    dd->sector_word = 0;
++    dsk->drives[0].sector_word = 0;
+     dsk->sync_word_written = FALSE;
+ 
+     dsk->kdata_read = 0;
+@@ -843,12 +844,12 @@ void dw_interrupt(struct disk *dsk)
+ 
+     vda = dd->cylinder;
+     vda *= dd->dg.num_heads;
+-    vda += dd->head;
++    vda += dsk->drives[0].head;
+     vda *= dd->dg.num_sectors;
+-    vda += dd->sector;
++    vda += dsk->drives[0].sector;
+ 
+     ds = &dd->sectors[vda];
+-    w = get_sector_word(ds, dd->sector_word, &word_type);
++    w = get_sector_word(ds, dsk->drives[0].sector_word, &word_type);
+     wv = (word_type == WT_GAP) ? 0 : w[0];
+ 
+     seclate = (dsk->kstat & KSTAT_LATE);
+@@ -895,20 +896,20 @@ void dw_interrupt(struct disk *dsk)
+ 
+         /* Copies the cheat from ContrAlto. */
+         switch (dsk->rec_no & 3) {
+-        case 0: dd->sector_word = DS_HEADER; break;
+-        case 1: dd->sector_word = DS_LABEL; break;
+-        case 2: dd->sector_word = DS_DATA; break;
++        case 0: dsk->drives[0].sector_word = DS_HEADER; break;
++        case 1: dsk->drives[0].sector_word = DS_LABEL; break;
++        case 2: dsk->drives[0].sector_word = DS_DATA; break;
+         }
+ 
+     }
+ 
+-    dd->sector_word++;
++    dsk->drives[0].sector_word++;
+ 
+     if (bWakeup) {
+         dsk->pending |= (1 << TASK_DISK_WORD);
+     }
+ 
+-    if (dd->sector_word < DS_END) {
++    if (dsk->drives[0].sector_word < DS_END) {
+         dsk->dw_intr_cycle =
+             INTR_CYCLE(dsk->intr_cycle + WORD_DURATION);
+     } else {
+diff --git a/src/simulator/display.c b/src/simulator/display.c
+index b47b273..ade13a1 100644
+--- a/src/simulator/display.c
++++ b/src/simulator/display.c
+@@ -30,10 +30,13 @@
+  */
+ #define FIFO_SIZE                         16
+ #define SCANLINE_WORDS                    38  /* Visible at full bit clock. */
+-#define SCANLINE_DURATION                240  /*    38 us / 150.73 ns */
+-#define HBLANK_DURATION                   45  /*  7.14 us / 158.73 ns */
++/* 48 words of 14/3 cycles per line, 39 of them visible. */
++#define SCANLINE_DURATION                224
++#define HBLANK_DURATION                   42
+ #define SCANLINE_VISIBLE_DURATION  (SCANLINE_DURATION - HBLANK_DURATION)
+-#define WORD_DURATION                      5  /*   793 us / 158.73 ns */
++#define WORD_CYCLES(k)         (((k) * 14 + 2) / 3)
++static int32_t line_start;
++static int line_word;
+ #define VBLANK_SCANLINES_EVEN             33
+ #define VBLANK_SCANLINES_ODD              34
+ #define VISIBLE_LINES_PER_FIELD          404
+@@ -269,13 +272,9 @@ void dhl_interrupt(struct display *displ)
+         /* One word that is always skipped (see schematics of buffer control),
+          * pluts the time of the first word to be displayed.
+          */
+-        if (displ->low_res_latched) {
+-            displ->dw_intr_cycle =
+-                INTR_CYCLE(displ->intr_cycle + 4 * WORD_DURATION);
+-        } else {
+-            displ->dw_intr_cycle =
+-                INTR_CYCLE(displ->intr_cycle + 2 * WORD_DURATION);
+-        }
++        line_start = displ->intr_cycle;
++        line_word = (displ->low_res_latched) ? 4 : 2;
++        displ->dw_intr_cycle = INTR_CYCLE(line_start + WORD_CYCLES(line_word));
+     }
+ }
+ 
+@@ -336,10 +335,8 @@ void dw_interrupt(struct display *displ)
+     displ->word++;
+     if (!(displ->hblank)) {
+         /* More words to process. */
+-        displ->dw_intr_cycle = displ->intr_cycle;
+-        displ->dw_intr_cycle += (displ->low_res_latched)
+-            ? 2 * WORD_DURATION : WORD_DURATION;
+-        displ->dw_intr_cycle = INTR_CYCLE(displ->dw_intr_cycle);
++        line_word += (displ->low_res_latched) ? 2 : 1;
++        displ->dw_intr_cycle = INTR_CYCLE(line_start + WORD_CYCLES(line_word));
+         return;
+     }
+ 
+diff --git a/src/simulator/mouse.c b/src/simulator/mouse.c
+index 0a2a925..9895f50 100644
+--- a/src/simulator/mouse.c
++++ b/src/simulator/mouse.c
+@@ -75,7 +75,7 @@ uint16_t mouse_poll_bits(struct mouse *mous)
+ 
+ 
+     bits = MOVE_NOCHANGE;
+-    if (mous->dx == 0 && mous->dy == 0) return bits;
++    if (mous->dx == 0 && mous->dy == 0) return (0xFFF0 | bits);
+ 
+     /* Simulate the mouse movement. */
+     if (mous->dir_x) {
+diff --git a/src/simulator/simulator.c b/src/simulator/simulator.c
+index c4d6a77..08a56d2 100644
+--- a/src/simulator/simulator.c
++++ b/src/simulator/simulator.c
+@@ -417,6 +417,9 @@ void simulator_write(struct simulator *sim, uint16_t address,
+     }
+ }
+ 
++uint16_t trace_bus, trace_alu;
++static void check_for_interrupts(struct simulator *sim, int32_t prev_cycle);
++
+ /* Updates the simulator and memory cycles. */
+ static
+ void update_cycles(struct simulator *sim)
+@@ -440,6 +443,14 @@ void update_cycles(struct simulator *sim)
+     }
+ }
+ 
++/* A cycle lost waiting for the memory: the devices keep running. */
++static
++void stall_cycle(struct simulator *sim)
++{
++    check_for_interrupts(sim, INTR_CYCLE(sim->cycle - 1));
++    update_cycles(sim);
++}
++
+ /* Obtains the RSEL value (which can be modified by F2_EMU_ACSOURCE,
+  * F2_EMU_ACDEST, and F2_EMU_LOAD_DNS).
+  * The current predecoded microcode is in `mc`.
+@@ -618,7 +629,7 @@ uint16_t read_bus(struct simulator *sim, const struct microcode *mc,
+     case BS_READ_MD:
+         /* Wait until cycle 5 to perform the read. */
+         while (sim->mem_cycle < 5) {
+-            update_cycles(sim);
++            stall_cycle(sim);
+         }
+ 
+         if (mc->sys_type == ALTO_I) {
+@@ -891,9 +902,9 @@ void do_f1(struct simulator *sim, const struct microcode *mc,
+         /* Already handled. */
+         return;
+     case F1_LOAD_MAR:
+-        min_cycles = (mc->sys_type == ALTO_I) ? 7 : 5;
++        min_cycles = (mc->sys_type == ALTO_I) ? 7 : 6;
+         while (sim->mem_cycle < min_cycles) {
+-            update_cycles(sim);
++            stall_cycle(sim);
+         }
+         sim->mar = alu;
+         sim->mem_cycle = 1;
+@@ -1137,7 +1148,7 @@ uint16_t do_f2(struct simulator *sim, const struct microcode *mc,
+         addr = sim->mar;
+         if (mc->sys_type == ALTO_I) {
+             while (sim->mem_cycle < 5) {
+-                update_cycles(sim);
++                stall_cycle(sim);
+             }
+             if (sim->mem_cycle == 5) {
+                 sim->mem_status ^= MA_WORD_BIT;
+@@ -1158,7 +1169,7 @@ uint16_t do_f2(struct simulator *sim, const struct microcode *mc,
+             }
+         } else {
+             while (sim->mem_cycle < 3) {
+-                update_cycles(sim);
++                stall_cycle(sim);
+             }
+             if (sim->mem_cycle == 3) {
+                 sim->mem_status ^= MA_WORD_BIT;
+@@ -1168,9 +1179,6 @@ uint16_t do_f2(struct simulator *sim, const struct microcode *mc,
+                 }
+                 sim->mem_status ^= MA_WORD_BIT;
+             } else {
+-                report_error("simulator: step: "
+-                             "unexpected write memory cycle");
+-                sim->error = TRUE;
+                 return 0;
+             }
+         }
+@@ -1624,7 +1632,7 @@ void check_for_interrupts(struct simulator *sim, int32_t prev_cycle)
+ 
+         diff = INTR_CYCLE(sim->cycle - prev_cycle);
+         intr_diff = INTR_CYCLE(sim->intr_cycle - prev_cycle);
+-        if (diff <= intr_diff) break;
++        if (diff < intr_diff) break;
+ 
+         /* Updates prev_cycle to match the current interrupt time. */
+         prev_cycle = INTR_CYCLE(prev_cycle + intr_diff);
+@@ -1733,6 +1741,9 @@ void simulator_step(struct simulator *sim)
+     alu = compute_alu(sim, &mc, bus, &aluC0);
+     if (sim->error) return;
+ 
++    trace_bus = bus;
++    trace_alu = alu;
++
+     /* Perform pending writes to the microcode RAM. */
+     do_wrtram(sim, alu);
+ 
