@@ -1,7 +1,7 @@
 # Information
 Xerox Alto II XM, the computer of Xerox PARC (1973) that introduced the bitmapped screen, the mouse and the windows. It has 256K
-words of memory, two Diablo 31 disk drives of 2.5 MB, a portrait screen of 606x808 pixels, and the second microcode ROM, that runs
-the programs written in Mesa, or 3K of control RAM, for Smalltalk-80.
+words of memory, two Diablo 31 disk drives of 2.5 MB, a portrait screen of 606x808 pixels, and 3K of control RAM, or the second
+microcode ROM for the programs written in Mesa.
 
 The core is written from the Alto Hardware Manual and runs the original microcode of Xerox. The [ContrAlto](https://github.com/livingcomputermuseum/ContrAlto)
 and [palo](https://github.com/hsnaves/palo) simulators were the reference to check it. The Ethernet
@@ -18,9 +18,10 @@ Chess waits for a network server before it shows the board: it takes about a min
 
 To leave a program without an exit, choose `Reset`.
 
-`Control Store` chooses between the two versions of the Alto II: 2K of microcode ROM, with Mesa in the second half, and 1K of RAM, or
-1K of ROM and 3K of RAM. It changes with the next `Reset`. Smalltalk-80 needs the 3K of RAM: `altost80 altost80feb8.im`, in the disk
-`maststlk.dsk`. It takes about a minute.
+Smalltalk-80 is in the disk `maststlk.dsk`: `altost80 altost80feb8.im`. It takes about a minute.
+
+`Control Store` chooses between two versions of the Alto II: 1K of microcode ROM and 3K of RAM, or 2K of ROM, with Mesa in the second
+half, and 1K of RAM. It changes with the next `Reset`. Smalltalk-80 and Othello need the 3K of RAM, and the Mesa programs run in both.
 
 `Disk Drive 1` is for a second disk. The disks can be changed with the Alto on. Choose `Reset` to start from another disk in drive 0.
 
@@ -53,5 +54,6 @@ The Alto uses the three buttons. Alt works as the middle one, for the mice witho
 - 2: there are changes that are not on the SD card yet
 
 # Changelog
+- 0.3. The 3K control RAM is the default
 - 0.2. 3K control RAM option, for Smalltalk-80
 - 0.1. First version
