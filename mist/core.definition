@@ -2,3 +2,4 @@ CORE_ID=mist
 PROJECT_NAME=mist
 VERSION=0.3
 BITSTREAM_FILE=output_files/mist.rbf
+EXTRA_BINARIES=readme.md

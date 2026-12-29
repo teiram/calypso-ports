@@ -2,3 +2,4 @@ CORE_ID=zx81
 PROJECT_NAME=zx8x_calypso
 VERSION=0.91
 BITSTREAM_FILE=output_files/zx8x_calypso.rbf
+EXTRA_BINARIES=readme.md

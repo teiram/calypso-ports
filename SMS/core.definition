@@ -2,3 +2,4 @@ CORE_ID=sms
 PROJECT_NAME=SMS-Nuked_calypso
 VERSION=0.1
 BITSTREAM_FILE=output_files/SMS-Nuked_calypso.rbf
+EXTRA_BINARIES=readme.md

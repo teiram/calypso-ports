@@ -2,3 +2,4 @@ CORE_ID=pcw
 PROJECT_NAME=pcw-calypso
 VERSION=0.5
 BITSTREAM_FILE=output_files/pcw-calypso.rbf
+EXTRA_BINARIES=readme.md

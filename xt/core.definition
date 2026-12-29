@@ -4,3 +4,4 @@ VERSION=0.5
 BITSTREAM_FILE=output_files/PCXT.rbf
 EXTRA_SUBMODULES=../common/mist-modules
 
+EXTRA_BINARIES=readme.md
