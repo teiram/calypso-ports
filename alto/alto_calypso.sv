@@ -121,6 +121,7 @@ parameter CONF_STR = {
     "O12,Screen,1440x900,1280x1024,1152x864,1600x900;",
     "O34,Border,Gray,White Frame,Black;",
     `SEP
+    "O5,Control Store,2K ROM + 1K RAM,3K RAM;",
     "T0,Reset;",
     "V,",`BUILD_VERSION,"-",`BUILD_DATE
 };
@@ -269,6 +270,7 @@ alto_machine alto_machine(
     .clk_vid(clk_vid),
     .init(init),
     .reset(reset),
+    .ram3k(status[5]),
     .video_mode(status[2:1]),
     .border(status[4:3]),
 

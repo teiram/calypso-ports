@@ -1,7 +1,7 @@
 // Runs the machine in lockstep with the palo simulator and stops at the first
 // microinstruction that differs. The disk comes from a model of the SD card, and
 // the picture is taken from the video output.
-//   cosim disk.dsk seconds outdir [-type "text" at_seconds]... [-mouse dx dy at]... [-disk1 disk.dsk]
+//   cosim disk.dsk seconds outdir [-type "text" at_seconds]... [-mouse dx dy at]... [-disk1 disk.dsk] [-3k]
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -55,10 +55,13 @@ int main(int argc, char **argv) {
     double secs = atof(argv[2]);
     std::string out = argv[3];
     const char *file[2] = {argv[1], nullptr};
+    bool ram3k = false;
     std::vector<Event> events;
     for (int i = 4; i < argc; i++) {
         if (!strcmp(argv[i], "-disk1") && i + 1 < argc) {
             file[1] = argv[++i];
+        } else if (!strcmp(argv[i], "-3k")) {
+            ram3k = true;
         } else if (!strcmp(argv[i], "-type") && i + 2 < argc) {
             double at = atof(argv[i + 2]);
             for (char *p = argv[i + 1]; *p; p++, at += 0.12) {
@@ -80,7 +83,7 @@ int main(int argc, char **argv) {
     }
 
     simulator_initvar(&sim);
-    if (!simulator_create(&sim, ALTO_II_2KROM) || !disk_load_image(&sim.dsk, 0, file[0])) return 2;
+    if (!simulator_create(&sim, ram3k ? ALTO_II_3KRAM : ALTO_II_2KROM) || !disk_load_image(&sim.dsk, 0, file[0])) return 2;
     simulator_reset(&sim);
     const int disks = file[1] ? 2 : 1;
     std::vector<uint8_t> orig[2];
@@ -155,6 +158,7 @@ int main(int argc, char **argv) {
         sd_card();
     };
 
+    top->ram3k = ram3k;
     top->init = 1;
     for (int i = 0; i < 8; i++) { top->clk = 0; top->eval(); rise(); }
     top->init = 0;
@@ -241,12 +245,15 @@ int main(int argc, char **argv) {
                     fb[S(fb_line)][S(fb_col) * 16 + i] = (S(fb_data) >> (15 - i)) & 1 ? 255 : 0;
             if (S(exec)) {
                 Step r = {S(alto_cpu__DOT__mpc), S(alto_cpu__DOT__bus_r), S(alto_cpu__DOT__alu_r), S(alto_cpu__DOT__ctask), cyc};
+                // Number of the bank in the simulator
+                static const int BANK[4] = {0, 2, 1, 3};
+                if (ram3k) r.mpc = BANK[r.mpc >> 10] << 10 | (r.mpc & 1023);
                 uint16_t ref_mpc = sim.mpc;
                 int ref_task = sim.ctask;
                 simulator_step(&sim);
                 ring[n++ % 24] = r;
-                rom1 += r.mpc >> 10 == 1;
-                ram0 += r.mpc >> 10 == 2;
+                rom1 += !ram3k && r.mpc >> 10 == 1;
+                ram0 += ram3k ? r.mpc >> 10 != 0 : r.mpc >> 10 == 2;
                 failed = r.mpc != ref_mpc || r.task != ref_task || r.bus != trace_bus || r.alu != trace_alu ||
                          sim.error || sim.cycle != ((cyc + 1) & 0x7FFFFFFF);
                 if (wr && sim.mem[a] != d) {

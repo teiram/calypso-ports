@@ -4,6 +4,7 @@
 module alto_core(
     input clk,
     input reset,
+    input ram3k,
 
     // Main memory. A read returns the words addr and addr^1 and has 28 clocks
     output mem_rd,
@@ -68,6 +69,7 @@ module alto_core(
         .clk(clk),
         .reset(reset),
         .ph(ph),
+        .ram3k(ram3k),
 
         .wakeup(disk_wakeup | display_wakeup | ether_wakeup),
 

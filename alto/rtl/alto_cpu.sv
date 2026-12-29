@@ -1,4 +1,5 @@
-// Xerox Alto II microprocessor: 16 tasks, 2K of microcode ROM and 1K of RAM.
+// Xerox Alto II microprocessor: 16 tasks, and microcode in 2K of ROM and 1K of
+// RAM, or in 1K of ROM and 3K of RAM.
 // Section numbers refer to the Alto Hardware Manual.
 //
 // A microcycle (170 ns) takes 8 clocks, numbered by ph:
@@ -11,6 +12,9 @@ module alto_cpu(
     input clk,
     input reset,
     input [2:0] ph,
+
+    // 3K of control RAM and 8 banks of S registers. Only changes in reset
+    input ram3k,
 
     // Wakeup requests of the tasks
     input [15:0] wakeup,
@@ -52,6 +56,7 @@ module alto_cpu(
     localparam [3:0] F1_WRTRAM = 4'd9;
     localparam [3:0] F1_RDRAM = 4'd10;
     localparam [3:0] F1_RMR = 4'd11;
+    localparam [3:0] F1_SRB = 4'd13;
     localparam [3:0] F1_STARTF = 4'd15;
 
     localparam [3:0] F2_BUSEQ0 = 4'd1;
@@ -76,10 +81,12 @@ module alto_cpu(
     localparam [2:0] BS_MD = 3'd5;
     localparam [2:0] BS_DISP = 3'd7;
 
-    // Microcode banks
+    // Microcode banks. ROM1 and RAM1 are never together
     localparam [1:0] ROM0 = 2'd0;
     localparam [1:0] ROM1 = 2'd1;
+    localparam [1:0] RAM1 = 2'd1;
     localparam [1:0] RAM0 = 2'd2;
+    localparam [1:0] RAM2 = 2'd3;
 
     // These bits have the opposite polarity when the RAM is accessed as data
     localparam [31:0] RAM_INVERT = 32'h00088400;
@@ -114,7 +121,7 @@ module alto_cpu(
 
     reg [31:0] ucode_rom[2048];
     initial $readmemh("rtl/ucode_rom.hex", ucode_rom);
-    (* ramstyle = "no_rw_check" *) reg [31:0] ucode_ram[1024];
+    (* ramstyle = "no_rw_check" *) reg [31:0] ucode_ram[3072];
 
     reg [31:0] rom_q;
     reg [31:0] ram_q;
@@ -123,19 +130,32 @@ module alto_cpu(
     reg [15:0] alu_r;
 
     always @(posedge clk) rom_q <= ucode_rom[mpc[10:0]];
-    always @(posedge clk) ram_q <= ucode_ram[mpc[9:0]];
+    // As data the banks are in order: RAM0, RAM1 and RAM2
+    wire [11:0] ram_fetch = {mpc[11:10] == RAM2, mpc[11:10] == RAM1, mpc[9:0]};
+    wire [1:0] cram_bank = ram3k ? cram_addr[13:12] : 2'd0;
+    wire [11:0] cram_word = {cram_bank, cram_addr[9:0]};
+    wire cram_ok = ~cram_addr[11] & cram_bank != 2'd3;
+
+    always @(posedge clk) ram_q <= ucode_ram[ram_fetch];
     always @(posedge clk) begin
-        if (ram_we) ucode_ram[cram_addr[9:0]] <= {m, alu_r} ^ RAM_INVERT;
-        ram_data_q <= ucode_ram[cram_addr[9:0]];
+        if (ram_we) ucode_ram[cram_word] <= {m, alu_r} ^ RAM_INVERT;
+        ram_data_q <= ucode_ram[cram_word];
     end
 
     wire [9:0] next_addr = mir[9:0] | next_or;
     reg [1:0] next_bank;
 
-    // Section 8.4, 2K ROM configuration
+    // Tables of section 8.4
     always @(*) begin
         next_bank = mpc[11:10];
-        if (swmode) begin
+        if (swmode & ram3k) begin
+            case (mpc[11:10])
+                ROM0: next_bank = next_addr[8] ? (next_addr[7] ? RAM0 : RAM1) : (next_addr[7] ? RAM2 : RAM0);
+                RAM0: next_bank = next_addr[8] ? RAM1 : (next_addr[7] ? RAM2 : ROM0);
+                RAM1: next_bank = next_addr[8] ? RAM0 : (next_addr[7] ? RAM2 : ROM0);
+                RAM2: next_bank = next_addr[8] ? RAM0 : (next_addr[7] ? RAM1 : ROM0);
+            endcase
+        end else if (swmode) begin
             case (mpc[11:10])
                 ROM0: next_bank = next_addr[8] ? ROM1 : RAM0;
                 ROM1: next_bank = next_addr[8] ? RAM0 : ROM0;
@@ -167,7 +187,8 @@ module alto_cpu(
     end
 
     (* ramstyle = "M9K, no_rw_check" *) reg [15:0] r_file[32];
-    (* ramstyle = "M9K, no_rw_check" *) reg [15:0] s_file[32];
+    (* ramstyle = "M9K, no_rw_check" *) reg [15:0] s_file[256];
+    reg [2:0] s_bank;
     reg [15:0] const_rom[256];
     reg [3:0] acs_rom[256];
     initial $readmemh("rtl/const_rom.hex", const_rom);
@@ -187,8 +208,8 @@ module alto_cpu(
     end
 
     always @(posedge clk) begin
-        if (s_we) s_file[rsel] <= m;
-        s_q <= s_file[rsel];
+        if (s_we) s_file[{s_bank, rsel}] <= m;
+        s_q <= s_file[{s_bank, rsel}];
     end
 
     always @(posedge clk) const_q <= const_rom[{rsel, bs}];
@@ -264,7 +285,7 @@ module alto_cpu(
             endcase
         end
         if (use_const | bs[2]) bus_mux = bus_mux & const_q;
-        if (rdram & ~cram_addr[11])
+        if (rdram & cram_ok)
             bus_mux = bus_mux & (cram_addr[10] ? ram_data_q[31:16] ^ RAM_INVERT[31:16] :
                                                  ram_data_q[15:0] ^ RAM_INVERT[15:0]);
         bus_mux = bus_mux & dev_bus;
@@ -348,7 +369,7 @@ module alto_cpu(
     assign exec = ph == 3'd6 & ~stall & ~reset;
     assign r_we = exec & ~use_const & bs == BS_LOAD_R & ~(dns & ir[3]);
     assign s_we = exec & ~use_const & emu & bs == BS_LOAD_S;
-    assign ram_we = exec & wrtram & ~cram_addr[11];
+    assign ram_we = exec & wrtram & cram_ok;
 
     reg [9:0] next_mod;
     always @(*) begin
@@ -406,7 +427,7 @@ module alto_cpu(
                 if (fetch) mpc <= task_mpc[ctask];
                 if (mem_cycle != 4'd15) mem_cycle <= mem_cycle + 4'd1;
             end
-            3'd2: if (fetch) mir <= mpc[11] ? ram_q : rom_q;
+            3'd2: if (fetch) mir <= mpc[11] | (ram3k & mpc[10]) ? ram_q : rom_q;
             3'd3: if (fetch) task_mpc[ctask] <= {next_bank, next_addr};
             3'd4: bus_r <= bus_mux;
             3'd5: begin
@@ -460,6 +481,7 @@ module alto_cpu(
                     F1_WRTRAM: wrtram <= 1'b1;
                     F1_RDRAM: rdram <= 1'b1;
                     F1_RMR: rmr <= bus_r;
+                    F1_SRB: s_bank <= ram3k ? bus_r[3:1] : 3'd0;
                     F1_STARTF: boot <= bus_r[15];
                     default: ;
                 endcase
@@ -505,6 +527,7 @@ module alto_cpu(
             fetch <= 1'b0;
             next_or <= 10'd0;
             swmode <= 1'b0;
+            s_bank <= 3'd0;
             t <= 16'd0;
             l <= 16'd0;
             m <= 16'd0;

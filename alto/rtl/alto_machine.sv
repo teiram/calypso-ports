@@ -7,6 +7,8 @@ module alto_machine #(
     input clk_vid,
     input init,
     input reset,
+    // 3K of control RAM instead of the Mesa ROM. It changes with a reset
+    input ram3k,
     input [1:0] video_mode,
     input [1:0] border,
 
@@ -55,11 +57,13 @@ module alto_machine #(
     wire [1:0] loaded;
     reg on;
     reg core_reset;
+    reg ram3k_r;
 
     always @(posedge clk) begin
         if (loaded[0]) on <= 1'b1;
         if (init) on <= 1'b0;
         core_reset <= init | reset | ~ram_ready | ~on;
+        if (core_reset) ram3k_r <= ram3k;
     end
 
     /////////////////  CORE  //////////////////////////
@@ -86,6 +90,7 @@ module alto_machine #(
     alto_core alto_core(
         .clk(clk),
         .reset(core_reset),
+        .ram3k(ram3k_r),
 
         .mem_rd(mem_rd),
         .mem_wr(mem_wr),

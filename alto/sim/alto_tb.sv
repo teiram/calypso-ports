@@ -5,6 +5,7 @@ module alto_tb(
     input clk_vid,
     input init,
     input reset,
+    input ram3k,
     input [63:0] keys,
     input mouse_strobe,
     input [8:0] mouse_dx,
