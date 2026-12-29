@@ -85,9 +85,6 @@
 [submodule "atari800/Atari800XL"]
 	path = atari800/Atari800XL
 	url = https://github.com/teiram/Atari800XL.git
-[submodule "minimig/minimig-mist"]
-	path = minimig/minimig-mist
-	url = https://github.com/teiram/minimig-mist.git
 [submodule "atari800/mist-modules"]
 	path = atari800/mist-modules
 	url = https://github.com/teiram/mist-modules.git
@@ -343,3 +340,6 @@
 [submodule "samcoupe/SAMCoupe_MiST"]
 	path = samcoupe/SAMCoupe_MiST
 	url = https://github.com/rwmist-devel/SAMCoupe_MiST
+[submodule "minimig/MinimigAGA-MiST-TC64"]
+	path = minimig/MinimigAGA-MiST-TC64
+	url = https://github.com/minimig-dev/MinimigAGA-MiST-TC64.git

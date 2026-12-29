@@ -18,7 +18,6 @@ set_global_assignment -name POWER_PRESET_COOLING_SOLUTION "23 MM HEAT SINK WITH 
 set_global_assignment -name POWER_BOARD_THERMAL_MODEL "NONE (CONSERVATIVE)"
 set_global_assignment -name TIMING_ANALYZER_MULTICORNER_ANALYSIS ON
 set_global_assignment -name SMART_RECOMPILE ON
-set_global_assignment -name SEED 2
 set_global_assignment -name AUTO_MERGE_PLLS OFF
 set_global_assignment -name GENERATE_RBF_FILE ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
@@ -114,12 +113,12 @@ set_location_assignment PIN_F8 -to SDRAM_CKE
 set_location_assignment PIN_B13 -to SDRAM_DQML
 set_location_assignment PIN_D12 -to SDRAM_DQMH
 
-set_location_assignment PIN_T12 -to AUX_0
-set_location_assignment PIN_R11 -to AUX_1
-set_location_assignment PIN_R12 -to AUX_2
-set_location_assignment PIN_P14 -to AUX_3
-set_location_assignment PIN_J14 -to AUX_4
-set_location_assignment PIN_L2 -to AUX_5
+set_location_assignment PIN_T12 -to PSRAM_CE
+set_location_assignment PIN_R11 -to PSRAM_CLK
+set_location_assignment PIN_R12 -to PSRAM_SIO[0]
+set_location_assignment PIN_P14 -to PSRAM_SIO[1]
+set_location_assignment PIN_J14 -to PSRAM_SIO[2]
+set_location_assignment PIN_L2 -to PSRAM_SIO[3]
 set_location_assignment PIN_F13 -to UART_RX
 set_location_assignment PIN_F16 -to UART_TX
 
@@ -267,91 +266,31 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[1]
 set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to VGA_B[0]
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 
-set_global_assignment -name TOP_LEVEL_ENTITY minimig_calypso_top
-set_global_assignment -name VERILOG_MACRO "I2S_AUDIO=1"
 set_global_assignment -name PRE_FLOW_SCRIPT_FILE "quartus_sh:build_id.tcl"
 
 
 
 set_global_assignment -name LAST_QUARTUS_VERSION "22.1std.2 Lite Edition"
-set_global_assignment -name VERILOG_FILE i2s.v
-set_global_assignment -name VERILOG_FILE sdram_ctrl.v
-set_global_assignment -name VERILOG_FILE amiga_clk.v
-set_global_assignment -name SYSTEMVERILOG_FILE "minimig-mist/rtl/mist/video_mixer.sv"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/rga_decode.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/debug.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/minimig.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/minimig_syscontrol.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/minimig_m68k_bridge.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/minimig_bankmapper.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_spritedma.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_refresh.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_diskdma.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_copper.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_blitter.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_blitter_minterm.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_blitter_fill.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_blitter_barrelshifter.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_blitter_adrgen.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_bitplanedma.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_beamcounter.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/agnus_audiodma.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/amiga_keyboard.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/ciaa.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/ciaa_ps2keyboard.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/ciaa_ps2keyboard_map.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/ciab.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/cia_timerd.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/cia_timerb.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/cia_timera.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/cia_int.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/gayle.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/gayle_fifo.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/gary.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/amber.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/userio.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/userio_ps2mouse.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/userio_osd.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/userio_osd_spi.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_uart.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_intcontroller.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_floppy.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_floppy_fifo.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_audio.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_audio_volume.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_audio_sigmadelta.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_audio_mixer.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/paula_audio_channel.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/cart.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_sprites.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_sprites_shifter.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_spritepriority.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_playfields.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_hamgenerator.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_colortable.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_colortable_ram_mf.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_collision.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_bitplanes.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/minimig/denise_bitplane_shifter.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/mist/user_io.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/io/i_sync.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/fifo/sync_fifo.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/sdram/tpram_be_512x16.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/sdram/tpram_128x32.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/sdram/dpram_256x32.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/sdram/dpram_be_1024x16.v"
-set_global_assignment -name VERILOG_FILE "minimig-mist/rtl/sdram/cpu_cache_new.v"
-set_global_assignment -name VHDL_FILE "minimig-mist/rtl/tg68k/TG68KdotC_Kernel.vhd"
-set_global_assignment -name VHDL_FILE "minimig-mist/rtl/tg68k/TG68K_Pack.vhd"
-set_global_assignment -name VHDL_FILE "minimig-mist/rtl/tg68k/TG68K_ALU.vhd"
-set_global_assignment -name VHDL_FILE TG68K.vhd
-set_global_assignment -name SDC_FILE minimig_calypso.sdc
-set_global_assignment -name VERILOG_FILE minimig_sram_bridge.v
-set_global_assignment -name VERILOG_FILE minimig_calypso_top.v
-set_global_assignment -name QIP_FILE amiga_clk_altera.qip
 
+
+
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_SIO[*]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CE
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PSRAM_CLK
+
+set_global_assignment -name TOP_LEVEL_ENTITY minimig_calypso
+set_global_assignment -name SEED 3
+
+# upstream features; left out: RTG, Toccata, drive sounds, control board, HRTmon and NTSC clock
+set_global_assignment -name VERILOG_MACRO "MINIMIG_ALTERA=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_TOPLEVEL_OSD=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_TOPLEVEL_DITHER=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_VIDEO_FILTER=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_PARALLEL_AUDIO=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_I2S_AUDIO=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_CDDA=1"
+set_global_assignment -name VERILOG_MACRO "MINIMIG_OCS_LORES_STREAM=1"
+
+set_global_assignment -name QIP_FILE files.qip
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

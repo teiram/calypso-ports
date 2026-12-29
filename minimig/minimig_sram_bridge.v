@@ -19,6 +19,8 @@ module minimig_sram_bridge
 	input	rd,			   				// bus read
 	input	hwr,						// bus high byte write
 	input	lwr,						// bus low byte write
+	input	hwr2,						// bus high byte write 2nd word
+	input	lwr2,						// bus low byte write 2nd word
 	//SRAM external signals
 //	output	reg _bhe = 1,				// sram upper byte
 //	output	reg _ble = 1,   				// sram lower byte
@@ -29,6 +31,8 @@ module minimig_sram_bridge
 //	inout	[15:0] data		  			// sram data das
 	output	_bhe,				// sram upper byte
 	output	_ble,   				// sram lower byte
+	output	_bhe2,				// sram upper byte 2nd word
+	output	_ble2,   				// sram lower byte 2nd word
 	output	_we,				// sram write enable
 	output	_oe,				// sram output enable
 	output	[22:1] address,			// sram address bus
@@ -68,11 +72,12 @@ doe			_________/                 \_____/                 \_____/            (dat
 */
 
 wire	enable;				// indicates memory access cycle
-reg		doe;				// data output enable (activates ram data bus buffers during write cycle)
+// reg		doe;				// data output enable (activates ram data bus buffers during write cycle)
 
 // generate enable signal if any of the banks is selected
 //assign enable = |bank[7:0];
-assign enable = (bank[7:0]==8'b00000000) ? 1'b0 : 1'b1;
+
+assign enable = bank[7] | (|bank[5:0]); // $F00000-$F7FFFF (bank 6) reads as empty
 
 // generate _we
 assign _we = (!hwr && !lwr) | !enable;
@@ -93,6 +98,7 @@ assign _oe = !rd | !enable;
 
 // generate ram upper byte enable _bhe
 assign _bhe = !hwr | !enable;
+assign _bhe2 = !hwr2 | !enable;
 //always @(posedge clk28m)
 //	if (!c1 && !c3) // deassert upper byte enable in Q0
 //		_bhe <= 1'b1;
@@ -103,6 +109,7 @@ assign _bhe = !hwr | !enable;
 		
 // generate ram lower byte enable _ble
 assign _ble = !lwr | !enable;
+assign _ble2 = !lwr2 | !enable;
 //always @(posedge clk28m)
 //	if (!c1 && !c3) // deassert lower byte enable in Q0
 //		_ble <= 1'b1;
@@ -112,11 +119,11 @@ assign _ble = !lwr | !enable;
 //		_ble <= 1'b0;
 			
 //generate data buffer output enable
-always @(posedge clk)
-	if (!c1 && !c3)  // deassert output enable in Q0
-		doe <= 1'b0;
-	else if (c1 && !c3 && enable && !rd) // assert output enable in Q1 during write cycle
-		doe <= 1'b1;	
+//always @(posedge clk)
+//	if (!c1 && !c3)  // deassert output enable in Q0
+//		doe <= 1'b0;
+//	else if (c1 && !c3 && enable && !rd) // assert output enable in Q1 during write cycle
+//		doe <= 1'b1;	
 
 // generate sram chip selects (every sram chip is 512K x 16bits)
 //assign		_ce[3:0] = {~|bank[7:6],~|bank[5:4],~|bank[3:2],~|bank[1:0]};
@@ -126,41 +133,19 @@ always @(posedge clk)
 //	else if (c1 && !c3) // assert chip selects in Q1
 //		_ce[3:0] <= {~|bank[7:6],~|bank[5:4],~|bank[3:2],~|bank[1:0]};
 
+
 // ram address bus
-/* Changed for calypso
-assign address[17:1] = address_in[17:1];
-assign address[22:18] = (bank[7] ? // access to $F8-$FF or ovl
-								{ 4'b111_1, address_in[18] } : (bank[5] ? // chipram access
-								{ 2'b0, bank[3]|bank[2], bank[3]|bank[1], address_in[18] } : address_in[22:18]));
-
-assign address = {
-    1'b0,
-    bank[7]|bank[6]|bank[5]|bank[4],
-    bank[7]|bank[6]|bank[3]|bank[2],
-    bank[7]|bank[5]|bank[3]|bank[1],
-    address_in[18:1]};
-*/
 assign address[18:1] = address_in[18:1];
-assign address[22] = 1'b0;                         //Low banks only (4Mb)
-assign address[21:19] = 
-    bank[0] ? 3'b000 :                             //CHIP RAM 1
-    bank[1] ? 3'b001 :                             //CHIP RAM 2
-    bank[2] ? 3'b010 :                             //CHIP RAM 3
-    bank[3] ? 3'b011 :                             //CHIP RAM 4
-    bank[4] ? 
-        address_in[23:19] == 5'b11000 ? 3'b100 :      //SLOW RAM 1
-        address_in[23:19] == 5'b11001 ? 3'b101 :      //SLOW RAM 2
-        address_in[23:19] == 5'b11010 ? 3'b110 :      //SLOW RAM 3
-        address_in[23:19] == 5'b11100 ? 3'b110 :      //Overlap kickstart 1Mb (upper half) on SLOW RAM 3
-            3'b110 :                               
-    bank[7] ? 3'b111 : address_in[21:19];          //Kickstart
-
+assign address[22:19] =
+    bank[5] ? { 2'b00, bank[3] | bank[2], bank[3] | bank[1] } : // chip RAM
+    bank[7] ? 4'b0111 :                                         // Kickstart
+    { 2'b01, address_in[21] | address_in[20], address_in[19] }; // slow RAM, upper half of 1 MB Kickstarts
 
 //assign address = {bank[7]|bank[5]|bank[3]|bank[1],address_in[18:1]};
 //always @(posedge clk28m)
 //	if (c1 && !c3 && enable)	// set address in Q1		
 //		address <= {bank[7]|bank[5]|bank[3]|bank[1],address_in[18:1]};
-			
+
 // data_out multiplexer
 assign data_out[15:0] = (enable && rd) ? ramdata_in[15:0] : 16'b0000000000000000;
 
