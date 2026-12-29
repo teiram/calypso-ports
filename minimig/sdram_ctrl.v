@@ -783,7 +783,7 @@ always @ (posedge sysclk) begin
         cas_sd_we             <= #1 1'b1;
         slot2_type            <= #1 IDLE;
         if(!refresh_pending && slot1_type != REFRESH) begin
-          if(writebuffer_req && |writebufferAddr[22:21] && (slot1_type == IDLE || slot1_bank != writebufferAddr[22:21])) begin // reserve bank 0 for slot 1
+          if(writebuffer_req && writebufferAddr[22] && (slot1_type == IDLE || slot1_bank != writebufferAddr[22:21])) begin // reserve banks 0 and 1 (chipset bus) for slot 1
             // We only yield to the OSD CPU if it's both cycle-starved and ready to go.
             slot2_type        <= #1 CPU_WRITECACHE;
             sdaddr            <= #1 {1'b0, writebufferAddr[20:9]};
@@ -799,7 +799,7 @@ always @ (posedge sysclk) begin
             writebuffer_hold  <= #1 1'b1; // let the write buffer know we're about to write
           end
           // request from read cache
-          else if(cache_req && |cpuAddr_mangled[22:21] && (slot1_type == IDLE || slot1_bank != cpuAddr_mangled[22:21])) begin // reserve bank 0 for slot 1
+          else if(cache_req && cpuAddr_mangled[22] && (slot1_type == IDLE || slot1_bank != cpuAddr_mangled[22:21])) begin // reserve banks 0 and 1 (chipset bus) for slot 1
             slot2_type        <= #1 CPU_READCACHE;
             sdaddr            <= #1 {1'b0, cpuAddr_mangled[20:9]};
             ba                <= #1 cpuAddr_mangled[22:21];

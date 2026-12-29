@@ -268,7 +268,7 @@ TG68K tg68k (
   .turbochipram (turbochipram     ),
   .turbokick    (turbokick        ),
   .cache_inhibit(cache_inhibit    ),
-  .fastramcfg   ({&memcfg[5:4],memcfg[5:4]}),
+  .fastramcfg   ({1'b0, memcfg[5], memcfg[4] & ~memcfg[5]}), // 4 MB at most, no Zorro III
   .eth_en       (1'b1), // TODO
   .sel_eth      (),
   .frometh      (16'd0),

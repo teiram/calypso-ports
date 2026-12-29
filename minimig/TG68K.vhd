@@ -105,6 +105,7 @@ SIGNAL autoconfig_data  : std_logic_vector(3 downto 0); -- Zorro II RAM
 SIGNAL autoconfig_data2 : std_logic_vector(3 downto 0); -- Zorro III RAM
 SIGNAL autoconfig_data3 : std_logic_vector(3 downto 0); -- Zorro III ethernet
 SIGNAL sel_ram          : std_logic;
+SIGNAL cpu_mode         : std_logic_vector(1 downto 0);
 SIGNAL sel_chipram      : std_logic;
 SIGNAL turbochip_ena    : std_logic := '0';
 SIGNAL turbochip_d      : std_logic := '0';
@@ -184,12 +185,13 @@ BEGIN
   -- This is the mapping to the sram
   -- All non-fastram goes into the first 4M block.
   -- This map should be the same as in minimig_sram_bridge.v
-  -- 4M Zorro II RAM $20-5F goes to $40-$7F
+  -- Zorro II RAM (4M at most) goes to $40-$7F
   ramaddr(31 downto 25) <= "0000000";
   ramaddr(24) <= sel_z3ram; -- Remap the Zorro III RAM to 0x1000000
-  ramaddr(23 downto 19)     -- Remap the Zorro II RAM $200000-$5FFFFF to $400000-$7FFFFF
-      <=   '0' & cpuaddr(22 downto 19) when sel_z2ram = '1'
-      else "00" & "111" when sel_kick = '1'
+  ramaddr(23 downto 19)
+      <=   "01" & cpuaddr(21 downto 19) when sel_z2ram = '1'
+      else "00" & "111" when (sel_kick and cpuaddr(20)) = '1' -- $F8
+      else "00" & "110" when sel_kick = '1'                 -- $E0, upper half of 1 MB Kickstarts
       else "00" & "100" when sel_slow & cpuaddr(20 downto 19) = "100"
       else "00" & "101" when sel_slow & cpuaddr(20 downto 19) = "101"
       else "00" & "110" when sel_slow & cpuaddr(20 downto 19) = "110"
@@ -197,8 +199,11 @@ BEGIN
 
   ramaddr(18 downto 0) <= cpuaddr(18 downto 0);
 
-  -- 32bit address space for 68020, limit address space to 24bit for 68000/68010
-  cpuaddr <= addrtg68 WHEN cpu(1) = '1' ELSE "00000000" & addrtg68(23 downto 0);
+  -- 32bit address space for 68020, limit address space to 24bit for 68000/68010/68EC020
+  cpuaddr <= addrtg68 WHEN cpu = "11" ELSE "00000000" & addrtg68(23 downto 0);
+
+  -- the kernel only knows 00 (68000), 01 (68010) and 11 (68020)
+  cpu_mode <= cpu(1) & (cpu(1) or cpu(0));
 
 pf68K_Kernel_inst: work.TG68KdotC_Kernel
   generic map (
@@ -217,7 +222,7 @@ pf68K_Kernel_inst: work.TG68KdotC_Kernel
     data_in         => datatg68,      -- : in std_logic_vector(15 downto 0);
     IPL             => cpuIPL,        -- : in std_logic_vector(2 downto 0):="111";
     IPL_autovector  => '1',           -- : in std_logic:='0';
-    CPU             => cpu,
+    CPU             => cpu_mode,
     regin_out       => open,          -- : out std_logic_vector(31 downto 0);
     addr_out        => addrtg68,      -- : buffer std_logic_vector(31 downto 0);
     data_write      => data_write,    -- : out std_logic_vector(15 downto 0);
