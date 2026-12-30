@@ -346,3 +346,6 @@
 [submodule "osborne/Osborne_MiST"]
 	path = osborne/Osborne_MiST
 	url = https://github.com/shaeon/Osborne_MiST.git
+[submodule "dim68k/Dimension68K_MiST"]
+	path = dim68k/Dimension68K_MiST
+	url = https://github.com/rwmist-devel/Dimension68K_MiST

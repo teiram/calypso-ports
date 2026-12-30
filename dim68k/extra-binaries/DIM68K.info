@@ -1,0 +1,17 @@
+Dimension 68000
+Manufacturer: Micro Craft
+Year:    1983
+Country: USA
+CPU:     68000@7.16Mhz
+Memory:  256Kb/512Kb/8Mb
+Video:   80x25, 640x480 16c
+Sound:   1 bit speaker
+Disks:   2x400Kb, hard disk
+System:  CP/M-68K
+----------------------------
+Needs DIM68K.ROM
+System disk in Drive A
+Scroll Lock: Break
+Keypad *   : PrtSc
+
+
