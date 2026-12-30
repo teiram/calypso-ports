@@ -1,6 +1,6 @@
 CORE_ID=jtexed
 PROJECT_NAME=exed
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=../jtcores/release/calypso/jtexed.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../jtcores

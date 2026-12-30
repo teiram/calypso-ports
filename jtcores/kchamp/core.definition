@@ -1,6 +1,6 @@
 CORE_ID=jtkchamp
 PROJECT_NAME=kchamp
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=../jtcores/release/calypso/jtkchamp.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../jtcores

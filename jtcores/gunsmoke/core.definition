@@ -1,6 +1,6 @@
 CORE_ID=jtgunsmk
 PROJECT_NAME=gunsmk
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=../jtcores/release/calypso/jtgunsmk.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../jtcores

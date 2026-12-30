@@ -12,7 +12,8 @@ The games are vertical. With the powerpack, **Screen Rotation** turns the pictur
 
 On a monitor turned on its side, set **Screen Rotation** and **Rotate controls** to No.
 
-The **linear** video mode smooths the rotated picture.
+The rows of the rotated picture are blended to keep the scroll smooth. The **linear** video mode blends the columns too.
 
 # Changelog
 - 0.1. First release.
+- 0.2. Smooth scroll in the rotated picture

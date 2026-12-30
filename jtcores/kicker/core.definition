@@ -1,6 +1,6 @@
 CORE_ID=jtkicker
 PROJECT_NAME=kicker
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=../jtcores/release/calypso/jtkicker.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../jtcores
