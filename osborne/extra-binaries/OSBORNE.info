@@ -1,0 +1,17 @@
+Osborne 1
+Manufacturer: Osborne
+Year:    1981
+Country: USA
+CPU:     Z80 at 4 MHz
+Memory:  64K
+Video:   52x24 text
+         104x24 SCREEN-PAC
+Sound:   Beeper
+Disks:   2 x 5.25", CP/M 2.2
+----------------------------
+Mount a CP/M disk in drive A
+and press Enter
+F10       : Reset button
+Caps Lock : ALPHA LOCK
+
+

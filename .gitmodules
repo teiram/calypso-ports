@@ -343,3 +343,6 @@
 [submodule "minimig/MinimigAGA-MiST-TC64"]
 	path = minimig/MinimigAGA-MiST-TC64
 	url = https://github.com/minimig-dev/MinimigAGA-MiST-TC64.git
+[submodule "osborne/Osborne_MiST"]
+	path = osborne/Osborne_MiST
+	url = https://github.com/shaeon/Osborne_MiST.git

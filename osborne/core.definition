@@ -1,0 +1,6 @@
+CORE_ID=osborne
+PROJECT_NAME=Osborne_calypso
+VERSION=0.1
+BITSTREAM_FILE=Osborne_MiST/mist/calypso/output_files/Osborne_calypso.rbf
+EXTRA_BINARIES=readme.md
+BUILDER=./build.sh
