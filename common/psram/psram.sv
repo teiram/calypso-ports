@@ -42,6 +42,7 @@ module psram #(
     parameter CAPTURE = 0,                  // read capture: 0 one period after the
                                             // launching edge, 1 one and a half
     parameter MAX_BURST = 1,                // words per read: 1, or up to 32 with rlen
+    parameter WR_WORDS = 1,                 // words per write (1 to 4), all of them with wtbt 11
     parameter STOP_CLK = 0                  // 1: PSRAM_CLK only runs while CE# is low
 )(
     input             clk,
@@ -52,7 +53,7 @@ module psram #(
     output            PSRAM_CE,
 
     input      [22:0] addr,                 // byte address
-    input      [15:0] din,
+    input [16*WR_WORDS-1:0] din,            // the first word in the low bits
     output reg [15:0] dout,
     input       [1:0] wtbt,                 // 11 word, 01 low byte (even), 10 high byte (odd),
                                             // 00 byte at addr on din/dout[7:0]
@@ -141,14 +142,14 @@ reg         rd_s2 = 1'b0;
 reg         we_s = 1'b0;
 reg         we_s2 = 1'b0;
 reg  [22:0] addr_s;
-reg  [15:0] din_s;
+reg  [16*WR_WORDS-1:0] din_s;
 reg   [1:0] wtbt_s;
 reg   [5:0] rlen_s;
 reg         pend = 1'b0;
 reg         pend_we;
 reg   [5:0] pend_rlen;
 reg  [22:0] pend_addr;
-reg  [15:0] pend_din;
+reg  [16*WR_WORDS-1:0] pend_din;
 reg   [1:0] pend_wtbt;
 wire        rd_edge = rd_s & ~rd_s2;
 wire        we_edge = we_s & ~we_s2;
@@ -156,7 +157,7 @@ wire        we_edge = we_s & ~we_s2;
 wire        q_v    = pend | rd_edge | we_edge;
 wire        q_we   = pend ? pend_we : we_edge;
 wire [22:0] q_addr = pend ? pend_addr : addr_s;
-wire [15:0] q_din  = pend ? pend_din : din_s;
+wire [16*WR_WORDS-1:0] q_din  = pend ? pend_din : din_s;
 wire  [1:0] q_wtbt = pend ? pend_wtbt : wtbt_s;
 wire  [5:0] q_rlen = pend ? pend_rlen : rlen_s;
 reg         took_edge;              // the new edge went straight into ST_OP
@@ -167,7 +168,7 @@ localparam integer CW = MAX_BURST > 1 ? 8 : 7;
 reg  [CW-1:0] cnt;
 reg   [7:0] cmd;
 reg  [23:0] addr_sh;
-reg  [15:0] wd;
+reg  [16*WR_WORDS-1:0] wd;               // nibbles in the order they go out
 reg  [15:0] rsh;
 reg         we_l;
 reg         word;                   // 4 nibbles (word), else 2 (byte)
@@ -180,7 +181,7 @@ reg         init_s = 1'b1;
 // write data 8.., or read wait 8..13 and read data 14..
 wire [CW-1:0] n_word = word ? 4 : 2;
 wire [CW-1:0] n_data = MAX_BURST > 1 && !we_l ? burst_n[CW-1:0] : n_word;
-wire [CW-1:0] w_ceh = 8 + n_word;                       // write: CE# high
+wire [CW-1:0] w_ceh = 8 + (word ? 4 * WR_WORDS : 2);                       // write: CE# high
 wire [CW-1:0] r_ceh_c = 14 + n_data;                    // read: CE# high
 wire [CW-1:0] r_end_c = CAP + n_data - 1;               // read: last nibble taken
 wire [CW-1:0] w_done = w_ceh + CEH - 1;                 // back to ST_IDLE
@@ -287,8 +288,10 @@ always @(posedge clk) begin
                 nib      <= 2'd0;
                 addr_sh  <= {1'b0, q_addr[22:1],
                              q_wtbt == 2'b00 ? q_addr[0] : q_wtbt == 2'b10};
-                wd       <= q_wtbt == 2'b11 ? {q_din[7:0], q_din[15:8]} :
-                            q_wtbt == 2'b10 ? {q_din[15:8], 8'h00} : {q_din[7:0], 8'h00};
+                for (int i = 0; i < WR_WORDS; i++)
+                    wd[16*(WR_WORDS-1-i) +: 16] <= {q_din[16*i +: 8], q_din[16*i+8 +: 8]};
+                if (q_wtbt != 2'b11)
+                    wd[16*WR_WORDS-1 -: 8] <= q_wtbt == 2'b10 ? q_din[15:8] : q_din[7:0];
                 cmd      <= q_we ? CMD_QUAD_WRITE : CMD_FAST_READ_QUAD;
                 ce_p     <= 1'b0;
                 sio_o_p  <= q_we ? CMD_QUAD_WRITE[7:4] : CMD_FAST_READ_QUAD[7:4];
@@ -306,8 +309,8 @@ always @(posedge clk) begin
                 addr_sh <= {addr_sh[19:0], 4'd0};
             end else if (we_l) begin
                 if (cnt < w_ceh) begin
-                    sio_o_p <= wd[15:12];
-                    wd      <= {wd[11:0], 4'd0};
+                    sio_o_p <= wd[16*WR_WORDS-1 -: 4];
+                    wd      <= wd << 4;
                 end else if (cnt == w_ceh) begin
                     ce_p  <= 1'b1;
                     ready <= !pend;

@@ -75,6 +75,7 @@ pin straight into the I/O cell register, so placement can't change it.
 | `CE_HIGH` | 0       | CE# high clocks between operations. 0: from `MHZ`, 18 ns and never less than 3. |
 | `CAPTURE` | 0       | Read capture: 0 one period after the launching edge (right for this board), 1 one and a half periods (for a slower board or experiments). |
 | `MAX_BURST` | 1     | Longest read in words. 1: single words, `rlen` ignored. Up to 32: burst reads (see below). |
+| `WR_WORDS` | 1      | Words per write, 1 to 4. `din` has 16 bits for each, the first word in the low ones. |
 | `STOP_CLK` | 0       | 1: PSRAM_CLK stops while CE# is high. A clock that never stops shows as vertical stripes on the picture when it's a multiple of the pixel clock. |
 
 ### VGA pins
@@ -123,7 +124,8 @@ ports: it depends on the clock and on the output delays.
   chip (`addr[9:0]`): split it there. Reads of less than a word need
   `wtbt = 2'b00`. A 32 word burst takes about 145 clocks, against 21 per word
   one by one, and holds CE# low for 1.3 µs at 108 MHz (the chip allows 8 µs).
-  Writes are always single. With `MAX_BURST = 1` the logic is the same as
+  Writes have `WR_WORDS` words, all of them with `wtbt` `11`, and must not cross
+  a page either. With `MAX_BURST = 1` the logic is the same as
   without the option, and `rlen` and `dvalid` can stay unconnected.
 - **Clock domains.** Everything is sampled on `clk`. If the port runs from a
   slower clock of the same PLL whose edges line up with `clk` edges (for
