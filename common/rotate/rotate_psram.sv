@@ -8,9 +8,9 @@
 //  frames.
 //
 //  The activity of the PSRAM shows as noise on the analog video, so it is only
-//  used in the blanking of the output. To fit there, 8 lines of the picture
-//  are collected in a buffer and written as bursts of 8 pixels, while the next
-//  8 lines go to a second buffer.
+//  used in the blanking of the output. To fit there, LINES lines of the picture
+//  are collected in a buffer and written as bursts of LINES pixels, while the
+//  next ones go to a second buffer.
 //
 //  clk is the clock of the scandoubler, 16 x the pixel clock.
 //
@@ -24,6 +24,7 @@ module rotate_psram #(
     parameter MHZ = 96,
     parameter INDEXED = 0,                  // vidin_d has an index in bits 15:12 and 10:7
     parameter ROWS = 256,                   // pixels in a line of the original picture
+    parameter LINES = 8,                    // lines in a block, 8 or 16: less time and twice the memory
     parameter [10:0] START = 11'd32,        // clocks from HBlank to the first access
     parameter [15:0] TEST_GAP = 16'hffff    // clocks between two tests of the chip
 )(
@@ -61,19 +62,24 @@ module rotate_psram #(
 
 localparam [22:0] TEST_ADDR = 23'h7ffff0;
 localparam [63:0] TEST_DATA = 64'h0ff0_3c96_5ac3_96a5;
-localparam AW = $clog2(ROWS * 8);
+localparam LB = $clog2(LINES);
+localparam WORDS = LINES / 2;               // in a write
+localparam AW = $clog2(ROWS * LINES);
+localparam BURST = 4 * LINES;               // words in a read, 32 or 64
+localparam BB = $clog2(BURST);
 
 // ---- When the PSRAM can be used ----
 // In HBlank from START on, ending before the picture: the length of the last HBlank is known. In
 // VBlank all the time until the first row of the next picture is asked for.
-localparam [12:0] READ_CLOCKS = 13'd194;    // longest access and the way to the pins
-localparam [12:0] WRITE_CLOCKS = 13'd64;
+localparam [12:0] READ_CLOCKS = 13'd66;     // without the data, and the way to the pins
+localparam [12:0] WRITE_CLOCKS = 13'd48 + 13'd2 * LINES[12:0];
 reg [11:0] hb_cnt = 12'd0;
 reg [11:0] hb_len = 12'd0;
 reg hb_d = 1'b0;
 reg vb_d = 1'b0;
 reg vb_free = 1'b0;
 reg read_ok = 1'b0;
+reg [6:0] next_len = BURST[6:0];         // words of the next read
 reg write_ok = 1'b0;
 reg req_d = 1'b0;
 
@@ -88,7 +94,7 @@ always @(posedge clk) begin
     if (vb && !vb_d) vb_free <= 1'b1;
     if (!vb || (vidout_req && !req_d)) vb_free <= 1'b0;
 
-    read_ok <= hb && hb_cnt >= START && hb_cnt + READ_CLOCKS < hb_len;
+    read_ok <= hb && hb_cnt >= START && hb_cnt + READ_CLOCKS + {next_len, 2'b00} < hb_len;
     write_ok <= vb_free || (hb && hb_cnt >= START && hb_cnt + WRITE_CLOCKS < hb_len);
 end
 
@@ -109,7 +115,7 @@ reg [5:0] out_block;
 reg [9:0] out_last;
 reg out_done = 1'b0;
 
-wire same_block = in_frame == vidin_frame[0] && in_block == vidin_row[8:3];
+wire same_block = in_frame == vidin_frame[0] && in_block == vidin_row[8:0] >> LB;
 wire in_idle = in_cnt == 4'd0 && !in_ack_d;
 wire swap = in_idle && in_valid && !out_full &&
     (in_frame != vidin_frame[0] || (vidin_req && !same_block));
@@ -142,7 +148,7 @@ always @(posedge clk) begin
         if (!in_valid) in_last <= 10'd0;
         in_valid <= 1'b1;
         in_frame <= vidin_frame[0];
-        in_block <= vidin_row[8:3];
+        in_block <= vidin_row[8:0] >> LB;
         if (vidin_row[8:0] > col_cur) col_cur <= vidin_row[8:0];
     end
 
@@ -156,13 +162,13 @@ always @(posedge clk) begin
 end
 
 // even and odd columns, to read two pixels at a time: {row, buffer, column}
-(* ramstyle = "M9K, no_rw_check" *) reg [7:0] buf_e [0:ROWS*8-1];
-(* ramstyle = "M9K, no_rw_check" *) reg [7:0] buf_o [0:ROWS*8-1];
-wire [12:0] buf_wa = {vidin_col[9:0], in_buf, vidin_row[2:1]};
+(* ramstyle = "M9K, no_rw_check" *) reg [7:0] buf_e [0:ROWS*LINES-1];
+(* ramstyle = "M9K, no_rw_check" *) reg [7:0] buf_o [0:ROWS*LINES-1];
+wire [9+LB:0] buf_wa = {vidin_col[9:0], in_buf, vidin_row[LB-1:1]};
 wire buf_we = in_ack_d && vidin_col[9:0] < ROWS;
 wire [7:0] pixel = INDEXED ? {vidin_d[15:12], vidin_d[10:7]} :
     {vidin_d[15:13], vidin_d[10:8], vidin_d[4:3]};
-reg [12:0] buf_ra;
+reg [9+LB:0] buf_ra;
 reg [15:0] buf_q;
 always @(posedge clk) begin
     if (buf_we && !vidin_row[0]) buf_e[buf_wa[AW-1:0]] <= pixel;
@@ -170,31 +176,31 @@ always @(posedge clk) begin
     buf_q <= {buf_o[buf_ra[AW-1:0]], buf_e[buf_ra[AW-1:0]]};
 end
 
-// ---- 8 pixels of the full buffer, ready for the next write ----
+// ---- Pixels of the full buffer, ready for the next write ----
 reg [9:0] wr_row = 10'd0;
-reg [2:0] wr_step = 3'd0;
-reg [63:0] wr_data;
+reg [3:0] wr_step = 4'd0;
+reg [8*LINES-1:0] wr_data;
 reg wr_valid = 1'b0;
 reg wr_taken = 1'b0;
 always @(posedge clk) begin
     out_done <= 1'b0;
     if (!out_full || out_done) begin
         wr_row <= 10'd0;
-        wr_step <= 3'd0;
+        wr_step <= 4'd0;
         wr_valid <= 1'b0;
     end else if (wr_valid) begin
         if (wr_taken) begin
             wr_valid <= 1'b0;
-            wr_step <= 3'd0;
+            wr_step <= 4'd0;
             wr_row <= wr_row + 1'd1;
             if (wr_row == out_last) out_done <= 1'b1;
         end
     end else begin
-        buf_ra <= {wr_row, !in_buf, wr_step[1:0]};
+        buf_ra <= {wr_row, !in_buf, wr_step[LB-2:0]};
         wr_step <= wr_step + 1'd1;
         // two clocks from the step to buf_q
-        if (wr_step >= 3'd2) wr_data <= {buf_q, wr_data[63:16]};
-        if (wr_step == 3'd5) wr_valid <= 1'b1;
+        if (wr_step >= 4'd2) wr_data <= {buf_q, wr_data[8*LINES-1:16]};
+        if (wr_step == WORDS[3:0] + 4'd1) wr_valid <= 1'b1;
     end
 end
 
@@ -208,8 +214,8 @@ typedef enum bit [2:0] {
 
 state_t state = ST_TEST_W;
 reg [22:0] addr;
-reg [63:0] din;
-reg [5:0] rlen;
+reg [8*LINES-1:0] din;
+reg [6:0] rlen;
 reg rd = 1'b0;
 reg we = 1'b0;
 wire [15:0] dout;
@@ -228,7 +234,7 @@ reg [7:0] rd_odd;
 reg [1:0] rd_second = 2'd0;
 wire same_row = vidout_row[9:0] == rd_row;
 wire [8:0] left = col_max - vidout_col[8:0];
-wire long_read = vidout_col[8:0] > col_max || left[8:1] >= 8'd32 - vidout_col[5:1];
+wire long_read = vidout_col[8:0] > col_max || left[8:1] >= BURST[7:0] - vidout_col[BB:1];
 
 function [15:0] rgb565(input [7:0] p);
     rgb565 = {p[7:5], p[7:6], p[4:2], p[4:2], p[1:0], p[1], p[1:0]};
@@ -242,6 +248,8 @@ reg px2_valid = 1'b0;
 reg [15:0] px2_rgb;
 reg [8:0] px2_col;
 assign pal_addr = {rd_frame, px};
+
+always @(posedge clk) next_len <= long_read ? BURST[6:0] - vidout_col[BB:1] : left[7:1] + 7'd1;
 
 reg [1:0] test_word;
 reg test_ok;
@@ -267,13 +275,13 @@ always @(posedge clk) begin
     // the chip must return what was written, 4 times in a row
     ST_TEST_W: if (idle) begin
         addr <= TEST_ADDR;
-        din <= test_data;
+        din <= {(LINES/8){test_data}};
         we <= 1'b1;
         state <= ST_TEST_R;
     end
     ST_TEST_R: if (idle) begin
         addr <= TEST_ADDR;
-        rlen <= 6'd4;
+        rlen <= 7'd4;
         rd <= 1'b1;
         test_word <= 2'd0;
         test_ok <= 1'b1;
@@ -324,17 +332,15 @@ always @(posedge clk) begin
             end
         end else if (idle && !wr_taken) begin
             // the end of a picture is written before its first row is read
-            if (vidout_req && req_d && settle == 3'd0 && !(vb && (out_full || in_valid))) begin
-                if (read_ok) begin
-                    addr <= {3'b000, rd_frame, vidout_row[9:0], vidout_col[8:1], 1'b0};
-                    rlen <= long_read ? 6'd32 - vidout_col[5:1] : left[6:1] + 6'd1;
-                    rd <= 1'b1;
-                    reading <= 1'b1;
-                    rd_row <= vidout_row[9:0];
-                    rd_col <= {vidout_col[8:1], 1'b0};
-                end
+            if (vidout_req && req_d && settle == 3'd0 && read_ok && !(vb && (out_full || in_valid))) begin
+                addr <= {3'b000, rd_frame, vidout_row[9:0], vidout_col[8:1], 1'b0};
+                rlen <= next_len;
+                rd <= 1'b1;
+                reading <= 1'b1;
+                rd_row <= vidout_row[9:0];
+                rd_col <= {vidout_col[8:1], 1'b0};
             end else if (wr_valid && write_ok) begin
-                addr <= {3'b000, out_frame, wr_row, out_block, 3'b000};
+                addr <= {3'b000, out_frame, wr_row, 9'({3'd0, out_block} << LB)};
                 din <= wr_data;
                 we <= 1'b1;
                 wr_taken <= 1'b1;
@@ -353,8 +359,8 @@ end
 
 psram #(
     .MHZ(MHZ),
-    .MAX_BURST(32),
-    .WR_WORDS(4),
+    .MAX_BURST(BURST),
+    .WR_WORDS(WORDS),
     .STOP_CLK(1)
 ) psram (
     .clk(clk),

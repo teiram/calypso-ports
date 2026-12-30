@@ -41,8 +41,8 @@ module psram #(
     parameter CE_HIGH = 0,                  // CE# high clocks; 0: from MHZ (>= 3)
     parameter CAPTURE = 0,                  // read capture: 0 one period after the
                                             // launching edge, 1 one and a half
-    parameter MAX_BURST = 1,                // words per read: 1, or up to 32 with rlen
-    parameter WR_WORDS = 1,                 // words per write (1 to 4), all of them with wtbt 11
+    parameter MAX_BURST = 1,                // words per read: 1, or up to 64 with rlen
+    parameter WR_WORDS = 1,                 // words per write (1 to 8), all of them with wtbt 11
     parameter STOP_CLK = 0                  // 1: PSRAM_CLK only runs while CE# is low
 )(
     input             clk,
@@ -61,7 +61,7 @@ module psram #(
     input             we,                   // rising edge: write
     output reg        ready = 1'b0,         // idle; dout valid after a read
 
-    input       [5:0] rlen,                 // words to read, wtbt 11 (MAX_BURST > 1 only)
+    input       [6:0] rlen,                 // words to read, wtbt 11 (MAX_BURST > 1 only)
     output reg        dvalid = 1'b0         // dout has a new word (one clock)
 );
 
@@ -144,10 +144,10 @@ reg         we_s2 = 1'b0;
 reg  [22:0] addr_s;
 reg  [16*WR_WORDS-1:0] din_s;
 reg   [1:0] wtbt_s;
-reg   [5:0] rlen_s;
+reg   [6:0] rlen_s;
 reg         pend = 1'b0;
 reg         pend_we;
-reg   [5:0] pend_rlen;
+reg   [6:0] pend_rlen;
 reg  [22:0] pend_addr;
 reg  [16*WR_WORDS-1:0] pend_din;
 reg   [1:0] pend_wtbt;
@@ -159,12 +159,12 @@ wire        q_we   = pend ? pend_we : we_edge;
 wire [22:0] q_addr = pend ? pend_addr : addr_s;
 wire [16*WR_WORDS-1:0] q_din  = pend ? pend_din : din_s;
 wire  [1:0] q_wtbt = pend ? pend_wtbt : wtbt_s;
-wire  [5:0] q_rlen = pend ? pend_rlen : rlen_s;
+wire  [6:0] q_rlen = pend ? pend_rlen : rlen_s;
 reg         took_edge;              // the new edge went straight into ST_OP
 
 state_t     state = ST_STARTUP;
 reg  [16:0] wait_cnt = STARTUP_CYCLES;
-localparam integer CW = MAX_BURST > 1 ? 8 : 7;
+localparam integer CW = MAX_BURST > 32 ? 9 : MAX_BURST > 1 ? 8 : 7;
 reg  [CW-1:0] cnt;
 reg   [7:0] cmd;
 reg  [23:0] addr_sh;
@@ -172,7 +172,7 @@ reg  [16*WR_WORDS-1:0] wd;               // nibbles in the order they go out
 reg  [15:0] rsh;
 reg         we_l;
 reg         word;                   // 4 nibbles (word), else 2 (byte)
-reg   [7:0] burst_n;                // nibbles of a burst read
+reg   [8:0] burst_n;                // nibbles of a burst read
 reg   [1:0] nib;                    // nibble of the word being read
 reg         init_s = 1'b1;
 
@@ -284,7 +284,7 @@ always @(posedge clk) begin
                 took_edge = !pend;
                 we_l     <= q_we;
                 word     <= q_wtbt == 2'b11 || (!q_we && q_wtbt != 2'b00);
-                burst_n  <= q_wtbt == 2'b00 ? 8'd2 : {q_rlen, 2'b00};
+                burst_n  <= q_wtbt == 2'b00 ? 9'd2 : {q_rlen, 2'b00};
                 nib      <= 2'd0;
                 addr_sh  <= {1'b0, q_addr[22:1],
                              q_wtbt == 2'b00 ? q_addr[0] : q_wtbt == 2'b10};

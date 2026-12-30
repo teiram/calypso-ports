@@ -4,8 +4,8 @@
 `scandoubler_sdram`, so cores whose SDRAM is taken can rotate the screen.
 
 The PSRAM is only used in the blanking of the output, because its activity
-shows as noise on the analog video. The lines are collected in blocks of 8 and
-written in bursts of 8 pixels. It takes 4 M9K.
+shows as noise on the analog video. The lines are collected in blocks of
+`LINES` and written in bursts of as many pixels.
 
 - `clk` is the clock of the scandoubler, 96 MHz, 16 x the pixel clock. Use
   `../psram/psram.sv` with its pins and constraints, and register the VGA pins
@@ -14,8 +14,10 @@ written in bursts of 8 pixels. It takes 4 M9K.
 - Colours are stored in 8 bits (3-3-2). With `INDEXED` they are palette
   indexes: `pal_addr` is {frame, index} and `pal_data` the colour (565) one
   clock later. `jtframe_rotate_psram.sv` in jtcores makes that palette.
-- `START` is the time from HBlank to the first access. 100 works for 256x224
-  with 384 clocks per line. 288 pixels wide with the same line don't fit.
+- `LINES`: 8 (4 M9K) is enough for pictures 256 pixels wide with 384 pixels per
+  line. 16 (10 M9K with `ROWS` 320) is for 280 pixels. Wider ones don't fit.
+- `START` is the time from HBlank to the first access: 100 for 256 pixels, 40
+  for 280, where data is late from about 80 on.
 - `present`: the powerpack answers. Don't rotate without it.
 - `late`: data not ready in time. Expect one when the rotation is switched on.
 

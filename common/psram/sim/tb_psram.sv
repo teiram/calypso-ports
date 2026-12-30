@@ -45,7 +45,7 @@ end
 reg init = 1, rd = 0, we = 0;
 reg [22:0] addr; reg [15:0] din; reg [1:0] wtbt;
 wire [15:0] dout; wire ready;
-reg [5:0] rlen = 1;
+reg [6:0] rlen = 1;
 wire dvalid;
 psram #(.MHZ(MHZ), .CAPTURE(CAPTURE), .STOP_CLK(STOP_CLK), .MAX_BURST(BURST)) dut(.rlen(rlen), .dvalid(dvalid), .clk(clk), .init(init), .PSRAM_CLK(pclk_f), .PSRAM_SIO(sio_f),
     .PSRAM_CE(ce_f), .addr(addr), .din(din), .dout(dout), .wtbt(wtbt), .rd(rd), .we(we), .ready(ready));
