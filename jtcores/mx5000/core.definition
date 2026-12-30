@@ -1,0 +1,7 @@
+CORE_ID=jtmx5k
+PROJECT_NAME=mx5k
+VERSION=0.1
+BITSTREAM_FILE=../jtcores/release/calypso/jtmx5k.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../jtcores
+BUILDER=./build.sh
