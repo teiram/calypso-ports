@@ -1,0 +1,17 @@
+Karate Champ
+Manufacturer: Data East
+Year:    1984
+Country: Japan
+CPU:     Z80@3Mhz
+Sound:   Z80, 2 x AY-3-8910,
+         DAC
+Vertical screen
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : 1st stick
+Ctrl, Alt : 2nd stick R, L
+Space     : 2nd stick up
+Shift     : 2nd stick down
+
+

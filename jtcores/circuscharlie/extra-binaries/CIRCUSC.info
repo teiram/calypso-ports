@@ -1,0 +1,17 @@
+Circus Charlie
+Manufacturer: Konami
+Year:    1984
+Country: Japan
+CPU:     KONAMI-1@2Mhz
+Sound:   Z80, 2 x SN76496,
+         DAC
+Vertical screen
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : Move
+Ctrl      : Jump
+
+
+
+

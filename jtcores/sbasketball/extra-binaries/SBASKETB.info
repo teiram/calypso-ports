@@ -1,0 +1,17 @@
+Super Basketball
+Manufacturer: Konami
+Year:    1984
+Country: Japan
+CPU:     KONAMI-1@1.4Mhz
+Sound:   Z80, SN76489, DAC,
+         VLM5030
+Vertical screen
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : Move
+Ctrl      : Bounce
+Alt       : Throw
+Space     : Pass
+
+

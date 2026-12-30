@@ -1,0 +1,17 @@
+Tokio
+Manufacturer: Taito
+Year:    1986
+Country: Japan
+CPU:     2 x Z80@6Mhz, 68705
+Sound:   Z80, YM2203
+Vertical screen
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : Move
+Ctrl      : Shoot
+Alt       : Bomb
+
+
+
+

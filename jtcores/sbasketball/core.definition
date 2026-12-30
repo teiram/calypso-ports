@@ -1,0 +1,7 @@
+CORE_ID=jtsbaskt
+PROJECT_NAME=sbaskt
+VERSION=0.1
+BITSTREAM_FILE=../jtcores/release/calypso/jtsbaskt.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../jtcores
+BUILDER=./build.sh

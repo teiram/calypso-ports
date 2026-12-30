@@ -1,0 +1,17 @@
+Bubble Bobble
+Manufacturer: Taito
+Year:    1986
+Country: Japan
+CPU:     2 x Z80@6Mhz, 6801
+Sound:   Z80, YM2203, YM3526
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : Move
+Ctrl      : Jump
+Alt       : Shoot
+
+
+
+
+
