@@ -1,0 +1,7 @@
+CORE_ID=jt1942
+PROJECT_NAME=1942
+VERSION=0.1
+BITSTREAM_FILE=../jtcores/release/calypso/jt1942.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../jtcores
+BUILDER=./build.sh
