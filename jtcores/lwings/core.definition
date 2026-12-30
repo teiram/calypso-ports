@@ -1,0 +1,7 @@
+CORE_ID=jtsectnz
+PROJECT_NAME=sectnz
+VERSION=0.1
+BITSTREAM_FILE=../jtcores/release/calypso/jtsectnz.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../jtcores
+BUILDER=./build.sh

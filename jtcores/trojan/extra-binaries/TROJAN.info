@@ -1,0 +1,17 @@
+Trojan
+Manufacturer: Capcom
+Year:    1986
+Country: Japan
+CPU:     Z80@3Mhz
+Sound:   2 x Z80, 2 x YM2203
+         MSM5205
+----------------------------
+5         : Coin
+1, 2      : 1, 2 players
+Arrows    : Move
+Ctrl      : Attack
+Alt       : Jump
+
+
+
+
