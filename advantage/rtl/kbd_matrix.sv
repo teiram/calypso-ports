@@ -1,6 +1,7 @@
 // PS/2 set 2 -> Advantage 12 x 8 key matrix, as scanned by the 8035 firmware.
 // Table from running the original aux ROM (tools/aux_emu/keymap_plain.json).
-// Shift, ctrl and alt are matrix keys. Not mapped: keypad, function, cursor, caps lock.
+// Shift, ctrl and alt are matrix keys. The cursor
+// keys are the ones of the keypad, as in the genuine keyboard. Not mapped: function, caps lock, cursor lock.
 
 module kbd_matrix (
     input clk,
@@ -76,6 +77,18 @@ module kbd_matrix (
             8'h5D: key_pos = {1'b1, 4'd3, 3'd6};
             8'h66: key_pos = {1'b1, 4'd11, 3'd0};
             8'h76: key_pos = {1'b1, 4'd3, 3'd5};
+            8'h69: key_pos = {1'b1, 4'd2, 3'd3};    // keypad, 1 to 9
+            8'h72: key_pos = {1'b1, 4'd3, 3'd2};
+            8'h7A: key_pos = {1'b1, 4'd1, 3'd2};
+            8'h6B: key_pos = {1'b1, 4'd2, 3'd1};
+            8'h73: key_pos = {1'b1, 4'd3, 3'd1};
+            8'h74: key_pos = {1'b1, 4'd1, 3'd1};
+            8'h6C: key_pos = {1'b1, 4'd2, 3'd5};
+            8'h75: key_pos = {1'b1, 4'd3, 3'd0};
+            8'h7D: key_pos = {1'b1, 4'd1, 3'd6};
+            8'h70: key_pos = {1'b1, 4'd3, 3'd7};    // 0
+            8'h71: key_pos = {1'b1, 4'd3, 3'd3};    // .
+            8'h7B: key_pos = {1'b1, 4'd2, 3'd4};    // -
             8'h12: key_pos = {1'b1, 4'd0, 3'd3};    // left shift
             8'h59: key_pos = {1'b1, 4'd0, 3'd7};    // right shift
             8'h14: key_pos = {1'b1, 4'd0, 3'd2};    // ctrl
@@ -91,6 +104,11 @@ module kbd_matrix (
             case (key_code)
                 8'h14: {ok, col, row} = {1'b1, 4'd0, 3'd2};    // right ctrl
                 8'h11: {ok, col, row} = {1'b1, 4'd0, 3'd5};    // right alt
+                8'h75: {ok, col, row} = {1'b1, 4'd3, 3'd0};    // up
+                8'h72: {ok, col, row} = {1'b1, 4'd3, 3'd2};    // down
+                8'h6B: {ok, col, row} = {1'b1, 4'd2, 3'd1};    // left
+                8'h74: {ok, col, row} = {1'b1, 4'd1, 3'd1};    // right
+                8'h5A: {ok, col, row} = {1'b1, 4'd1, 3'd3};    // keypad enter
                 default: {ok, col, row} = 8'h00;
             endcase
         end

@@ -13,6 +13,9 @@ Place the files ADVANTAGE.ROM (boot ROM) and ADVANTAGE.R01 (aux ROM) in the SD C
 
 At the `LOAD SYSTEM` prompt press ENTER to boot from the disk.
 
+# Keyboard
+The cursor keys are the ones of the keypad of the Advantage: they give 8, 2, 4 and 6.
+
 # LEDs
 | LED | |
 |-----|-|
@@ -37,4 +40,5 @@ LEDs 3-6 are stretched to ~100 ms.
 * `tools/aux_emu`: 8035 firmware emulator and disassembly.
 
 # Changelog
+- 0.2. Cursor keys and keypad. SDRAM timing fixed.
 - 0.1. Initial release: genuine boot PROM and 8035 firmware, two drives with read/write disk images, parity self test, VGA-compatible 640x240 video.

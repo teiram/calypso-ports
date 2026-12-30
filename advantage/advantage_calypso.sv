@@ -139,7 +139,7 @@ wire pll_locked;
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),      // 48 MHz
-    .c1(SDRAM_CLK),    // 48 MHz
+    .c1(SDRAM_CLK),    // 48 MHz, 2 ns earlier
     .c2(clk_vid),      // 25.2 MHz: 12.6 MHz dots, VGA timing after the scandoubler
     .locked(pll_locked)
 );

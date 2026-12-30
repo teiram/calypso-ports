@@ -1,6 +1,6 @@
 CORE_ID=advantage
 PROJECT_NAME=advantage
-VERSION=0.1
+VERSION=0.2
 BITSTREAM_FILE=output_files/advantage.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../common/mist-modules ../common/T80 ../common/t48
