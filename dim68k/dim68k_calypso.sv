@@ -128,6 +128,8 @@ localparam CONF_STR = {
 
 /////////////////  CLOCKS  ////////////////////////
 
+wire scandoubler_disable;
+
 wire clk_sys; // 85.846 MHz, 6 times the one of the dots
 wire clk_cap; // the same, 7.5 ns later: it takes the data of the SDRAM
 wire clk_pixel; // 28.615 MHz
@@ -141,6 +143,27 @@ pll pll(
     .locked(pll_locked)
 );
 
+wire clk_vga; // 25.549 MHz, 25/28 of clk_pixel: 800 pixels in each line
+wire clk_tv; // 28.615 MHz
+wire clk_video; // one of them
+
+pll_video pll_video(
+    .inclk0(clk_pixel),
+    .c0(clk_vga),
+    .c1(clk_tv),
+    .locked()
+);
+
+cyclone10lp_clkctrl #(
+    .clock_type("Global Clock"),
+    .ena_register_mode("none"))
+video_clock(
+    .inclk({clk_tv, clk_vga, 2'b00}),
+    .clkselect({1'b1, scandoubler_disable}),
+    .ena(1'b1),
+    .outclk(clk_video)
+);
+
 /////////////////  IO  ///////////////////////////
 
 wire [31:0] status;
@@ -151,7 +174,6 @@ wire [7:0] ioctl_index;
 wire ioctl_wr;
 wire [24:0] ioctl_addr;
 wire [7:0] ioctl_dout;
-wire scandoubler_disable;
 wire no_csync;
 wire ypbpr;
 
@@ -423,8 +445,8 @@ wire vb_31;
 wire second;
 wire [4:0] dots_31;
 
-// clk_pixel is a third of clk_sys, of the same PLL, and a dot of the computer takes two of its clocks
-dim_double double(
+// A pixel of the monitor for each dot, see dim_lines.sv
+dim_lines dim_lines(
     .clk(clk_pixel),
     .pix(pix),
     .hs(hsync),
@@ -433,6 +455,7 @@ dim_double double(
     .vb(vblank),
     .a(dots_a),
     .b(dots_b),
+    .clk_pixel(clk_video),
     .out_hs(hs_31),
     .out_vs(vs_31),
     .out_hb(hb_31),
@@ -445,7 +468,7 @@ wire hs_15;
 wire vs_15;
 
 dim_sync15 sync15(
-    .clk(clk_pixel),
+    .clk(clk_video),
     .pix(pix),
     .hs(hsync),
     .vs(vsync),
@@ -456,7 +479,7 @@ dim_sync15 sync15(
 );
 
 reg old_pix = 1'b0;
-always @(posedge clk_pixel)
+always @(posedge clk_video)
     old_pix <= pix;
 
 wire [5:0] red;
@@ -468,7 +491,7 @@ wire hb_p;
 wire vb_p;
 
 dim_color vga_color(
-    .clk(clk_pixel),
+    .clk(clk_video),
     .en(~scandoubler_disable | pix != old_pix),
     .color(scandoubler_disable ? dots_a[4] : dots_31[4]),
     .dot(scandoubler_disable ? dots_a[0] : dots_31[0]),
@@ -500,7 +523,7 @@ mist_video #(
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
 mist_video(
-    .clk_sys(clk_pixel),
+    .clk_sys(clk_video),
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
@@ -528,9 +551,9 @@ mist_video(
     .osd_enable(osd_open)
 );
 
-// Sync Phase: at 31 kHz a dot takes only 34.9 ns, and a converter that gets the colours some ns later than the
+// Sync Phase: at 31 kHz a dot takes only 39.1 ns, and a converter that gets the colours some ns later than the
 // sync takes them on the edge between two dots, and the text is blurred. With Half Dot the horizontal sync is
-// half a dot later (17.5 ns), and the colours are taken in the middle. At 15 kHz a dot takes two clocks, and half a dot is one.
+// half a dot later (19.6 ns), and the colours are taken in the middle. At 15 kHz a dot takes two clocks, and half a dot is one.
 // It is the default
 reg [VGA_BITS-1:0] pin_r;
 reg [VGA_BITS-1:0] pin_g;
@@ -539,7 +562,7 @@ reg pin_vs;
 reg old_hs;
 reg half_dot;
 
-always @(posedge clk_pixel) begin
+always @(posedge clk_video) begin
     pin_r <= out_r;
     pin_g <= out_g;
     pin_b <= out_b;
@@ -564,7 +587,7 @@ altddio_out #(
 hs_ddr(
     .datain_h(half_dot ? old_hs : out_hs),
     .datain_l(half_dot & scandoubler_disable ? old_hs : out_hs),
-    .outclock(clk_pixel),
+    .outclock(clk_video),
     .dataout(VGA_HS),
     .aclr(1'b0),
     .aset(1'b0),

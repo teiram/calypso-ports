@@ -21,7 +21,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE Dimension68K_MiST/rtl/sdram_dim.s
 set_global_assignment -name QIP_FILE ../common/T80/T80.qip
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/dim_lines.sv
 set_global_assignment -name SYSTEMVERILOG_FILE dim68k.sv
 set_global_assignment -name SYSTEMVERILOG_FILE dim68k_calypso.sv
 set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name VERILOG_FILE pll_video.v
 set_global_assignment -name SDC_FILE dim68k.sdc

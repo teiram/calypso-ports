@@ -10,14 +10,18 @@ derive_pll_clocks
 set clk_sys ${pll_base}|clk[0]
 set clk_cap ${pll_base}|clk[1]
 set clk_pix ${pll_base}|clk[2]
+set clk_vga {pll_video|altpll_component|auto_generated|pll1|clk[0]}
+set clk_tv {pll_video|altpll_component|auto_generated|pll1|clk[1]}
 
 # SDRAM_CLK = clk_sys inverted by the DDIO register of the pin
 create_generated_clock -name sdram_clk -source [get_pins $clk_sys] -invert [get_ports {SDRAM_CLK}]
-set pll_group [list $clk_sys $clk_cap $clk_pix sdram_clk]
+set pll_group [list $clk_sys $clk_cap $clk_pix $clk_tv sdram_clk]
 
 derive_clock_uncertainty
 
 set_clock_groups -asynchronous -group [get_clocks {SPI_SCK}] -group [get_clocks $pll_group]
+# The one of the VGA monitor: dim_lines.sv has the synchronizer
+set_clock_groups -asynchronous -group [get_clocks $clk_vga]
 
 # SPI of the io controller
 set_input_delay -add_delay -clock_fall -clock [get_clocks {SPI_SCK}] 1.000 [get_ports {SPI_DI CONF_DATA0 SPI_SS2 SPI_SS3}]
