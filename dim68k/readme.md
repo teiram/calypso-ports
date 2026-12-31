@@ -14,7 +14,8 @@ Port of the [MiST core](https://github.com/rwmist-devel/Dimension68K_MiST) by Sh
 Copy `DIM68K.ROM` to the root of the SD card or to the folder of the core. The screen stays black without it.
 
 Choose a system disk with `Drive A`. The computer reads it when it starts: use `Reset` if it was already on. The disks of Micro Craft
-are in [bitsavers](https://bitsavers.org/bits/MicroCraft/). In CP/M-68K 1.24, `basic logo.bas` is a good first program.
+are in [bitsavers](https://bitsavers.org/bits/MicroCraft/). In CP/M-68K 1.24, `basic logo.bas` is a good first program, and `basic colordem.bas` shows
+the 16 colors with their names.
 
 ## Floppy disks
 The disks are DSK images without a header. Programs can write to them and format them, always with the format that the image
@@ -87,4 +88,5 @@ The rest of the keys are the same. The keypad starts with the numbers.
 - 1: floppy or hard disk
 
 # Changelog
+- 0.2. All the dots have the same width on VGA monitors
 - 0.1. First version
