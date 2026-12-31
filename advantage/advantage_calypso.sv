@@ -405,6 +405,14 @@ mist_video(
 ///////////////////   AUDIO   ///////////////////
 
 `ifdef I2S_AUDIO
+wire [15:0] audio_out;
+
+speaker speaker(
+    .clk(clk_sys),
+    .in(audio),
+    .out(audio_out)
+);
+
 i2s i2s(
     .reset(1'b0),
     .clk(clk_sys),
@@ -414,8 +422,8 @@ i2s i2s(
     .lrclk(I2S_LRCK),
     .sdata(I2S_DATA),
 
-    .left_chan({1'b0, audio, 14'd0}),
-    .right_chan({1'b0, audio, 14'd0})
+    .left_chan(audio_out),
+    .right_chan(audio_out)
 );
 `endif
 
