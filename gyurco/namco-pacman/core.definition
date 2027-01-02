@@ -1,0 +1,6 @@
+CORE_ID=pacman
+PROJECT_NAME=pacman
+VERSION=0.1
+BITSTREAM_FILE=output_files/pacman.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../Mist_FPGA ../../common/T80 ../../common/mist-modules
