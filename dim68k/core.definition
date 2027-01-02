@@ -1,6 +1,6 @@
 CORE_ID=dim68k
 PROJECT_NAME=dim68k
-VERSION=0.2
+VERSION=0.3
 BITSTREAM_FILE=output_files/dim68k.rbf
 EXTRA_BINARIES=readme.md
 EXTRA_SUBMODULES=../common/T80 ../common/mist-modules

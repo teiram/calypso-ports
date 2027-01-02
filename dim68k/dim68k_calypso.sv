@@ -144,8 +144,30 @@ pll pll(
 );
 
 wire clk_vga; // 25.549 MHz, 25/28 of clk_pixel: 800 pixels in each line
-wire clk_tv; // 28.615 MHz
+wire clk_tv; // 28.615 MHz, for the 15 kHz and the modes of 100 columns
 wire clk_video; // one of them
+
+// clk_video is stopped while it changes, so that it has no short pulses
+wire wide; // a mode of 100 columns
+reg [1:0] tv_sync = 2'b00;
+reg video_sel = 1'b0; // 1: clk_tv
+reg video_ena = 1'b1;
+reg [3:0] video_wait = 4'd0;
+
+always @(posedge clk_pixel) begin
+    tv_sync <= {tv_sync[0], scandoubler_disable | wide};
+    if (video_ena) begin
+        video_wait <= 4'd0;
+        if (tv_sync[1] != video_sel)
+            video_ena <= 1'b0;
+    end else begin
+        video_wait <= video_wait + 4'd1;
+        if (video_wait == 4'd7)
+            video_sel <= ~video_sel;
+        if (&video_wait)
+            video_ena <= 1'b1;
+    end
+end
 
 pll_video pll_video(
     .inclk0(clk_pixel),
@@ -156,11 +178,11 @@ pll_video pll_video(
 
 cyclone10lp_clkctrl #(
     .clock_type("Global Clock"),
-    .ena_register_mode("none"))
+    .ena_register_mode("falling edge"))
 video_clock(
     .inclk({clk_tv, clk_vga, 2'b00}),
-    .clkselect({1'b1, scandoubler_disable}),
-    .ena(1'b1),
+    .clkselect({1'b1, video_sel}),
+    .ena(video_ena),
     .outclk(clk_video)
 );
 
@@ -455,6 +477,7 @@ dim_lines dim_lines(
     .vb(vblank),
     .a(dots_a),
     .b(dots_b),
+    .wide(wide),
     .clk_pixel(clk_video),
     .out_hs(hs_31),
     .out_vs(vs_31),

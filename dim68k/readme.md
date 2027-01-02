@@ -88,5 +88,6 @@ The rest of the keys are the same. The keypad starts with the numbers.
 - 1: floppy or hard disk
 
 # Changelog
+- 0.3. The modes of 100 columns show the whole line on VGA monitors
 - 0.2. All the dots have the same width on VGA monitors
 - 0.1. First version
