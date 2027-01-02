@@ -1,0 +1,24 @@
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_top.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_dma.v"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dpram.vhd"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/i8035ip.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_wav_sound.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_soundboard.sv"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_vram.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_sound.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_obj.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_logic.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_hv_count.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_col_pal.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_bram.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/dkong_adec.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Nintendo Radar Scope Hardware/rtl/radarscp_stars.v"
+set_global_assignment -name QIP_FILE "../Mist_FPGA/common/CPU/t48/T48.qip"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE ../../common/rotate/rotate_sdram.sv
+set_global_assignment -name VERILOG_FILE ../../common/rotate/mist_rotate_video.v
+set_global_assignment -name SYSTEMVERILOG_FILE dkong_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE dkong.sdc
