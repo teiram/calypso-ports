@@ -1,0 +1,29 @@
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_machine.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_chute.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_video_unit.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_sprite.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_gpio.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_chutes.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_dip_pack.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_addr_dec.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_clk.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_char.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_sprite_ctrl.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_rams.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_rgb.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_video_timing.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_res.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_cpu_unit.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_counter.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ladybug_sound_unit.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ttl_175.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/ttl_393.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/spram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal Ladybug Hardware/rtl/dpram.vhd"
+set_global_assignment -name QIP_FILE "../Mist_FPGA/common/Sound/sn76489/sn76489.qip"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE ladybug_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE ladybug.sdc

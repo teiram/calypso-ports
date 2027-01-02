@@ -1,0 +1,6 @@
+CORE_ID=ladybug
+PROJECT_NAME=ladybug
+VERSION=0.1
+BITSTREAM_FILE=output_files/ladybug.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../Mist_FPGA ../../common/T80 ../../common/mist-modules
