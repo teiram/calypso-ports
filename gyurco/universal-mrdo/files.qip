@@ -1,0 +1,13 @@
+set_global_assignment -name SYSTEMVERILOG_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/MrDo_top.sv"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/secret_pal.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/video_timing.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/ram_dp_1k.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/cpu_ram.v"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Universal MrDo/rtl/dpram.vhd"
+set_global_assignment -name QIP_FILE "../Mist_FPGA/common/Sound/sn76489/sn76489.qip"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE mrdo_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE mrdo.sdc

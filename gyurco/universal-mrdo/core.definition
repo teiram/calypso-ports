@@ -1,0 +1,6 @@
+CORE_ID=mrdo
+PROJECT_NAME=mrdo
+VERSION=0.1
+BITSTREAM_FILE=output_files/mrdo.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../Mist_FPGA ../../common/T80 ../../common/mist-modules
