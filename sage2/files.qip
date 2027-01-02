@@ -1,0 +1,20 @@
+set_global_assignment -name SEARCH_PATH SageII_MiST/fx68k
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/fx68k/fx68k.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/fx68k/fx68kAlu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/fx68k/uaddrPla.sv
+set_global_assignment -name VERILOG_FILE SageII_MiST/rtl/user_io_sd.v
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_font.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_chips.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_kbd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_term.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_screen.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_video.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage_fdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sdram_sage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE SageII_MiST/rtl/sage2.sv
+
+set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
+
+set_global_assignment -name SYSTEMVERILOG_FILE sage2_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE sage2.sdc

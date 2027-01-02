@@ -1,0 +1,6 @@
+CORE_ID=sage2
+PROJECT_NAME=sage2
+VERSION=0.1
+BITSTREAM_FILE=output_files/sage2.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../common/mist-modules
