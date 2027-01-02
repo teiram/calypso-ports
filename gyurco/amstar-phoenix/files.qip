@@ -1,0 +1,14 @@
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/dpram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix_effect3.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix_effect2.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix_effect1.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix_video.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/phoenix_music.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Phoenix Hardware/rtl/gen_ram.vhd"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE phoenix_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE phoenix.sdc
