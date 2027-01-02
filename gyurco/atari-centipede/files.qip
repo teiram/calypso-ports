@@ -1,0 +1,11 @@
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Atari Centipede Hardware/Centipede_MiST/rtl/centipede.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Atari Centipede Hardware/Centipede_MiST/rtl/pf_ram.v"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Atari Centipede Hardware/Centipede_MiST/rtl/spram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Atari Centipede Hardware/Centipede_MiST/rtl/dpram.vhd"
+set_global_assignment -name QIP_FILE "../Mist_FPGA/common/CPU/T65/T65.qip"
+set_global_assignment -name QIP_FILE "../Mist_FPGA/common/Sound/Pokey/Pokey.qip"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name SYSTEMVERILOG_FILE centiped_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE centiped.sdc
