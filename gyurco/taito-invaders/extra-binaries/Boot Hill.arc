@@ -1,0 +1,8 @@
+[ARC]
+RBF=INVADERS
+MOD=5
+NAME=BOOTHILL
+DEFAULT=0x0
+CONF="OWX,Coinage,1C_1C,1C_2C,2C_1C,2C_2C"
+CONF="OYZ,Game Time,60sec,70sec,80sec,90sec"
+CONF="Oa,Service,Off,On"

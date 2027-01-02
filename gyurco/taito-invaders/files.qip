@@ -1,0 +1,27 @@
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/hiscore.v"
+set_global_assignment -name VERILOG_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/pause.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/invaders_memory.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/virtualgun.sv"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/spy_hunter_control.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/Samples.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/invaders.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/invaders_audio.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/invaders_video.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/OVO.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/bb_clouds.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/zap_audio.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/maze_audio.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/spram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/Polaris_cloud.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/dpram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/bb_audio.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/sprom.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/freeplay.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Midway-Taito 8080 Hardware/rtl/Midway_Tone_Gen.vhd"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name VHDL_FILE mw8080.vhd
+set_global_assignment -name SYSTEMVERILOG_FILE invaders_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE invaders.sdc
