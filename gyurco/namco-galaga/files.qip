@@ -1,0 +1,21 @@
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/galaga.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/gen_video.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/dpram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/gen_ram.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/galaga_video.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/stars_machine.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/stars.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/sound_machine.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/mb88.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/sound_lpf.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/roms/sound_seq.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/roms/sound_samples.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/roms/bg_palette.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/roms/sp_palette.vhd"
+set_global_assignment -name VHDL_FILE "../Mist_FPGA/Arcade_MiST/Namco Galaga Hardware/Galaga/rtl/roms/rgb.vhd"
+
+set_global_assignment -name QIP_FILE ../../common/mist-modules/mist.qip
+set_global_assignment -name QIP_FILE ../../common/T80/T80.qip
+set_global_assignment -name SYSTEMVERILOG_FILE galaga_calypso.sv
+set_global_assignment -name QIP_FILE pll.qip
+set_global_assignment -name SDC_FILE galaga.sdc

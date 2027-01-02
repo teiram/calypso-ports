@@ -1,0 +1,6 @@
+CORE_ID=galaga
+PROJECT_NAME=galaga
+VERSION=0.1
+BITSTREAM_FILE=output_files/galaga.rbf
+EXTRA_BINARIES=readme.md
+EXTRA_SUBMODULES=../Mist_FPGA ../../common/T80 ../../common/mist-modules
