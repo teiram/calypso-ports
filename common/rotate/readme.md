@@ -26,3 +26,13 @@ jtcores has a copy of `rotate_psram.sv` and `psram.sv` in
 
 `sim/run.sh` compares it with an ideal memory (40 s, "run.sh full" for whole
 pictures). In the run with `break 1` the differences are expected.
+
+# ROMs and rotated picture in the SDRAM
+
+`rotate_sdram.sv` is for cores that keep ROMs in the SDRAM and don't need the
+powerpack: `PORTS` readers of 16 bits and the picture, with
+`mist_rotate_video.v` (`mist_dual_video` with the memory outside). The clock is
+16 x the pixel clock, up to 100 MHz. A reader waits 31 clocks at most on port 0
+and 45 on port 2 in the simulation (256x224). Example: `gyurco/nintendo-dkong`.
+
+`sim/sdram/run.sh` compares it with an ideal memory.
