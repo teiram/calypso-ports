@@ -117,7 +117,7 @@ module pll (
 		altpll_component.clk0_phase_shift = "0",
 		altpll_component.clk1_divide_by = 3,
 		altpll_component.clk1_duty_cycle = 50,
-		altpll_component.clk1_multiply_by = 10,
+		altpll_component.clk1_multiply_by = 20,
 		altpll_component.clk1_phase_shift = "0",
 		altpll_component.clk2_divide_by = 6,
 		altpll_component.clk2_duty_cycle = 50,
@@ -129,8 +129,8 @@ module pll (
 		altpll_component.clk3_phase_shift = "0",
 		altpll_component.clk4_divide_by = 3,
 		altpll_component.clk4_duty_cycle = 50,
-		altpll_component.clk4_multiply_by = 25,
-		altpll_component.clk4_phase_shift = "7500",
+		altpll_component.clk4_multiply_by = 20,
+		altpll_component.clk4_phase_shift = "10000",
 		altpll_component.compensate_clock = "CLK0",
 		altpll_component.inclk0_input_frequency = 83333,
 		altpll_component.intended_device_family = "Cyclone 10 LP",
@@ -213,7 +213,7 @@ endmodule
 // Retrieval info: PRIVATE: DUTY_CYCLE2 STRING "50.00000000"
 // Retrieval info: PRIVATE: DUTY_CYCLE3 STRING "50.00000000"
 // Retrieval info: PRIVATE: EFF_OUTPUT_FREQ_VALUE0 STRING "50.000000"
-// Retrieval info: PRIVATE: EFF_OUTPUT_FREQ_VALUE1 STRING "40.000000"
+// Retrieval info: PRIVATE: EFF_OUTPUT_FREQ_VALUE1 STRING "80.000000"
 // Retrieval info: PRIVATE: EFF_OUTPUT_FREQ_VALUE2 STRING "25.000000"
 // Retrieval info: PRIVATE: EFF_OUTPUT_FREQ_VALUE3 STRING "100.000000"
 // Retrieval info: PRIVATE: EXPLICIT_SWITCHOVER_COUNTER STRING "0"
@@ -250,7 +250,7 @@ endmodule
 // Retrieval info: PRIVATE: MULT_FACTOR3 NUMERIC "1"
 // Retrieval info: PRIVATE: NORMAL_MODE_RADIO STRING "1"
 // Retrieval info: PRIVATE: OUTPUT_FREQ0 STRING "50.00000000"
-// Retrieval info: PRIVATE: OUTPUT_FREQ1 STRING "40.00000000"
+// Retrieval info: PRIVATE: OUTPUT_FREQ1 STRING "80.00000000"
 // Retrieval info: PRIVATE: OUTPUT_FREQ2 STRING "25.00000000"
 // Retrieval info: PRIVATE: OUTPUT_FREQ3 STRING "100.00000000"
 // Retrieval info: PRIVATE: OUTPUT_FREQ_MODE0 STRING "1"
@@ -318,7 +318,7 @@ endmodule
 // Retrieval info: CONSTANT: CLK0_PHASE_SHIFT STRING "0"
 // Retrieval info: CONSTANT: CLK1_DIVIDE_BY NUMERIC "3"
 // Retrieval info: CONSTANT: CLK1_DUTY_CYCLE NUMERIC "50"
-// Retrieval info: CONSTANT: CLK1_MULTIPLY_BY NUMERIC "10"
+// Retrieval info: CONSTANT: CLK1_MULTIPLY_BY NUMERIC "20"
 // Retrieval info: CONSTANT: CLK1_PHASE_SHIFT STRING "0"
 // Retrieval info: CONSTANT: CLK2_DIVIDE_BY NUMERIC "12"
 // Retrieval info: CONSTANT: CLK2_DUTY_CYCLE NUMERIC "50"

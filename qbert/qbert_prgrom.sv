@@ -50,7 +50,9 @@ reg   [7:0] p_din;
 wire [15:0] p_dout;
 wire        p_ready;
 
-psram #(.MHZ(100)) psram (
+// PSRAM_CLK stops between reads: always on, it gives static bands on VGA (100 MHz against the
+// 800 points per line of the monitor)
+psram #(.MHZ(100), .STOP_CLK(1)) psram (
     .clk(clk),
     .init(init),
 

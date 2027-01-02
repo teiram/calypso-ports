@@ -15,16 +15,16 @@ set_input_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk
 set_input_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -reference_pin [get_ports {SDRAM_CLK}] -min 3.2 [get_ports SDRAM_DQ[*]]
 
 set_output_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -reference_pin [get_ports {SDRAM_CLK}] -max 1.5 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
-set_output_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -reference_pin [get_ports {SDRAM_CLK}] -min 1.0 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
+set_output_delay -clock [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -reference_pin [get_ports {SDRAM_CLK}] -min -0.8 [get_ports {SDRAM_D* SDRAM_A* SDRAM_BA* SDRAM_n* SDRAM_CKE}]
 
 
-# SDRAM: SDRAM_CLK is clk[4], core_clk (clk[3]) 2.5 ns early, so the data of
-# the CL2 edge reaches sd_din before the capturing core_clk edge.
+# SDRAM: SDRAM_CLK is clk[4], clk_80 (clk[1]) 2.5 ns early, so the data of
+# the CL2 edge reaches sd_din before the capturing clk_80 edge.
 set_false_path -to [get_ports {SDRAM_CLK}]
 # data launched by the SDRAM on clk[4] edge n is captured by sd_din one
-# core_clk edge later (n + 1 in clk[3] terms)
-set_multicycle_path -setup -end 2 -from [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[3]}]
-set_multicycle_path -hold -end 1 -from [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[3]}]
+# clk_80 edge later (n + 1 in clk[1] terms)
+set_multicycle_path -setup -end 2 -from [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[1]}]
+set_multicycle_path -hold -end 1 -from [get_clocks {pll|altpll_component|auto_generated|pll1|clk[4]}] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[1]}]
 
 # PSRAM (powerpack): program ROM, common/psram/psram.sv on core_clk (100 MHz).
 # PSRAM_CLK is core_clk inverted, through an ALTDDIO_OUT in the controller
@@ -64,3 +64,12 @@ set_multicycle_path -hold -end 1 -from [get_clocks [list $clk_sys_pll cpu_wr cpu
 # sound board registers change once every 56 clk_sys periods
 set_multicycle_path -setup -end 56 -from [get_clocks {sound_clk}] -to [get_clocks $clk_sys_pll]
 set_multicycle_path -hold -end 55 -from [get_clocks {sound_clk}] -to [get_clocks $clk_sys_pll]
+
+# clk_80 (clk[1]: SDRAM and scandoubler). What comes from the board and from the
+# OSD settings is stable for many clocks, with synchronisers for the signals that
+# start something; the sprite data has more than 4 clocks until it is loaded.
+set clk_80_pll {pll|altpll_component|auto_generated|pll1|clk[1]}
+set_multicycle_path -setup -end 2 -from [get_clocks [list $clk_sys_pll {pll|altpll_component|auto_generated|pll1|clk[2]} clk_5 cpu_wr v_*]] -to [get_clocks $clk_80_pll]
+set_multicycle_path -hold -end 1 -from [get_clocks [list $clk_sys_pll {pll|altpll_component|auto_generated|pll1|clk[2]} clk_5 cpu_wr v_*]] -to [get_clocks $clk_80_pll]
+set_multicycle_path -setup -start 2 -from [get_clocks $clk_80_pll] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[2]}]
+set_multicycle_path -hold -start 1 -from [get_clocks $clk_80_pll] -to [get_clocks {pll|altpll_component|auto_generated|pll1|clk[2]}]

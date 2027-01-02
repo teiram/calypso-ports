@@ -123,9 +123,10 @@ localparam CONF_STR = {
   "F0,ROM,Rom reload;",
   "O45,Scanlines,Off,25%,50%,75%;",
   "O3,Blend,Off,On;",
+  "OCD,Screen rotation,Off,Left,Right;",
+  "OE,Rotation filter,Off,On;",
   "O89,OSD rotation,Off,Left,Right;",
   "OB,VFlip,Off,On;",
-//  "OC,HFlip,Off,On;",
   `SEP
   "O6,Test mode,Off,On;",
   "O7,Original column bug,Off,On;",
@@ -136,14 +137,14 @@ localparam CONF_STR = {
 };
 
 /////////////////  CLOCKS  ////////////////////////
-wire clk_sys, clk_40, clk_10, core_clk /* synthesis keep */;
-wire clk_sdram;     // core_clk 2.5 ns early, for the SDRAM read capture
+wire clk_sys, clk_80, clk_10, core_clk /* synthesis keep */;
+wire clk_sdram;     // clk_80 2.5 ns early, for the SDRAM read capture
 wire pll_locked;
 
 pll pll(
     .inclk0(CLK12M),
     .c0(clk_sys),
-    .c1(clk_40),
+    .c1(clk_80),
     .c2(clk_10),
     .c3(core_clk),
     .c4(clk_sdram),
@@ -265,23 +266,47 @@ always @(*) begin
     endcase
 end
 
-wire [13:0] fgrom_addr;
-wire fgrom_rd;
-wire [31:0] fgrom_dout;
-
-// sprite ROM download: one toggle per byte (sdram.sv takes requests every 80 ns,
-// an ioctl_wr pulse is 20 ns)
+// sprite ROM download: one toggle per byte
 reg fgrom_req = 1'b0;
-always @(posedge clk_sys) if (fgrom_download & ioctl_wr) fgrom_req <= ~fgrom_req;
+reg [14:0] fgrom_wr_addr;
+reg [1:0] fgrom_wr_ds;
+reg [7:0] fgrom_wr_data;
+always @(posedge clk_sys) begin
+    if (fgrom_download & ioctl_wr) begin
+        fgrom_req <= ~fgrom_req;
+        fgrom_wr_addr <= {fgrom_write_addr[13:0], byte_addr[1]};
+        fgrom_wr_ds <= {byte_addr[0], ~byte_addr[0]};
+        fgrom_wr_data <= ioctl_dout;
+    end
+end
 
-wire [12:0] sdram_a;
-assign SDRAM_A = sdram_a[11:0];
+wire fgrom_load;
+wire [12:0] fgrom_addr;
+wire [63:0] fgrom_dout;
+
+// rotated picture
+wire vidin_req;
+wire [1:0] vidin_frame;
+wire [10:0] vidin_row;
+wire [10:0] vidin_col;
+wire [15:0] vidin_d;
+wire vidin_ack;
+wire vidout_req;
+wire [1:0] vidout_frame;
+wire [10:0] vidout_row;
+wire [10:0] vidout_col;
+wire [15:0] vidout_d;
+wire vidout_ack;
+
 assign SDRAM_CLK = clk_sdram;
 assign SDRAM_CKE = 1;
 
-sdram #(.MHZ(100)) sdram(
+sdram_rotate sdram_rotate(
+    .clk(clk_80),
+    .init(~pll_locked),
+
     .SDRAM_DQ(SDRAM_DQ),
-    .SDRAM_A(sdram_a),
+    .SDRAM_A(SDRAM_A),
     .SDRAM_DQML(SDRAM_DQML),
     .SDRAM_DQMH(SDRAM_DQMH),
     .SDRAM_BA(SDRAM_BA),
@@ -290,21 +315,29 @@ sdram #(.MHZ(100)) sdram(
     .SDRAM_nRAS(SDRAM_nRAS),
     .SDRAM_nCAS(SDRAM_nCAS),
 
-    .init_n(pll_locked),
-    .clk(core_clk),
-    .clkref(),
+    .dl_req(fgrom_req),
+    .dl_addr(fgrom_wr_addr),
+    .dl_ds(fgrom_wr_ds),
+    .dl_data(fgrom_wr_data),
 
-    .port1_req(fgrom_req),
-    .port1_ack(),
-    .port1_a({fgrom_write_addr[13:0], byte_addr[1]}),
-    .port1_ds({byte_addr[0], ~byte_addr[0]}),
-    .port1_we(1'b1),
-    .port1_d({ioctl_dout, ioctl_dout}),
-    .port1_q(),
 
-    .cpu1_addr(fgrom_addr),
-    .cpu1_q(fgrom_dout),
-    .cpu1_oe(~ioctl_download)
+    .rom_load(fgrom_load),
+    .rom_addr(fgrom_addr),
+    .rom_dout(fgrom_dout),
+
+    .vidin_req(vidin_req),
+    .vidin_frame(vidin_frame[0]),
+    .vidin_row(vidin_row[9:0]),
+    .vidin_col(vidin_col[9:0]),
+    .vidin_d(vidin_d),
+    .vidin_ack(vidin_ack),
+
+    .vidout_req(vidout_req),
+    .vidout_frame(vidout_frame[0]),
+    .vidout_row(vidout_row[9:0]),
+    .vidout_col(vidout_col[9:0]),
+    .vidout_d(vidout_d),
+    .vidout_ack(vidout_ack)
 );
 
 
@@ -561,7 +594,7 @@ mylstar_board mylstar_board
   .prgrom_ready(prgrom_ready),
   
   .fgrom_addr(fgrom_addr),
-  .fgrom_rd(fgrom_rd),
+  .fgrom_load(fgrom_load),
   .fgrom_dout(fgrom_dout)
 );
 
@@ -586,11 +619,16 @@ ma216_board ma216_board(
 reg [1:0] scanlines;
 reg blend;
 reg [1:0] osd_rotate;
+reg [1:0] screen_rotate;    // 1 - clockwise, 2 - counterclockwise
+reg rotate_filter;
 reg sd_disable;
-always @(posedge clk_40) begin
+always @(posedge clk_80) begin
     scanlines <= status[5:4];
     blend <= status[3];
-    osd_rotate <= {status[9], |status[9:8]};    // [0] rotate, [1] direction
+    screen_rotate <= {status[13:12] == 2'd1, status[13:12] == 2'd2};
+    rotate_filter <= status[14];
+    // the OSD is already upright on a rotated picture; at 15 kHz there is no rotation
+    osd_rotate <= |screen_rotate && !sd_disable ? 2'b00 : {status[9], |status[9:8]};    // [0] rotate, [1] direction
     sd_disable <= scandoubler_disable;
 end
 
@@ -623,37 +661,73 @@ i2s i2s (
 );
 `endif
 
-mist_video #(
-    .COLOR_DEPTH(8),
-    .SD_HCNT_WIDTH(11),
+// The picture into clk_80. HSync goes 4 clocks late, so the scandoubler, which
+// counts from it, takes the pixels away from their edges
+reg [11:0] rgb_q;
+reg hblank_q;
+reg vblank_q;
+reg vsync_q;
+reg [4:0] hsync_q;
+always @(posedge clk_80) begin
+    rgb_q <= {rgbout[23:20], rgbout[15:12], rgbout[7:4]};
+    hblank_q <= hblank;
+    vblank_q <= vblank;
+    vsync_q <= vsync;
+    hsync_q <= {hsync_q[3:0], hsync};
+end
+
+mist_rotate_video #(
+    .COLOR_DEPTH(4),
+    .SD_HCNT_WIDTH(9),
     .USE_BLANKS(1'b1),
     .OSD_COLOR(3'b001),
     .OUT_COLOR_DEPTH(VGA_BITS),
     .BIG_OSD(BIG_OSD))
-mist_video(
-    .clk_sys(clk_40),
+mist_rotate_video(
+    .clk_sys(clk_80),
     .SPI_SCK(SPI_SCK),
     .SPI_SS3(SPI_SS3),
     .SPI_DI(SPI_DI),
-    .R(rgbout[23:16]),
-    .G(rgbout[15:8]),
-    .B(rgbout[7:0]),
-    .HBlank(hblank),
-    .VBlank(vblank),
-    .HSync(hsync),
-    .VSync(vsync),
+
+    .R(rgb_q[11:8]),
+    .G(rgb_q[7:4]),
+    .B(rgb_q[3:0]),
+    .HBlank(hblank_q),
+    .VBlank(vblank_q),
+    .HSync(hsync_q[4]),
+    .VSync(vsync_q),
+
     .VGA_R(VGA_R),
     .VGA_G(VGA_G),
     .VGA_B(VGA_B),
     .VGA_VS(VGA_VS),
     .VGA_HS(VGA_HS),
-    .ce_divider(3'd7),
+
+    .ce_divider(4'd15),
     .scandoubler_disable(sd_disable),
+    .rotateonly(1'b0),
     .no_csync(no_csync),
     .scanlines(scanlines),
     .blend(blend),
     .rotate(osd_rotate),
-    .ypbpr(ypbpr)
+    .rotate_screen(screen_rotate),
+    .rotate_hfilter(rotate_filter),
+    .rotate_vfilter(1'b1),          // rows of 1 and 2 lines show in the movement without it
+    .ypbpr(ypbpr),
+
+    .vidin_req(vidin_req),
+    .vidin_frame(vidin_frame),
+    .vidin_row(vidin_row),
+    .vidin_col(vidin_col),
+    .vidin_d(vidin_d),
+    .vidin_ack(vidin_ack),
+
+    .vidout_req(vidout_req),
+    .vidout_frame(vidout_frame),
+    .vidout_row(vidout_row),
+    .vidout_col(vidout_col),
+    .vidout_d(vidout_d),
+    .vidout_ack(vidout_ack)
 );
 endmodule
 
@@ -685,8 +759,9 @@ always @(posedge vclk) begin
       hcnt <= 1'b0;
       case (vcnt)
         239: vb <= 1'b1;
-        251: vs <= 1'b0;
-        254: vs <= 1'b1;
+        // early and short: VGA monitors want about 33 (doubled) lines from VSync to the picture
+        240: vs <= 1'b0;
+        241: vs <= 1'b1;
         255: begin vcnt <= 1'b0; vb <= 1'b0; end
       endcase
     end

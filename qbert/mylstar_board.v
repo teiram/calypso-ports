@@ -40,9 +40,9 @@ module mylstar_board
   input [7:0] prgrom_dout,
   input prgrom_ready,
   
-  output reg [13:0] fgrom_addr,
-  output reg fgrom_rd = 1'b0,
-  input [31:0] fgrom_dout
+  output fgrom_load,            // rises with a new fgrom_addr
+  output [12:0] fgrom_addr,     // both halves of a sprite line, 64 bits
+  input [63:0] fgrom_dout
 );
 
 
@@ -1006,23 +1006,11 @@ x74379 K3(
   .Q(K3_Q),
   .G(1'b0)
 );
-//00000000 1100 0000 0000 0000
-// K4,K5,K6,K7_8 addr_width(14), bit13 = BANK_SEL - fix me!
-wire bit13 =  BANK_SEL;
-always @(posedge clk_sys) begin
-    reg [13:0] fgrom_addr_last;
-    fgrom_addr_last <= fgrom_addr;
-    if (fgrom_addr_last != {BANK_SEL, RA}) begin
-        fgrom_rd <= 1'b1;
-        fgrom_addr <= {BANK_SEL, RA};
-    end
-    else fgrom_rd <= 1'b0;
-end
-
-assign K4_D = fgrom_dout[7:0];
-assign K5_D = fgrom_dout[15:8];
-assign K6_D = fgrom_dout[23:16];
-assign K7_8_D = fgrom_dout[31:24];
+// K4, K5, K6, K7_8: sprite ROM, outside. K1-K3 take the address when LATCH_CLK falls; the half
+// chosen by RA[0] goes to the shifters 400 ns later, the other one after 800 ns more
+assign fgrom_load = J7_4;
+assign fgrom_addr = {BANK_SEL, RA[12:1]};
+assign {K7_8_D, K6_D, K5_D, K4_D} = RA[0] ? fgrom_dout[63:32] : fgrom_dout[31:0];
 
 /*
 dpram #(.addr_width(14),.data_width(8)) K4(

@@ -40,7 +40,8 @@ set_global_assignment -name VHDL_FILE Arcade-QBert_MiSTer/rtl/sc01a/f1_rom.vhd
 
 set_global_assignment -name QIP_FILE ../common/mist-modules/mist.qip
 set_global_assignment -name SYSTEMVERILOG_FILE qbert_calypso.sv
-set_global_assignment -name SYSTEMVERILOG_FILE sdram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE sdram_rotate.sv
+set_global_assignment -name VERILOG_FILE mist_rotate_video.v
 set_global_assignment -name SYSTEMVERILOG_FILE ../common/psram/psram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE qbert_prgrom.sv
 set_global_assignment -name QIP_FILE pll.qip
